@@ -41,7 +41,7 @@
   "guideline": "telkom",
   "page_number": "bawah",
   "chapter_style": "bab",
-  "margin": "4-3-3-3",
+  "margin": "2.54",
   "font": "times",
   "spacing": 1.5,
   "citation_style": "ieee"
@@ -52,8 +52,8 @@
   "abstract_en": "",
   "abstract": "",
   "preface": "Puji syukur kami panjatkan ke hadirat Tuhan Yang Maha Esa karena laporan tugas besar ini selesai tepat waktu.\nKami berterima kasih kepada dosen pengampu dan semua pihak yang membantu. Kritik dan saran kami terima untuk perbaikan laporan ini.",
-  "list_of_figures": false,
-  "list_of_tables": false
+  "list_of_figures": true,
+  "list_of_tables": true
  },
  "slides": {
   "theme": "kampus",
@@ -124,6 +124,53 @@
       }
      ],
      "slide_points": null
+    },
+    {
+     "id": "batasan",
+     "title": "Batasan Masalah",
+     "role": "body",
+     "blocks": [
+      {
+       "type": "list",
+       "id": "batasan-1",
+       "ordered": true,
+       "items": [
+        "Pengukuran hanya memakai pita 2,4 GHz.",
+        "Semua titik ukur berada di satu ruangan tanpa dinding penghalang."
+       ]
+      }
+     ],
+     "slide_points": null
+    },
+    {
+     "id": "manfaat",
+     "title": "Manfaat",
+     "role": "body",
+     "blocks": [
+      {
+       "type": "list",
+       "id": "manfaat-1",
+       "ordered": true,
+       "items": [
+        "Memberi acuan jarak kerja WiFi di laboratorium.",
+        "Menjadi contoh pengukuran eksponen *path loss* dengan peralatan sederhana."
+       ]
+      }
+     ],
+     "slide_points": null
+    },
+    {
+     "id": "tahapan",
+     "title": "Tahapan Perancangan",
+     "role": "body",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "tahapan-1",
+       "text": "Pengerjaan dimulai dari pemasangan alat, lalu pengukuran di enam titik, regresi, dan analisis hasil."
+      }
+     ],
+     "slide_points": null
     }
    ]
   },
@@ -155,6 +202,16 @@
        "type": "paragraph",
        "id": "pathloss-1",
        "text": "Model *log-distance* menyatakan bahwa daya terima turun secara logaritmik terhadap jarak [@rappaport]. Laju penurunannya ditentukan oleh eksponen *path loss*, yang bernilai 2 di ruang bebas dan umumnya lebih besar di dalam ruangan dengan banyak penghalang [@goldsmith]."
+      },
+      {
+       "type": "equation",
+       "id": "rumus-pathloss",
+       "text": "P_r = P_0 - 10 * n * log(d / d_0)"
+      },
+      {
+       "type": "paragraph",
+       "id": "pathloss-ket",
+       "text": "Pada [#rumus-pathloss], *Pr* adalah daya terima (dBm), *P0* daya terima pada jarak acuan (dBm), *n* eksponen *path loss*, *d* jarak (m), dan *d0* jarak acuan 1 meter."
       },
       {
        "type": "paragraph",
@@ -212,7 +269,8 @@
          "20 meter",
          "Penentu titik ukur"
         ]
-       ]
+       ],
+       "source": "spesifikasi perangkat"
       }
      ],
      "slide_points": null
@@ -295,7 +353,8 @@
          "-74",
          "23,7"
         ]
-       ]
+       ],
+       "source": "hasil pengukuran"
       }
      ],
      "slide_points": null
@@ -343,7 +402,7 @@
   {
    "id": "bab-5",
    "role": "closing",
-   "title": "Penutup",
+   "title": "Kesimpulan dan Saran",
    "in_slides": true,
    "sections": [
     {

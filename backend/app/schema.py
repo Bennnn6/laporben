@@ -13,6 +13,8 @@ from pydantic import (
 
 Id = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,40}$")]
 Line = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
+Passage = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2_000)]
+"""Sel tabel, rumus, dan entri pustaka yang ditulis utuh."""
 LongText = Annotated[str, StringConstraints(max_length=20_000)]
 DataUrl = Annotated[str, StringConstraints(max_length=6_000_000)]
 
@@ -137,6 +139,7 @@ class Figure(Model):
     type: Literal["figure"]
     id: Id
     caption: Line = ""
+    source: Line = ""
     image: DataUrl | None = None
 
 
@@ -144,8 +147,9 @@ class Table(Model):
     type: Literal["table"]
     id: Id
     caption: Line = ""
-    headers: list[Line] = Field(default=[], max_length=12)
-    rows: list[Annotated[list[Line], Field(max_length=12)]] = Field(default=[], max_length=200)
+    source: Line = ""
+    headers: list[Passage] = Field(default=[], max_length=12)
+    rows: list[Annotated[list[Passage], Field(max_length=12)]] = Field(default=[], max_length=200)
 
     @model_validator(mode="after")
     def pad_columns(self):
@@ -155,7 +159,14 @@ class Table(Model):
         return self
 
 
-Block = Annotated[Paragraph | ListBlock | Figure | Table, Field(discriminator="type")]
+class Equation(Model):
+    type: Literal["equation"]
+    id: Id
+    text: Passage = ""
+    numbered: bool = True
+
+
+Block = Annotated[Paragraph | ListBlock | Figure | Table | Equation, Field(discriminator="type")]
 
 
 class Section(Model):
@@ -163,7 +174,7 @@ class Section(Model):
     title: Line = ""
     level: Literal[2, 3] = 2
     role: Literal["background", "problem", "objective", "conclusion", "suggestion", "body"] = "body"
-    blocks: list[Block] = Field(default=[], max_length=100)
+    blocks: list[Block] = Field(default=[], max_length=300)
     slide_points: list[Line] | None = Field(default=None, max_length=30)
 
 
@@ -172,12 +183,14 @@ class Chapter(Model):
     role: Literal["intro", "theory", "method", "result", "closing", "other"] = "other"
     title: Line = ""
     in_slides: bool = True
-    sections: list[Section] = Field(default=[], max_length=30)
+    sections: list[Section] = Field(default=[], max_length=60)
 
 
 class Reference(Model):
     key: Id
-    type: Literal["book", "journal", "conference", "website"] = "book"
+    type: Literal["book", "journal", "conference", "website", "manual"] = "book"
+    text: Passage = ""
+    """Entri lengkap untuk jenis manual, dicetak apa adanya."""
     authors: list[Line] = Field(default=[], max_length=20)
     organization: Line = ""
     year: Line = ""
@@ -201,7 +214,7 @@ class ProjectPayload(Model):
     format: ReportFormat = ReportFormat()
     front_matter: FrontMatter = FrontMatter()
     slides: SlideDesign = SlideDesign()
-    chapters: list[Chapter] = Field(min_length=1, max_length=12)
+    chapters: list[Chapter] = Field(min_length=1, max_length=20)
     references: list[Reference] = Field(default=[], max_length=100)
 
     @model_validator(mode="after")
@@ -224,6 +237,14 @@ class ProjectPayload(Model):
                         found.append(block.text)
                     elif isinstance(block, ListBlock):
                         found.extend(block.items)
-                    else:
+                    elif isinstance(block, Figure | Table):
                         found.append(block.caption)
+                        if isinstance(block, Table):
+                            for row in [block.headers, *block.rows]:
+                                found.extend(row)
+                        found.append(block.source)
         return found
+
+    def is_coursework(self) -> bool:
+        """Tugas besar Telkom memakai tata letak laporan kuliah, bukan pedoman buku fakultas."""
+        return self.format.guideline == "telkom" and self.identity.doc_type == "tugas_besar"

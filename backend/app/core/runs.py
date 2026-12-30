@@ -3,6 +3,8 @@ from dataclasses import dataclass
 
 KEEP_CASE = re.compile(r"\b(?:[kMGT]?Hz|dB[a-z]*|[kMGT]?bps|[kMG]?W|IoT|pH|mAh?|[km]m)\b")
 
+ITALIC = re.compile(r"(?<![\w*])\*(\S(?:[^*\n]*\S)?)\*(?![\w*])")
+
 
 @dataclass(frozen=True)
 class Run:
@@ -12,6 +14,23 @@ class Run:
 
 def runs_text(runs: list[Run]) -> str:
     return "".join(run.text for run in runs)
+
+
+def unmark(text: str) -> str:
+    """Teks tanpa tanda bintang, untuk tempat yang tidak bisa menampilkan huruf miring."""
+    return ITALIC.sub(r"\1", text)
+
+
+def italic_runs(text: str) -> list[Run]:
+    """Pecah teks menurut tanda *miring*."""
+    runs: list[Run] = []
+    position = 0
+    for match in ITALIC.finditer(text):
+        runs.append(Run(text[position : match.start()]))
+        runs.append(Run(match[1], italic=True))
+        position = match.end()
+    runs.append(Run(text[position:]))
+    return [run for run in runs if run.text]
 
 
 def is_number(text: str) -> bool:

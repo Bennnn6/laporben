@@ -238,12 +238,37 @@ export interface components {
              * @default false
              */
             italic: boolean;
+            /**
+             * Apart
+             * @default false
+             */
+            apart: boolean;
         };
         /** DesignSample */
         DesignSample: {
             theme: components["schemas"]["ResolvedTheme"];
             /** Slides */
             slides: components["schemas"]["Slide"][];
+        };
+        /** Equation */
+        Equation: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "equation";
+            /** Id */
+            id: string;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /**
+             * Numbered
+             * @default true
+             */
+            numbered: boolean;
         };
         /** Figure */
         Figure: {
@@ -259,6 +284,11 @@ export interface components {
              * @default
              */
             caption: string;
+            /**
+             * Source
+             * @default
+             */
+            source: string;
             /** Image */
             image?: string | null;
         };
@@ -494,6 +524,24 @@ export interface components {
              */
             ordered: boolean;
         };
+        /** MathNode */
+        MathNode: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "row" | "frac" | "sub" | "sup" | "subsup" | "sqrt";
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /**
+             * Children
+             * @default []
+             */
+            children: components["schemas"]["MathNode"][];
+        };
         /** Member */
         Member: {
             /**
@@ -529,6 +577,10 @@ export interface components {
             /** Assets */
             assets: {
                 [key: string]: string;
+            };
+            /** Equations */
+            equations: {
+                [key: string]: components["schemas"]["MathNode"];
             };
             /** Citations */
             citations: {
@@ -613,7 +665,12 @@ export interface components {
              * @default book
              * @enum {string}
              */
-            type: "book" | "journal" | "conference" | "website";
+            type: "book" | "journal" | "conference" | "website" | "manual";
+            /**
+             * Text
+             * @default
+             */
+            text: string;
             /**
              * Authors
              * @default []
@@ -821,7 +878,7 @@ export interface components {
              * Blocks
              * @default []
              */
-            blocks: (components["schemas"]["Paragraph"] | components["schemas"]["ListBlock"] | components["schemas"]["Figure"] | components["schemas"]["Table"])[];
+            blocks: (components["schemas"]["Paragraph"] | components["schemas"]["ListBlock"] | components["schemas"]["Figure"] | components["schemas"]["Table"] | components["schemas"]["Equation"])[];
             /** Slide Points */
             slide_points?: string[] | null;
         };
@@ -1032,6 +1089,11 @@ export interface components {
              * @default
              */
             caption: string;
+            /**
+             * Source
+             * @default
+             */
+            source: string;
             /**
              * Headers
              * @default []

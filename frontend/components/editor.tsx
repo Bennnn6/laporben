@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { findIssues, type Issue, type Step } from "@/lib/checks";
-import { newChapter } from "@/lib/draft";
+import { hasWriting, isFilled, newChapter } from "@/lib/draft";
 import { chapterHeading } from "@/lib/headings";
+import { MAX_CHAPTERS } from "@/lib/import";
 import { sentenceSpans } from "@/lib/text";
 import { usePreview } from "@/lib/use-draft";
 import { ChaptersForm } from "./form/chapters-form";
+import { ImportButton } from "./form/import-dialog";
 import { EditorProvider, findBlock } from "./form/context";
 import { FormatForm } from "./form/format-form";
 import { IdentityForm } from "./form/identity-form";
@@ -66,6 +68,33 @@ function IssueList({ issues, onOpen }: { issues: Issue[]; onOpen: (issue: Issue)
     ));
 }
 
+/** Jalan tercepat untuk yang sudah punya bahan. Hilang begitu judul atau isi ditulis. */
+function StartPanel({
+  onWord,
+  onImported,
+}: {
+  onWord: () => void;
+  onImported: (chapterId: string) => void;
+}) {
+  return (
+    <section aria-labelledby="mulai" className="mb-8 rounded-lg bg-tint px-4 py-5 sm:px-5">
+      <h2 id="mulai" className="text-lg font-bold">
+        Sudah punya laporannya?
+      </h2>
+      <p className="mt-1 text-soft">
+        Buka filenya, lalu edit di sini. Formatnya dirapikan otomatis.
+      </p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button kind="primary" onClick={onWord}>
+          Buka file Word
+        </Button>
+        <ImportButton label="Tempel teks" onDone={onImported} />
+      </div>
+      <p className="mt-4 text-sm text-soft">Mulai dari nol? Lanjutkan isian di bawah.</p>
+    </section>
+  );
+}
+
 export function ReportEditor() {
   const workspace = useWorkspace();
   const { draft, active, setActive, update, updateWithUndo, step, chapterId, setChapterId } =
@@ -94,6 +123,13 @@ export function ReportEditor() {
       pane.scrollTo({ top: 0 });
       return;
     }
+    // Isian di dalam subbab atau pustaka yang terlipat dibuka dulu.
+    for (
+      let fold = element.closest("details");
+      fold;
+      fold = fold.parentElement?.closest("details") ?? null
+    )
+      fold.open = true;
     const offset = element.getBoundingClientRect().top - pane.getBoundingClientRect().top;
     pane.scrollTop += offset - pane.clientHeight / 3;
     element.focus({ preventScroll: true });
@@ -120,7 +156,12 @@ export function ReportEditor() {
   const blocked = issues.some((issue) => issue.blocking);
   const stepIndex = STEPS.findIndex((item) => item.id === step);
   const nextStep = STEPS[stepIndex + 1];
-  const openChapter = chapterId || draft.chapters[0]?.id;
+  const position = Math.max(
+    0,
+    draft.chapters.findIndex((chapter) => chapter.id === chapterId),
+  );
+  const openChapter = draft.chapters[position]?.id;
+  const nextChapter = draft.chapters[position + 1];
 
   function addChapter() {
     const added = newChapter("Bab Baru");
@@ -167,6 +208,7 @@ export function ReportEditor() {
                 {draft.chapters.map((chapter, index) => {
                   const current = step === "isi" && chapter.id === openChapter;
                   const [number] = chapterHeading(draft.format, index + 1, "");
+                  const done = chapter.sections.filter((s) => s.blocks.some(isFilled)).length;
                   return (
                     <li key={chapter.id}>
                       <button
@@ -179,8 +221,12 @@ export function ReportEditor() {
                         }}
                       >
                         <span className="w-6 shrink-0">{number.replace("BAB ", "")}</span>
-                        <span className="min-w-0 wrap-break-word">
+                        <span className="min-w-0 grow wrap-break-word">
                           {chapter.title || "Tanpa judul"}
+                        </span>
+                        <span className="shrink-0 font-normal text-soft">
+                          <span className="sr-only">subbab terisi </span>
+                          {done}/{chapter.sections.length}
                         </span>
                       </button>
                     </li>
@@ -190,7 +236,7 @@ export function ReportEditor() {
               <Button
                 kind="quiet"
                 className="mt-1"
-                disabled={draft.chapters.length >= 12}
+                disabled={draft.chapters.length >= MAX_CHAPTERS}
                 onClick={addChapter}
               >
                 Tambah bab
@@ -206,6 +252,15 @@ export function ReportEditor() {
             <h1 className="mb-6 text-[1.7rem] leading-tight font-bold tracking-tight">
               {STEPS[stepIndex].label}
             </h1>
+            {step === "identitas" && !draft.identity.title.trim() && !hasWriting(draft) && (
+              <StartPanel
+                onWord={workspace.openWord}
+                onImported={(id) => {
+                  setChapterId(id);
+                  show("isi");
+                }}
+              />
+            )}
             {step === "identitas" && <IdentityForm />}
             {step === "format" && <FormatForm />}
             {step === "isi" && <ChaptersForm selected={chapterId} onSelect={setChapterId} />}
@@ -247,10 +302,23 @@ export function ReportEditor() {
                 </Button>
               </div>
             )}
-            {nextStep && (
-              <Button kind="primary" className="mt-10" onClick={() => show(nextStep.id)}>
-                Lanjut ke {nextStep.label.toLowerCase()}
+            {step === "isi" && nextChapter ? (
+              <Button
+                kind="primary"
+                className="mt-10"
+                onClick={() => {
+                  setChapterId(nextChapter.id);
+                  show("isi");
+                }}
+              >
+                Lanjut ke bab berikutnya: {nextChapter.title || "Tanpa judul"}
               </Button>
+            ) : (
+              nextStep && (
+                <Button kind="primary" className="mt-10" onClick={() => show(nextStep.id)}>
+                  Lanjut ke {nextStep.label.toLowerCase()}
+                </Button>
+              )
             )}
             <p className="mt-8 text-sm text-soft">
               {workspace.saved

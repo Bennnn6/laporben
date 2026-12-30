@@ -2,6 +2,7 @@
 
 import io
 
+import pytest
 from docx import Document
 from docx.oxml.ns import qn
 
@@ -133,16 +134,22 @@ def test_group_cover_lists_every_member_with_class():
     lines = cover_lines(
         telkom("tugas_besar", members=MEMBERS, group_name="Kelompok 3", class_name="TT-46-01")
     )
-    assert lines[0] == "LAPORAN TUGAS BESAR"
+    assert lines[0] == "TUGAS BESAR"
     start = lines.index("Disusun oleh:")
     assert lines[start + 1 : start + 6] == [
         "Kelompok 3",
-        "Raka Pratama / 1234567890",
-        "Dina Ayu / 222",
-        "Fajar Nugraha / 333",
+        "Raka Pratama\t1234567890",
+        "Dina Ayu\t222",
+        "Fajar Nugraha\t333",
         "Kelas TT-46-01",
     ]
-    assert lines[-3:] == ["UNIVERSITAS TELKOM", "BANDUNG", "2026"]
+    assert lines[-2:] == ["UNIVERSITAS TELKOM", "2026"]
+
+
+def test_member_without_number_stays_in_the_name_column():
+    members = [{"name": "Dina Ayu", "student_id": ""}, {"name": "Fajar", "student_id": "333"}]
+    lines = cover_lines(telkom("tugas_besar", members=members))
+    assert "Dina Ayu\t" in lines and "Fajar\t333" in lines
 
 
 def test_thesis_cover_follows_the_study_program_template():
@@ -238,3 +245,18 @@ def test_thesis_cover_is_the_same_for_other_universities():
     payload = telkom("ta", title_en="English Title")
     payload.format.guideline = "umum"
     assert "(ENGLISH TITLE)" in cover_lines(payload)
+
+
+@pytest.mark.parametrize("members", [[], MEMBERS])
+def test_cover_fills_the_page(members):
+    """Tinggi baris Times New Roman 1,15 spasi adalah 1,27 kali ukuran hurufnya."""
+    document = Document(io.BytesIO(render_docx(telkom("tugas_besar", members=members))))
+    cover = []
+    for paragraph in document.paragraphs:
+        if paragraph.style.name.startswith("Judul"):
+            break
+        cover.append(paragraph)
+    before = [p.paragraph_format.space_before.cm for p in cover if p.paragraph_format.space_before]
+    height = sum(before) + sum(p.runs[0].font.size.cm * 1.27 for p in cover if p.text)
+    assert 21 < height < 23.7
+    assert max(before) == before[-1], "jarak terbesar ada di atas nama program studi"

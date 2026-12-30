@@ -29,6 +29,7 @@ test("gambar tanpa file dilaporkan", () => {
       type: "figure",
       id: "g1",
       caption: "",
+      source: "",
       image: null,
     });
   });

@@ -2,10 +2,11 @@
 
 from typing import NamedTuple
 
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Cm, Pt
 
 from app.core.document import PreparedDocument
-from app.core.runs import upper
+from app.core.runs import unmark, upper
 from app.docx_engine.styles import PAGE_HEIGHT, page_margins, text_width
 from app.schema import Identity, ProjectPayload
 
@@ -15,7 +16,11 @@ DOC_TYPES = {
     "tugas_besar": "Laporan Tugas Besar",
     "magang": "Laporan Magang",
 }
-LOGO_WIDTH, LOGO_HEIGHT, SMALL_LOGO_HEIGHT = 9.0, 4.2, 3.0
+LOGO_WIDTH, LOGO_HEIGHT, SMALL_LOGO_HEIGHT = 9.0, 5.0, 3.2
+# Tinggi satu baris per pt ukuran huruf, dalam cm, pada spasi 1,15.
+LINE_HEIGHT = {"times": 0.0449, "arial": 0.0467}
+# Jarak di atas nama program studi lebih besar, supaya blok itu duduk di bawah halaman.
+LAST_GAP = 1.6
 
 
 class CoverText(NamedTuple):
@@ -23,6 +28,8 @@ class CoverText(NamedTuple):
     size: int = 12
     bold: bool = False
     italic: bool = False
+    apart: bool = False
+    """Diberi jarak dari baris di atasnya, misalnya judul di bawah nama jenis laporan."""
 
 
 Group = list[CoverText] | str
@@ -48,12 +55,21 @@ def institution(identity: Identity, telkom: bool) -> list[CoverText]:
     ]
 
 
-def author_lines(identity: Identity, number_label: str = "") -> list[CoverText]:
-    """Satu penulis ditulis dua baris; kelompok ditulis satu baris per anggota."""
+def author_lines(
+    identity: Identity, number_label: str = "", separator: str = " / "
+) -> list[CoverText]:
+    """Satu penulis ditulis dua baris; kelompok ditulis satu baris per anggota.
+
+    Pemisah tab membuat nama dan NIM tercetak sebagai dua kolom yang rata.
+    """
     authors = identity.authors()
     class_line = CoverText(identity.class_label())
     if len(authors) > 1 or identity.is_capstone_document():
-        rows = [" / ".join(filter(None, [m.name, m.student_id])) for m in authors]
+        columns = separator == "\t" and any(m.student_id for m in authors)
+        rows = [
+            separator.join([m.name, m.student_id] if columns or m.student_id else [m.name])
+            for m in authors
+        ]
         lines = [CoverText(row, 12, True) for row in rows]
         return [CoverText(identity.group_name), *lines, class_line]
     number = f"{number_label}{identity.student_id}" if identity.student_id else ""
@@ -74,7 +90,7 @@ def titles(identity: Identity, size: int = 16) -> list[CoverText]:
     english = upper(identity.title_en)
     return [
         CoverText(upper(identity.title), size, True),
-        CoverText(f"({english})" if english else "", size - 2, True, True),
+        CoverText(f"({english})" if english else "", size - 2, True, True, True),
     ]
 
 
@@ -85,13 +101,33 @@ def general_cover(identity: Identity, telkom: bool) -> list[Group]:
     return [
         [
             CoverText(DOC_TYPES[identity.doc_type].upper(), 14, True),
-            CoverText(upper(identity.title), 16, True),
+            CoverText(upper(identity.title), 16, True, apart=True),
         ],
         [CoverText(purpose(identity))],
         "logo",
-        [CoverText("Disusun oleh:"), *author_lines(identity)],
+        [CoverText("Disusun oleh:"), *author_lines(identity, separator="\t")],
         [*person(supervisor, identity.supervisor), *person("Asisten Praktikum:", assistant)],
         institution(identity, telkom),
+    ]
+
+
+def coursework_cover(identity: Identity) -> list[Group]:
+    """Urutan sampul tugas besar mahasiswa Telkom University."""
+    program = identity.study_program
+    if program and not program.lower().startswith(("prodi", "program")):
+        program = f"Program Studi {program}"
+    names = [program, identity.faculty, identity.university, str(identity.year or "")]
+    authors = [line._replace(bold=False) for line in author_lines(identity, separator="\t")]
+    return [
+        [
+            CoverText("TUGAS BESAR", 14, True),
+            CoverText(identity.course.upper(), 14, True),
+            CoverText(upper(identity.title), 14, True, apart=True),
+        ],
+        "logo",
+        [CoverText("Disusun oleh:", 12, True), *authors],
+        person("Dosen Pengampu:", identity.supervisor),
+        [CoverText(name.upper(), 12, True) for name in names],
     ]
 
 
@@ -102,7 +138,7 @@ def internship_cover(identity: Identity) -> list[Group]:
         "logo",
         [
             CoverText("LAPORAN KERJA PRAKTIK", 14, True),
-            CoverText(upper(identity.title), 16, True),
+            CoverText(upper(identity.title), 16, True, apart=True),
         ],
         [CoverText(identity.course.upper(), 14, True), CoverText(period)],
         [CoverText("Oleh:"), *author_lines(identity, "NIM ")],
@@ -146,7 +182,9 @@ def cover_groups(payload: ProjectPayload, has_logo: bool) -> list[Group]:
     """Isi sampul per kelompok baris. Dipakai juga oleh pratinjau."""
     identity = payload.identity
     telkom = payload.format.guideline == "telkom"
-    if identity.doc_type == "ta":
+    if payload.is_coursework():
+        groups = coursework_cover(identity)
+    elif identity.doc_type == "ta":
         groups = thesis_cover(identity)
     elif identity.doc_type == "capstone":
         groups = capstone_cover(identity)
@@ -163,9 +201,15 @@ def cover_groups(payload: ProjectPayload, has_logo: bool) -> list[Group]:
     return filled
 
 
-def spaced_line(group: list[CoverText], position: int) -> bool:
-    """Judul dan judul bahasa Inggris diberi jarak dari baris di atasnya."""
-    return position > 0 and (group[position].size > group[position - 1].size or group[1].italic)
+def align_columns(paragraph, group: list[CoverText], width: float) -> None:
+    """Letakkan nama dan NIM di dua kolom yang bersama-sama berada di tengah halaman."""
+    rows = [line.text.split("\t") for line in group if "\t" in line.text]
+    names = max(len(name) for name, _ in rows) * 0.225 + 0.6
+    numbers = max(len(number) for _, number in rows) * 0.212
+    indent = max(0.0, (width - names - numbers) / 2)
+    paragraph.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    paragraph.paragraph_format.left_indent = Cm(indent)
+    paragraph.paragraph_format.tab_stops.add_tab_stop(Cm(indent + names))
 
 
 def add_cover(document, prepared: PreparedDocument) -> None:
@@ -173,6 +217,7 @@ def add_cover(document, prepared: PreparedDocument) -> None:
     groups = cover_groups(payload, bool(prepared.logo))
     width = text_width(payload.format)
     top, _, bottom, _ = page_margins(payload.format)
+    line_height = LINE_HEIGHT[payload.format.font]
 
     def logo_size(height: float) -> tuple[float, float]:
         return prepared.logo.fit(min(LOGO_WIDTH, width), height)
@@ -181,20 +226,23 @@ def add_cover(document, prepared: PreparedDocument) -> None:
         if group == "logo":
             return logo_size(logo)[1] + 0.3
         rows = sum(
-            (1 + int(len(line.text) * line.size * 0.0225 / width)) * line.size * 0.049 + 0.1
+            (1 + int(len(unmark(line.text)) * line.size * 0.0225 / width)) * line.size * line_height
             for line in group
         )
-        return rows + sum(0.45 for index in range(len(group)) if spaced_line(group, index))
+        return rows + sum(0.45 for line in group[1:] if line.apart)
 
     def leftover(logo: float) -> float:
         used = sum(height(group, logo) for group in groups)
         return PAGE_HEIGHT - top - bottom - 1.0 - used
 
     logo_height = LOGO_HEIGHT if leftover(LOGO_HEIGHT) >= 5 else SMALL_LOGO_HEIGHT
-    gap = Cm(max(0.4, leftover(logo_height) / max(1, len(groups) - 1)))
+    share = leftover(logo_height) / max(1, len(groups) - 2 + LAST_GAP)
+    gap = max(0.4, share)
 
     for index, group in enumerate(groups):
-        before = gap if index else Pt(0)
+        before = Cm(
+            gap * (LAST_GAP if index == len(groups) - 1 and share > 0.4 else 1) if index else 0
+        )
         if group == "logo":
             paragraph = document.add_paragraph(style="Sampul")
             picture = paragraph.add_run().add_picture(
@@ -205,10 +253,13 @@ def add_cover(document, prepared: PreparedDocument) -> None:
             continue
         for position, line in enumerate(group):
             paragraph = document.add_paragraph(style="Sampul")
-            run = paragraph.add_run(line.text)
-            run.font.size, run.font.bold = Pt(line.size), line.bold
-            run.italic = line.italic or None
+            for part in prepared.runs(line.text):
+                run = paragraph.add_run(part.text)
+                run.font.size, run.font.bold = Pt(line.size), line.bold
+                run.italic = line.italic or part.italic or None
+            if "\t" in line.text:
+                align_columns(paragraph, group, width)
             if position == 0:
                 paragraph.paragraph_format.space_before = before
-            elif spaced_line(group, position):
+            elif line.apart:
                 paragraph.paragraph_format.space_before = Pt(12)

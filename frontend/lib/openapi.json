@@ -209,7 +209,7 @@
               "$ref": "#/components/schemas/Section"
             },
             "type": "array",
-            "maxItems": 30,
+            "maxItems": 60,
             "title": "Sections",
             "default": []
           }
@@ -468,6 +468,11 @@
             "type": "boolean",
             "title": "Italic",
             "default": false
+          },
+          "apart": {
+            "type": "boolean",
+            "title": "Apart",
+            "default": false
           }
         },
         "type": "object",
@@ -498,6 +503,38 @@
         ],
         "title": "DesignSample"
       },
+      "Equation": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "equation",
+            "title": "Type"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Id"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Text",
+            "default": ""
+          },
+          "numbered": {
+            "type": "boolean",
+            "title": "Numbered",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "id"
+        ],
+        "title": "Equation"
+      },
       "Figure": {
         "properties": {
           "type": {
@@ -514,6 +551,12 @@
             "type": "string",
             "maxLength": 300,
             "title": "Caption",
+            "default": ""
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Source",
             "default": ""
           },
           "image": {
@@ -889,6 +932,41 @@
         ],
         "title": "ListBlock"
       },
+      "MathNode": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "row",
+              "frac",
+              "sub",
+              "sup",
+              "subsup",
+              "sqrt"
+            ],
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "default": ""
+          },
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/MathNode"
+            },
+            "type": "array",
+            "title": "Children",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "MathNode"
+      },
       "Member": {
         "properties": {
           "name": {
@@ -954,6 +1032,13 @@
             "type": "object",
             "title": "Assets"
           },
+          "equations": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MathNode"
+            },
+            "type": "object",
+            "title": "Equations"
+          },
           "citations": {
             "additionalProperties": {
               "type": "string"
@@ -983,6 +1068,7 @@
         "required": [
           "cover",
           "assets",
+          "equations",
           "citations",
           "bibliography",
           "slides",
@@ -1075,7 +1161,7 @@
               "$ref": "#/components/schemas/Chapter"
             },
             "type": "array",
-            "maxItems": 12,
+            "maxItems": 20,
             "minItems": 1,
             "title": "Chapters"
           },
@@ -1110,10 +1196,17 @@
               "book",
               "journal",
               "conference",
-              "website"
+              "website",
+              "manual"
             ],
             "title": "Type",
             "default": "book"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Text",
+            "default": ""
           },
           "authors": {
             "items": {
@@ -1439,11 +1532,15 @@
                 },
                 {
                   "$ref": "#/components/schemas/Table"
+                },
+                {
+                  "$ref": "#/components/schemas/Equation"
                 }
               ],
               "discriminator": {
                 "propertyName": "type",
                 "mapping": {
+                  "equation": "#/components/schemas/Equation",
                   "figure": "#/components/schemas/Figure",
                   "list": "#/components/schemas/ListBlock",
                   "paragraph": "#/components/schemas/Paragraph",
@@ -1452,7 +1549,7 @@
               }
             },
             "type": "array",
-            "maxItems": 100,
+            "maxItems": 300,
             "title": "Blocks",
             "default": []
           },
@@ -1905,10 +2002,16 @@
             "title": "Caption",
             "default": ""
           },
+          "source": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Source",
+            "default": ""
+          },
           "headers": {
             "items": {
               "type": "string",
-              "maxLength": 300
+              "maxLength": 2000
             },
             "type": "array",
             "maxItems": 12,
@@ -1919,7 +2022,7 @@
             "items": {
               "items": {
                 "type": "string",
-                "maxLength": 300
+                "maxLength": 2000
               },
               "type": "array",
               "maxItems": 12

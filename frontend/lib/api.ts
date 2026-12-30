@@ -3,7 +3,9 @@ import type { DesignSample, Draft, Preview } from "./types.ts";
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
 /** Batas badan permintaan Vercel Functions adalah 4,5 MB. Sisakan sedikit ruang. */
-export const MAX_REQUEST_BYTES = 4_300_000;
+const MAX_REQUEST_BYTES = 4_300_000;
+/** Teks base64 menyusut kira-kira seperempat setelah dikompresi. */
+export const MAX_DRAFT_BYTES = 5_200_000;
 
 export type FileKind = "docx" | "pptx";
 export type ApiError = { path: string; message: string };
@@ -14,10 +16,13 @@ export class ExportError extends Error {
   }
 }
 
-function post(path: string, body: string, signal?: AbortSignal) {
+function post(path: string, body: BodyInit, signal?: AbortSignal, packed = false) {
   return fetch(`${API_URL}/api/${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(packed && { "Content-Encoding": "gzip" }),
+    },
     body,
     signal,
   });
@@ -68,14 +73,24 @@ export function requestSize(draft: Draft): number {
 }
 
 export async function downloadFile(draft: Draft, kind: FileKind): Promise<void> {
-  if (requestSize(draft) > MAX_REQUEST_BYTES) {
+  const text = JSON.stringify(draft);
+  let body: BodyInit = text;
+  let size = new Blob([text]).size;
+  const packed = size > MAX_REQUEST_BYTES;
+  if (packed) {
+    const stream = new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));
+    const blob = await new Response(stream).blob();
+    body = blob;
+    size = blob.size;
+  }
+  if (size > MAX_REQUEST_BYTES) {
     throw new ExportError([
       { path: "", message: "Total gambar terlalu besar. Hapus atau perkecil beberapa gambar" },
     ]);
   }
   let response: Response;
   try {
-    response = await post(`export/${kind}`, JSON.stringify(draft));
+    response = await post(`export/${kind}`, body, undefined, packed);
   } catch {
     throw new ExportError([
       { path: "", message: "Server tidak merespons. Periksa koneksi, lalu coba lagi" },

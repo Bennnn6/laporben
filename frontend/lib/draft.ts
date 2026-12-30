@@ -11,9 +11,21 @@ export function newBlock(type: BlockType): Block {
     case "list":
       return { type, id: newId("daftar"), items: [""], ordered: true };
     case "figure":
-      return { type, id: newId("gambar"), caption: "", image: null };
+      return { type, id: newId("gambar"), caption: "", source: "", image: null };
+    case "equation":
+      return { type, id: newId("rumus"), text: "", numbered: true };
     case "table":
-      return { type, id: newId("tabel"), caption: "", headers: ["", ""], rows: [["", ""], ["", ""]] };
+      return {
+        type,
+        id: newId("tabel"),
+        caption: "",
+        source: "",
+        headers: ["", ""],
+        rows: [
+          ["", ""],
+          ["", ""],
+        ],
+      };
   }
 }
 
@@ -39,6 +51,7 @@ export function newReference(existing: Reference[]): Reference {
   return {
     key: `pustaka-${number}`,
     type: "book",
+    text: "",
     authors: [],
     organization: "",
     year: "",
@@ -138,7 +151,17 @@ export function emptyDraft(): Draft {
 
 const withLevels = (chapter: Chapter): Chapter => ({
   ...chapter,
-  sections: chapter.sections.map((section) => ({ ...section, level: section.level ?? 2 })),
+  sections: chapter.sections.map((section) => ({
+    ...section,
+    level: section.level ?? 2,
+    blocks: section.blocks.map((block) =>
+      block.type === "figure" || block.type === "table"
+        ? { ...block, source: block.source ?? "" }
+        : block.type === "equation"
+          ? { ...block, numbered: block.numbered ?? true }
+          : block,
+    ),
+  })),
 });
 
 /** Lengkapi draf yang disimpan sebelum ada kolom baru. */
@@ -156,9 +179,13 @@ export function completeDraft(saved: Partial<Draft>): Draft {
     front_matter: { ...empty.front_matter, ...saved.front_matter },
     slides: { ...empty.slides, ...saved.slides },
     chapters: saved.chapters?.length ? saved.chapters.map(withLevels) : empty.chapters,
-    references: saved.references ?? [],
+    references: (saved.references ?? []).map((item) => ({ ...item, text: item.text ?? "" })),
   };
 }
+
+/** Tugas besar Telkom memakai tata letak laporan kuliah. Sama dengan is_coursework di server. */
+export const isCoursework = ({ format, identity }: Draft) =>
+  format.guideline === "telkom" && identity.doc_type === "tugas_besar";
 
 export function hasWriting(draft: Draft): boolean {
   return draft.chapters.some((chapter) => chapter.sections.some((s) => s.blocks.some(isFilled)));
@@ -167,11 +194,16 @@ export function hasWriting(draft: Draft): boolean {
 export function blockTexts(block: Block): string[] {
   if (block.type === "paragraph") return [block.text];
   if (block.type === "list") return block.items;
-  return [block.caption];
+  // Tanda di dalam rumus bukan sitasi.
+  if (block.type === "equation") return [];
+  if (block.type === "table")
+    return [block.caption, ...block.headers, ...block.rows.flat(), block.source];
+  return [block.caption, block.source];
 }
 
 export function isFilled(block: Block): boolean {
   if (block.type === "figure") return Boolean(block.image);
+  if (block.type === "equation") return Boolean(block.text.trim());
   if (block.type === "table") return block.rows.flat().some((cell) => cell.trim());
   return blockTexts(block).some((text) => text.trim());
 }

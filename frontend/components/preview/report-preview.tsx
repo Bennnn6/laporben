@@ -1,11 +1,13 @@
 "use client";
 
 import { Fragment, type CSSProperties, type ReactNode } from "react";
+import { isCoursework } from "@/lib/draft";
 import { chapterHeading, sectionNumbers } from "@/lib/headings";
 import { CAPSTONE_DOCS } from "@/lib/templates";
 import { numericColumns } from "@/lib/table";
 import { plain, roman, sentenceSpans, upper, type Labels } from "@/lib/text";
 import type { Active, Block, Chapter, Draft, Preview } from "@/lib/types";
+import { Formula } from "./formula";
 import { Inline } from "./inline";
 
 const FONTS = {
@@ -57,10 +59,7 @@ function Page({
   };
   return (
     <div className="sheet">
-      <div
-        className={`sheet-page sheet-body ${draft.format.guideline === "telkom" ? "[&_figcaption]:font-bold" : ""} ${className}`}
-        style={style}
-      >
+      <div className={`sheet-page sheet-body ${className}`} style={style}>
         {children}
         {showMargins && (
           <div
@@ -97,6 +96,11 @@ function Page({
   );
 }
 
+type Layout = { indent: number; table: number; boldThird: boolean; boldCaption: boolean };
+/** Sama dengan setup_styles di backend/app/docx_engine/styles.py. */
+const BOOK: Layout = { indent: 1, table: 11, boldThird: false, boldCaption: false };
+const COURSEWORK: Layout = { indent: 1.27, table: 10, boldThird: true, boldCaption: false };
+
 type Line = [text: string, size?: number, bold?: boolean];
 
 function Lines({ lines }: { lines: Line[] }) {
@@ -109,12 +113,14 @@ function Lines({ lines }: { lines: Line[] }) {
     ));
 }
 
+const NO_LABELS: Labels = { assets: {}, citations: {} };
+
 /** Isi sampul disusun server, jadi sama dengan file Word. Kelompok kosong adalah tempat logo. */
 function Cover({ draft, preview }: { draft: Draft; preview: Preview | null }) {
   const { logo } = draft.identity;
   return (
     <div
-      className="flex flex-col items-center justify-between text-center leading-tight"
+      className="flex flex-col items-center text-center leading-tight"
       style={{ minHeight: cm(23.7) }}
     >
       {preview?.cover.map((group, index) =>
@@ -126,24 +132,51 @@ function Cover({ draft, preview }: { draft: Draft; preview: Preview | null }) {
               src={logo}
               alt="Logo kampus"
               className="object-contain"
-              style={{ maxWidth: cm(9), height: cm(3.6) }}
+              style={{ maxWidth: cm(9), height: cm(5), margin: "auto 0" }}
             />
           )
         ) : (
-          <div key={index}>
-            {group.map(({ text, size, bold, italic }, row) => (
-              <p
-                key={row}
-                className={`${bold ? "font-bold" : ""} ${italic ? "italic" : ""}`}
-                // Judul diberi jarak dari nama jenis laporan di atasnya.
-                style={{
-                  fontSize: pt(size),
-                  marginTop: row && (size > group[row - 1].size || group[1].italic) ? pt(12) : 0,
-                }}
-              >
-                {text}
-              </p>
-            ))}
+          <div
+            key={index}
+            // Sampul mengisi halaman penuh: blok pertama di atas, blok terakhir di bawah.
+            style={{
+              marginTop: index === 0 ? 0 : "auto",
+              marginBottom: index === 0 || index === preview.cover.length - 1 ? 0 : "auto",
+            }}
+          >
+            {group.map(({ text, size, bold, italic, apart }, row) => {
+              if (!text.includes("\t")) {
+                return (
+                  <p
+                    key={row}
+                    className={`${bold ? "font-bold" : ""} ${italic ? "italic" : ""}`}
+                    // Judul diberi jarak dari nama jenis laporan di atasnya.
+                    style={{
+                      fontSize: pt(size),
+                      marginTop: row && apart ? pt(12) : 0,
+                    }}
+                  >
+                    <Inline text={text} labels={NO_LABELS} />
+                  </p>
+                );
+              }
+              // Nama dan NIM kelompok jadi satu kisi supaya kolomnya rata.
+              if (group[row - 1]?.text.includes("\t")) return null;
+              const members = group.filter((line) => line.text.includes("\t"));
+              return (
+                <div
+                  key={row}
+                  className={`mx-auto grid w-max max-w-full grid-cols-[auto_auto] gap-x-[1.8em] text-left ${bold ? "font-bold" : ""}`}
+                  style={{ fontSize: pt(size) }}
+                >
+                  {members.flatMap((line, person) =>
+                    line.text
+                      .split("\t")
+                      .map((cell, part) => <span key={`${person}-${part}`}>{cell}</span>),
+                  )}
+                </div>
+              );
+            })}
           </div>
         ),
       )}
@@ -195,7 +228,7 @@ function BookApproval({ identity }: { identity: Draft["identity"] }) {
         <br />
         {thesis ? "TUGAS AKHIR" : "BUKU CAPSTONE DESIGN"}
       </Heading>
-      <Lines lines={[[upper(identity.title), 14, true]]} />
+      <Lines lines={[[upper(plain(identity.title, NO_LABELS)), 14, true]]} />
       {identity.title_en && <p className="font-bold italic">({upper(identity.title_en)})</p>}
       <div>
         <Lines
@@ -234,7 +267,7 @@ function DocumentApproval({ draft }: { draft: Draft }) {
   const doc = identity.capstone_doc;
   const revisions = front.revisions.filter((revision) => revision.version.trim());
   const details = [
-    ["Judul Capstone Design", identity.title],
+    ["Judul Capstone Design", plain(identity.title, NO_LABELS)],
     ["Jenis Dokumen", CAPSTONE_DOCS.find(([id]) => id === doc)?.[1].replace(`${doc}: `, "")],
     ["Nomor Dokumen", `FTE-${doc}`],
     ["Nomor Revisi", revisions.at(-1)?.version ?? "...."],
@@ -360,7 +393,7 @@ function Approval({ identity }: { identity: Draft["identity"] }) {
   return (
     <div className="space-y-[1.6em] text-center leading-tight">
       <Heading>LEMBAR PENGESAHAN</Heading>
-      <Lines lines={[[upper(identity.title), 14, true]]} />
+      <Lines lines={[[upper(plain(identity.title, NO_LABELS)), 14, true]]} />
       {internship && (
         <div>
           <Lines
@@ -417,7 +450,7 @@ function Originality({ identity }: { identity: Draft["identity"] }) {
       <div className="text-center" style={{ marginBlock: pt(12) }}>
         <Lines
           lines={[
-            [upper(identity.title), 12, true],
+            [upper(plain(identity.title, NO_LABELS)), 12, true],
             [identity.title_en && `(${upper(identity.title_en)})`, 12, true],
           ]}
         />
@@ -611,7 +644,11 @@ function Contents({ draft }: { draft: Draft }) {
 
 function Heading({ children }: { children: ReactNode }) {
   return (
-    <h3 className="text-center font-bold" style={{ fontSize: pt(14), marginBottom: pt(18) }}>
+    <h3
+      className="text-center font-bold"
+      // Ukurannya diatur per jenis laporan lewat --judul.
+      style={{ fontSize: `calc(var(--judul, 14) * ${pt(1)})`, marginBottom: pt(18) }}
+    >
       {children}
     </h3>
   );
@@ -647,19 +684,28 @@ function BlockView({
   labels,
   active,
   onPick,
+  layout,
+  equations,
 }: {
   block: Block;
+  layout: Layout;
+  equations: Preview["equations"];
   labels: Labels;
   active: Active;
   onPick: Props["onPick"];
 }) {
   if (block.type === "paragraph") {
     const spans = sentenceSpans(block.text).map((span, index) => ({ ...span, index }));
-    return block.text.split("\n").map((_, row) => {
+    return block.text.split("\n").map((line, row) => {
       const inside = spans.filter((span) => span.line === row);
       if (!inside.length) return null;
       return (
-        <p key={row} className="text-justify hyphens-none" style={{ textIndent: cm(1) }}>
+        <p
+          key={row}
+          className="text-justify hyphens-none"
+          // Kalimat yang menyambung rumus tidak menjorok, sama seperti di Word.
+          style={{ textIndent: /^\s*\p{Ll}/u.test(line) ? 0 : cm(layout.indent) }}
+        >
           {inside.map((span) => (
             <Fragment key={span.index}>
               <Sentence blockId={block.id} index={span.index} active={active} onPick={onPick}>
@@ -692,12 +738,41 @@ function BlockView({
   }
 
   const label = labels.assets[block.id] ?? "";
+  if (block.type === "equation") {
+    const node = equations[block.id];
+    return (
+      node && (
+        <div
+          data-active={active?.blockId === block.id || undefined}
+          className="grid grid-cols-[1fr_auto_1fr] items-center"
+          style={{ marginBlock: pt(6) }}
+        >
+          <span className="col-start-2">
+            <Formula node={node} />
+          </span>
+          <span className="text-right">{block.numbered && label.replace("Persamaan ", "")}</span>
+        </div>
+      )
+    );
+  }
+  const source = block.source.trim() && (
+    <p
+      className={block.type === "figure" ? "text-center" : ""}
+      style={{ fontSize: pt(10), lineHeight: 1.15, marginTop: pt(3) }}
+    >
+      {!/^sumber/i.test(block.source.trim()) && "Sumber: "}
+      <Inline text={block.source} labels={labels} />
+    </p>
+  );
   const caption = (
     <figcaption
       className="text-center"
       style={{ fontSize: "0.92em", lineHeight: 1.2, marginBlock: pt(6) }}
     >
-      <b>{label}</b> <Inline text={block.caption} labels={labels} />
+      <b>{label}</b>{" "}
+      <span className={layout.boldCaption ? "font-bold" : ""}>
+        <Inline text={block.caption} labels={labels} />
+      </span>
     </figcaption>
   );
   const isActive = active?.blockId === block.id;
@@ -716,6 +791,7 @@ function BlockView({
           <p className="text-center italic">[Gambar belum diunggah]</p>
         )}
         {caption}
+        {source}
       </figure>
     );
   }
@@ -723,13 +799,16 @@ function BlockView({
   return (
     <figure data-active={isActive || undefined} style={{ marginBlock: pt(12) }}>
       {caption}
-      <table className="mx-auto border-collapse" style={{ fontSize: "0.92em", lineHeight: 1.25 }}>
+      <table
+        className="mx-auto border-collapse"
+        style={{ fontSize: pt(layout.table), lineHeight: 1.25 }}
+      >
         <thead>
           <tr>
             {block.headers.map((cell, index) => (
               <th
                 key={index}
-                className="border border-black bg-[#e8ecf3]"
+                className="border border-black bg-[#d0cece]"
                 style={{ padding: `${pt(2)} ${pt(6)}` }}
               >
                 <Inline text={cell} labels={labels} />
@@ -753,6 +832,7 @@ function BlockView({
           ))}
         </tbody>
       </table>
+      {source}
     </figure>
   );
 }
@@ -773,7 +853,13 @@ function NumberedHeading({ number, children }: { number?: number; children: Reac
   );
 }
 
-type Shared = { labels: Labels; active: Active; onPick: Props["onPick"] };
+type Shared = {
+  labels: Labels;
+  active: Active;
+  onPick: Props["onPick"];
+  layout: Layout;
+  equations: Preview["equations"];
+};
 
 function ChapterBody({
   chapter,
@@ -785,12 +871,12 @@ function ChapterBody({
     <section key={section.id}>
       {numbers[section.id] && (
         <h4
-          className={`flex ${numbers[section.id].level === 2 ? "font-bold" : ""}`}
+          className={`flex ${numbers[section.id].level === 2 || shared.layout.boldThird ? "font-bold" : ""}`}
           style={{ marginTop: pt(12), marginBottom: pt(6) }}
         >
           <span
             className="shrink-0"
-            style={{ width: cm(numbers[section.id].level === 2 ? 1 : 1.25) }}
+            style={{ width: cm(numbers[section.id].level === 2 ? shared.layout.indent : 1.27) }}
           >
             {numbers[section.id].number}
           </span>
@@ -840,10 +926,14 @@ export function ReportPreview({ draft, preview, active, showMargins, onPick }: P
     citations: preview?.citations ?? {},
   };
   const page = { draft, showMargins };
-  const shared = { labels, active, onPick };
+  const coursework = isCoursework(draft);
+  const layout = coursework
+    ? COURSEWORK
+    : { ...BOOK, boldCaption: draft.format.guideline === "telkom" };
+  const shared = { labels, active, onPick, layout, equations: preview?.equations ?? {} };
   const cited = preview && preview.bibliography.length > 0;
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" style={{ "--judul": coursework ? 12 : 14 } as CSSProperties}>
       <Page {...page} plainFooter>
         <Cover draft={draft} preview={preview} />
       </Page>

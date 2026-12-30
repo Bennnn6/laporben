@@ -170,7 +170,7 @@ def test_footer_picture_is_on_every_page_after_the_cover(number, style):
     assert all(part.bottom_margin.cm > height for part in rest)
 
 
-def test_telkom_captions_are_fully_bold():
-    document = opened(make("tugas_besar"))
+def test_faculty_book_captions_are_fully_bold():
+    document = opened(make("ta"))
     caption = next(p for p in document.paragraphs if p.style.name == "Caption")
     assert all(run.bold for run in caption.runs if run.text.strip())

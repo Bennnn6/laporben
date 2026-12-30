@@ -5,9 +5,10 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from app.core.runs import Run
+from app.core.runs import Run, italic_runs, unmark
 from app.schema import Reference
 
+YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
 CITATION = re.compile(r"\[@([A-Za-z0-9_-]+)\]")
 
 
@@ -56,7 +57,16 @@ def tidy(runs: list[Run]) -> list[Run]:
     return [run for run in runs if run.text]
 
 
+def written_label(ref: Reference) -> tuple[str, str]:
+    """Nama pertama dan tahun dari entri yang ditulis utuh, untuk sitasi APA."""
+    text = unmark(ref.text)
+    year = YEAR.search(text)
+    return re.split(r"[,.(]", text, maxsplit=1)[0].strip(), year[0] if year else ""
+
+
 def ieee_entry(ref: Reference) -> list[Run]:
+    if ref.type == "manual":
+        return italic_runs(ref.text)
     names = [parse_name(author) for author in ref.authors]
     who = join_names([f"{n.initials} {n.family}".strip() for n in names], "and")
     who = who or ref.organization
@@ -97,6 +107,8 @@ def ieee_entry(ref: Reference) -> list[Run]:
 
 
 def apa_entry(ref: Reference, year: str) -> list[Run]:
+    if ref.type == "manual":
+        return italic_runs(ref.text)
     names = [parse_name(author) for author in ref.authors]
     listed = [f"{n.family}, {n.initials}".rstrip(", ") for n in names]
     who = f"{', '.join(listed[:-1])}, & {listed[-1]}" if len(listed) > 1 else "".join(listed)
@@ -161,7 +173,7 @@ class Bibliography:
         ordered = sorted(references, key=self._sort_key)
         groups: dict[tuple[str, str], list[Reference]] = defaultdict(list)
         for ref in ordered:
-            groups[(self._short_author(ref), ref.year)].append(ref)
+            groups[(self._short_author(ref), self._year(ref))].append(ref)
         years: dict[str, str] = {}
         for (_, year), members in groups.items():
             for index, ref in enumerate(members):
@@ -173,7 +185,13 @@ class Bibliography:
         self.entries = [Entry(ref.key, apa_entry(ref, years[ref.key])) for ref in ordered]
 
     @staticmethod
+    def _year(ref: Reference) -> str:
+        return written_label(ref)[1] if ref.type == "manual" else ref.year
+
+    @staticmethod
     def _short_author(ref: Reference) -> str:
+        if ref.type == "manual":
+            return written_label(ref)[0]
         families = [parse_name(author).family for author in ref.authors]
         if not families:
             return ref.organization or f"“{ref.title}”"
@@ -183,6 +201,8 @@ class Bibliography:
 
     @staticmethod
     def _sort_key(ref: Reference) -> tuple[str, str, str]:
+        if ref.type == "manual":
+            return (unmark(ref.text).lower(), "", "")
         names = " ".join(f"{name.family} {name.initials}" for name in map(parse_name, ref.authors))
         return ((names or ref.organization or ref.title).lower(), ref.year, ref.title.lower())
 

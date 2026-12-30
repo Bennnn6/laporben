@@ -24,7 +24,7 @@ export function ImageInput({
     if (!file) return;
     try {
       setError("");
-      onChange(await compressImage(file, maxSide));
+      onChange(await compressImage(file, { maxSide }));
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "Gambar gagal dibaca.");
     }

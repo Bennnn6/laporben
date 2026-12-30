@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from app.core.runs import upper
-from app.schema import Chapter, Figure, ProjectPayload, ReportFormat, Table
+from app.schema import Chapter, Equation, Figure, ProjectPayload, ReportFormat, Table
 
 ROMAN = [(10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")]
 
@@ -23,19 +23,22 @@ class AssetLabel:
 
     @property
     def text(self) -> str:
-        return f"{self.kind} {self.chapter}.{self.index}"
+        number = f"{self.chapter}.{self.index}"
+        return f"{self.kind} ({number})" if self.kind == "Persamaan" else f"{self.kind} {number}"
 
 
 def number_assets(payload: ProjectPayload) -> dict[str, AssetLabel]:
     labels: dict[str, AssetLabel] = {}
     for chapter_number, chapter in enumerate(payload.chapters, start=1):
-        counts = {"Gambar": 0, "Tabel": 0}
+        counts = {"Gambar": 0, "Tabel": 0, "Persamaan": 0}
         for section in chapter.sections:
             for block in section.blocks:
                 if isinstance(block, Figure):
                     kind = "Gambar"
                 elif isinstance(block, Table):
                     kind = "Tabel"
+                elif isinstance(block, Equation) and block.numbered:
+                    kind = "Persamaan"
                 else:
                     continue
                 counts[kind] += 1

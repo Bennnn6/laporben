@@ -11,6 +11,7 @@ from app.core.inline import ASSET, plain_text
 from app.core.layout import lay_out
 from app.core.numbering import number_assets
 from app.core.points import Point, pick_points
+from app.core.runs import unmark
 from app.core.tables import SlideTable, make_table
 from app.core.themes import Box, resolve_theme
 from app.schema import Figure, ListBlock, Paragraph, ProjectPayload, Section, Table
@@ -303,7 +304,7 @@ class SlideBuilder:
         return [line for line in [*self.people(), *place, str(identity.year or "")] if line]
 
     def build(self) -> list[Slide]:
-        title = self.payload.identity.title or "Judul belum diisi"
+        title = unmark(self.payload.identity.title) or "Judul belum diisi"
         opening = Slide(
             kind="title",
             title=title,

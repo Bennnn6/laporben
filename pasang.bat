@@ -12,9 +12,12 @@ set "TMP=%CD%\.cache\tmp"
 where python >nul 2>nul || (echo Python 3.11 atau lebih baru belum terpasang. Unduh di https://www.python.org/downloads/ & goto gagal)
 where npm >nul 2>nul || (echo Node.js 22 atau lebih baru belum terpasang. Unduh di https://nodejs.org/ & goto gagal)
 
+rem Pemasangan mengganti file yang sedang dipakai server, jadi server harus ditutup dulu.
+netstat -ano | findstr /C:":3000 " /C:":8000 " | findstr /C:"LISTENING" >nul
+if not errorlevel 1 (echo LaporBen masih berjalan. Tutup jendela "LaporBen Web" dan "LaporBen API" dulu. & goto gagal)
+
 echo [1/2] Memasang backend...
-if not exist "backend\.venv" python -m venv "backend\.venv"
-if errorlevel 1 goto gagal
+if not exist "backend\.venv" (python -m venv "backend\.venv" || goto gagal)
 "backend\.venv\Scripts\python.exe" -m pip install -r "backend\requirements-dev.txt"
 if errorlevel 1 goto gagal
 
@@ -23,6 +26,7 @@ pushd frontend
 call npm ci
 if errorlevel 1 (popd & goto gagal)
 popd
+copy /y "frontend\package-lock.json" "frontend\node_modules\.terpasang" >nul
 
 echo.
 echo Selesai. Jalankan mulai.bat untuk membuka LaporBen.

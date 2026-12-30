@@ -3,31 +3,73 @@
 import os
 import re
 import unicodedata
+import zlib
 
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from starlette.datastructures import Headers
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.document import DraftError, make_bibliography
+from app.core.formula import MathNode, parse_formula
 from app.core.numbering import number_assets
 from app.core.slides import Slide, build_slides
 from app.core.themes import THEMES, ResolvedTheme, resolve_theme
 from app.docx_engine import render_docx
 from app.docx_engine.cover import cover_groups
 from app.pptx_engine import render_pptx
-from app.schema import ProjectPayload, SlideDesign
+from app.schema import Equation, ProjectPayload, SlideDesign
 
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 
+MAX_BODY = 30_000_000
+
+
+class CompressedBody:
+    """Terima kiriman gzip, supaya laporan bergambar banyak muat di batas 4,5 MB Vercel."""
+
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        headers = Headers(scope=scope) if scope["type"] == "http" else {}
+        if headers.get("content-encoding") != "gzip":
+            await self.app(scope, receive, send)
+            return
+        packed = await Request(scope, receive).body()
+        reader = zlib.decompressobj(wbits=31)
+        try:
+            body = reader.decompress(packed, MAX_BODY + 1)
+        except zlib.error:
+            await error_response([("", "Kiriman rusak")], 400)(scope, receive, send)
+            return
+        if len(body) > MAX_BODY:
+            await error_response([("", "Laporan terlalu besar")], 413)(scope, receive, send)
+            return
+        kept = [
+            (name, value)
+            for name, value in scope["headers"]
+            if name not in (b"content-encoding", b"content-length")
+        ]
+        scope = {**scope, "headers": [*kept, (b"content-length", str(len(body)).encode())]}
+
+        async def unpacked() -> Message:
+            return {"type": "http.request", "body": body, "more_body": False}
+
+        await self.app(scope, unpacked, send)
+
+
 app = FastAPI(title="LaporBen API", version="0.1.0")
+app.add_middleware(CompressedBody)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.getenv("ALLOWED_ORIGINS", "http://localhost:3000").split(","),
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "Content-Encoding"],
     expose_headers=["Content-Disposition"],
 )
 
@@ -47,12 +89,14 @@ class CoverLine(BaseModel):
     size: int
     bold: bool
     italic: bool = False
+    apart: bool = False
 
 
 class Preview(BaseModel):
     cover: list[list[CoverLine]]
     """Kelompok baris sampul. Kelompok kosong adalah tempat logo."""
     assets: dict[str, str]
+    equations: dict[str, MathNode]
     citations: dict[str, str]
     bibliography: list[PreviewEntry]
     slides: list[Slide]
@@ -64,9 +108,9 @@ class DesignSample(BaseModel):
     slides: list[Slide]
 
 
-def error_response(errors: list[tuple[str, str]]) -> JSONResponse:
+def error_response(errors: list[tuple[str, str]], status: int = 422) -> JSONResponse:
     body = {"errors": [{"path": path, "message": message} for path, message in errors]}
-    return JSONResponse(body, status_code=422)
+    return JSONResponse(body, status_code=status)
 
 
 @app.exception_handler(DraftError)
@@ -120,6 +164,13 @@ def preview(payload: ProjectPayload) -> Preview:
             for group in cover_groups(payload, bool(payload.identity.logo))
         ],
         assets={id_: label.text for id_, label in number_assets(payload).items()},
+        equations={
+            block.id: parse_formula(block.text)
+            for chapter in payload.chapters
+            for section in chapter.sections
+            for block in section.blocks
+            if isinstance(block, Equation) and block.text
+        },
         citations={ref.key: bibliography.cite(ref.key) or "" for ref in payload.references},
         bibliography=[
             PreviewEntry(

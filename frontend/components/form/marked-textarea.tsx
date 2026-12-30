@@ -103,11 +103,11 @@ export function MarkedTextArea({
         {assets.length > 0 && (
           <select
             className={`${TOOL} w-42`}
-            aria-label="Rujuk gambar atau tabel"
+            aria-label="Rujuk gambar, tabel, atau rumus"
             value=""
             onChange={(event) => insert(`[#${event.target.value}]`)}
           >
-            <option value="">Rujuk gambar/tabel</option>
+            <option value="">Rujuk gambar, tabel …</option>
             {assets.map(([id, name]) => (
               <option key={id} value={id}>
                 {name}

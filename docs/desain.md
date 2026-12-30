@@ -35,7 +35,7 @@ Sumber: Buku Panduan Kerja Praktik FTE Universitas Telkom 2022, https://bpe.telk
 ## Jenis laporan lain di Telkom University
 | Jenis | Susunan | Sumber |
 |---|---|---|
-| Tugas besar | Lima bab, sampul kelompok dengan kelas | Pola umum laporan mahasiswa, bukan aturan resmi |
+| Tugas besar | Telkom: margin 2,54 cm, judul 12 pt, daftar gambar dan tabel, sampul berisi nama mata kuliah, bab akhir Kesimpulan dan Saran | Contoh laporan tugas besar mahasiswa S1 Teknik Telekomunikasi, bukan aturan resmi |
 | Makalah atau tugas | Tiga bab | Pola umum, bukan aturan resmi |
 | Praktikum | Tujuan, alat dan bahan, dasar teori, pengolahan data, analisis, kesimpulan; judul bernomor `1.` tanpa ganti halaman | Tata tertib praktikum Fisika Dasar, https://www.scribd.com/document/423946361/Cover-jurnal-telkom-university |
 | Capstone CD-1 sampai CD-5 | Judul bernomor `1`, margin 2,54 cm, nomor kanan atas, tabel pengesahan, timeline revisi | Template dokumen FTE-CD dan pedoman, https://see.telkomuniversity.ac.id/wp-content/uploads/2022/08/Buku-pedoman-TA-Capstone_FTE_2022.pdf |
@@ -45,6 +45,17 @@ Sumber: Buku Panduan Kerja Praktik FTE Universitas Telkom 2022, https://bpe.telk
 - Ganti jenis laporan mengatur ulang halaman awal, letak nomor, dan gaya judul bab. Bab yang sudah ditulis tidak pernah dibuang; susunan kosong hanya ditawarkan lewat tombol dan bisa diurungkan.
 - Isian yang tidak dipakai jenis laporan itu (misalnya anggota kelompok di tugas akhir) tetap tersimpan, tetapi tidak dicetak.
 - Alamat, telepon, dan email di pernyataan orisinalitas dibiarkan titik-titik untuk ditulis tangan.
+
+## Membantu pengisian
+
+- File Word dibuka di browser: `word.ts` mengubah isinya menjadi baris teks bertanda, `import.ts` membaginya ke bab, dan `word-draft.ts` mengisi identitas serta format. Teks tempelan memakai `import.ts` yang sama.
+- Daftar pustaka dari file disimpan utuh (jenis `manual`) dan dicetak apa adanya, supaya tidak ada yang berubah karena salah tebak. Sitasi [1] dan sebutan "Tabel 2.1" diganti rujukan, jadi nomornya ikut berubah.
+- Gambar dikecilkan bertahap sampai laporannya muat di batas kiriman Vercel. Kiriman besar dikompresi gzip.
+- Bab yang panjang tampil sebagai daftar subbab yang bisa dibuka satu per satu.
+- Teks yang ditempel dibaca dengan aturan tetap, tanpa AI. Hasil bacaannya ditampilkan dulu, bisa diurungkan, dan bab yang tidak disebut tidak disentuh.
+- Panduan subbab hanya muncul selama subbabnya kosong. Contohnya berupa placeholder, jadi tidak pernah ikut tercetak.
+- Identitas disimpan hanya saat pengguna mengetik sendiri. Contoh data tidak ikut tersimpan.
+- Rumus diurai menjadi satu pohon di server. Word (OMML) dan pratinjau (MathML) memakai pohon yang sama. Rumus yang belum selesai diketik tetap ditampilkan, tidak menjadi kesalahan.
 
 ## Aturan slide
 - Tujuh desain. Desain hanya mengubah tampilan, tidak pernah mengubah kata.

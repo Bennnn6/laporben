@@ -13,6 +13,11 @@ Mahasiswa mengisi satu draf terstruktur. LaporBen membuat laporan Word (`.docx`)
 - Capstone Design FTE: dokumen CD-1 sampai CD-5 dengan tabel pengesahan dan timeline revisi, serta buku Capstone.
 - Tugas akhir: dua pembimbing, lembar pengesahan, pernyataan orisinalitas, abstrak, abstract, kata kunci, dan ucapan terima kasih.
 - Sub-subbab bernomor (3.2.1) dan gambar kaki halaman kampus.
+- Buka laporan Word (.docx) yang sudah ada, edit di web, lalu unduh lagi. Bab, tabel, gambar, rumus, huruf miring, sitasi, dan daftar pustakanya ikut. File dibaca di browser (`frontend/lib/word.ts`).
+- Tempel seluruh teks dari Word atau catatan sekaligus. Bab, subbab, daftar, dan tabelnya dibagi otomatis (`frontend/lib/import.ts`).
+- Rumus diketik seperti `P_n = P_0 * (1 + r)^n`, lalu menjadi rumus Word yang bisa diedit dan bernomor otomatis (`backend/app/core/formula.py`).
+- Tabel dan gambar punya baris "Sumber:".
+- Subbab yang kosong menampilkan pertanyaan panduan dan contoh kalimat. Nama, prodi, dan logo diingat di browser untuk laporan berikutnya.
 - Slide terpisah dari laporan. Buka tab Slide hanya kalau perlu presentasi; isinya diambil dari laporan yang sama.
 - Tujuh desain slide (Kampus, Akademik, Panel, Jurnal, Malam, Kartu, Poster) dengan warna utama yang bisa diganti. Teks selalu dijaga tetap terbaca.
 - Slide 16:9, paling banyak lima poin per slide, teks lengkap di catatan pembicara. Poin bisa ditulis ulang sendiri.
@@ -94,4 +99,5 @@ Deploy API dulu, isi alamatnya di proyek web, lalu isi alamat web di `ALLOWED_OR
 - Total kiriman dibatasi 4,3 MB. Gambar sudah dikecilkan di browser sebelum dikirim.
 - Format KP mengikuti Buku Panduan Kerja Praktik FTE 2022, Capstone mengikuti template dokumen CD, dan TA mengikuti Format Buku Tugas Akhir FTE. Fakultas lain bisa berbeda. Tugas besar dan makalah mengikuti kebiasaan umum, bukan aturan resmi.
 - Tanda "(lanjutan)" pada tabel yang terpotong halaman belum otomatis. Logo kampus diunggah sendiri.
+- Saat membuka file Word, lampiran, catatan kaki, dan diagram dari Shapes belum ikut. Judul tingkat empat menjadi paragraf biasa.
 - Belum ada editor rumus. Halaman persembahan dan lampiran belum tersedia.

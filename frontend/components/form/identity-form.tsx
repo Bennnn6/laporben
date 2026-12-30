@@ -13,7 +13,8 @@ import {
   type CapstoneDoc,
 } from "@/lib/templates";
 import type { Identity } from "@/lib/types";
-import { rememberAsset } from "@/lib/use-draft";
+import { TELKOM_PROGRAMS } from "@/lib/telkom";
+import { REMEMBERED, rememberProfile } from "@/lib/use-draft";
 import { useEditor } from "./context";
 
 type TextKey = {
@@ -61,7 +62,10 @@ function ReportTypePicker() {
           { value: "telkom", label: "Telkom University" },
           { value: "umum", label: "Kampus lain" },
         ]}
-        onChange={(value) => update((next) => applyTemplate(next, value, next.identity.doc_type))}
+        onChange={(value) => {
+          void rememberProfile({ campus: value });
+          update((next) => applyTemplate(next, value, next.identity.doc_type));
+        }}
       />
       <Choices
         legend="Jenis laporan"
@@ -93,7 +97,8 @@ function ReportTypePicker() {
       {!usesTemplateChapters(draft) && (
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
           <p className="min-w-0 flex-1 basis-60">
-            Isi babmu tetap disimpan. Judul babnya berbeda dari susunan {doc !== "buku" && type === "capstone" ? doc : label.toLowerCase()}.
+            Isi babmu tetap disimpan. Judul babnya berbeda dari susunan{" "}
+            {doc !== "buku" && type === "capstone" ? doc : label.toLowerCase()}.
           </p>
           <Button
             onClick={() =>
@@ -216,14 +221,34 @@ export function IdentityForm() {
     value: identity[key],
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
       const { value } = event.target;
+      if ((REMEMBERED as readonly string[]).includes(key)) void rememberProfile({ [key]: value });
       update((next) => {
         next.identity[key] = value;
       });
     },
   });
 
+  const telkom = draft.format.guideline === "telkom";
+
+  /** Fakultas ikut terisi selama belum diganti dengan nama lain. */
+  function chooseProgram(program: string) {
+    const faculties: string[] = ["", ...Object.values(TELKOM_PROGRAMS)];
+    const faculty =
+      telkom && faculties.includes(identity.faculty) ? TELKOM_PROGRAMS[program] : undefined;
+    const filled = { study_program: program, ...(faculty && { faculty }) };
+    void rememberProfile(filled);
+    update((next) => {
+      Object.assign(next.identity, filled);
+    });
+  }
+
   return (
     <div className="space-y-6">
+      <datalist id="prodi">
+        {Object.keys(TELKOM_PROGRAMS).map((program) => (
+          <option key={program} value={program} />
+        ))}
+      </datalist>
       <ReportTypePicker />
       <Field label="Judul">
         <TextInput
@@ -268,7 +293,12 @@ export function IdentityForm() {
       {!isThesis && <Members />}
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Program studi">
-          <TextInput placeholder="S1 Teknik Telekomunikasi" {...bind("study_program")} />
+          <TextInput
+            list={telkom ? "prodi" : undefined}
+            placeholder="S1 Teknik Telekomunikasi"
+            {...bind("study_program")}
+            onChange={(event) => chooseProgram(event.target.value)}
+          />
         </Field>
         <Field label="Fakultas">
           <TextInput placeholder="Fakultas Teknik Elektro" {...bind("faculty")} />
@@ -276,15 +306,14 @@ export function IdentityForm() {
         <Field label="Universitas">
           <TextInput {...bind("university")} />
         </Field>
-        <Field label="Kota">
-          <TextInput {...bind("city")} />
-        </Field>
         <Field label={supervisor}>
           <TextInput placeholder="Lengkap dengan gelar" {...bind("supervisor")} />
         </Field>
-        <Field label={supervisorId}>
-          <TextInput inputMode="numeric" {...bind("supervisor_id")} />
-        </Field>
+        {!isCoursework && (
+          <Field label={supervisorId}>
+            <TextInput inputMode="numeric" {...bind("supervisor_id")} />
+          </Field>
+        )}
         {isInternship && (
           <>
             <Field label="Pembimbing lapangan">
@@ -328,33 +357,50 @@ export function IdentityForm() {
           maxSide={600}
           value={identity.logo}
           onChange={(logo) => {
-            void rememberAsset({ logo });
+            void rememberProfile({ logo });
             update((next) => {
               next.identity.logo = logo;
             });
           }}
         />
         <p className="mt-1 text-sm text-soft">
-          Muncul di sampul dan setiap slide. Cukup unggah sekali, draf berikutnya ikut memakainya.
+          Muncul di sampul. Logo, nama, dan identitas kampusmu diingat di browser ini untuk laporan
+          berikutnya.
         </p>
       </div>
-      <div>
-        <p className="mb-1.5 text-sm font-semibold">Gambar kaki halaman (opsional)</p>
-        <ImageInput
-          label="Pilih gambar"
-          maxSide={1800}
-          value={identity.footer_image}
-          onChange={(footer) => {
-            void rememberAsset({ footer_image: footer });
-            update((next) => {
-              next.identity.footer_image = footer;
-            });
-          }}
-        />
-        <p className="mt-1 text-sm text-soft">
-          Misalnya alamat kampus di bagian bawah dokumen CD. Tampil di semua halaman kecuali sampul.
-        </p>
-      </div>
+      <details className="border-t border-desk-deep pt-4">
+        <summary className="py-1 font-semibold">Detail tambahan, boleh dilewati</summary>
+        <div className="mt-4 space-y-6">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="Kota">
+              <TextInput {...bind("city")} />
+            </Field>
+            {isCoursework && (
+              <Field label={supervisorId}>
+                <TextInput inputMode="numeric" {...bind("supervisor_id")} />
+              </Field>
+            )}
+          </div>
+          <div>
+            <p className="mb-1.5 text-sm font-semibold">Gambar kaki halaman (opsional)</p>
+            <ImageInput
+              label="Pilih gambar"
+              maxSide={1800}
+              value={identity.footer_image}
+              onChange={(footer) => {
+                void rememberProfile({ footer_image: footer });
+                update((next) => {
+                  next.identity.footer_image = footer;
+                });
+              }}
+            />
+            <p className="mt-1 text-sm text-soft">
+              Misalnya alamat kampus di bagian bawah dokumen CD. Tampil di semua halaman kecuali
+              sampul.
+            </p>
+          </div>
+        </div>
+      </details>
     </div>
   );
 }

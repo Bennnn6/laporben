@@ -127,9 +127,21 @@ test("buku Capstone memakai BAB 1 dan daftar isi", () => {
 test("pindah dari Capstone mengembalikan margin dan daftar isi", () => {
   const draft = emptyDraft();
   applyTemplate(draft, "telkom", "capstone");
-  applyTemplate(draft, "telkom", "tugas_besar");
+  applyTemplate(draft, "telkom", "makalah");
   assert.equal(draft.format.margin, "4-3-3-3");
   assert.equal(draft.front_matter.contents, true);
+});
+
+test("tugas besar Telkom memakai margin 2,54, daftar gambar, dan bab akhir Kesimpulan dan Saran", () => {
+  const draft = emptyDraft();
+  applyTemplate(draft, "telkom", "tugas_besar");
+  assert.equal(draft.format.margin, "2.54");
+  assert.ok(draft.front_matter.list_of_figures && draft.front_matter.list_of_tables);
+  assert.equal(titles(draft).at(-1), "Kesimpulan dan Saran");
+  assert.deepEqual(
+    draft.chapters[0].sections.map((section) => section.title),
+    ["Latar Belakang", "Rumusan Masalah", "Tujuan", "Batasan Masalah", "Manfaat", "Tahapan Perancangan"],
+  );
 });
 
 test("Telkom University memakai desain Kampus selama desainnya belum dipilih", () => {

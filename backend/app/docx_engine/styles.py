@@ -54,7 +54,11 @@ def get_style(document, name: str, base: str = "Normal"):
     return style
 
 
-def setup_styles(document, report_format: ReportFormat) -> None:
+def setup_styles(document, report_format: ReportFormat, coursework: bool = False) -> None:
+    """Tugas besar memakai judul 12 pt dan menjorok 1,27 cm, selain itu ukuran buku fakultas."""
+    indent = 1.27 if coursework else 1.0
+    title_size = 12 if coursework else 14
+    after = 12 if coursework else 18
     font, size = FONTS[report_format.font]
     spacing = report_format.spacing
     styles = document.styles
@@ -92,9 +96,9 @@ def setup_styles(document, report_format: ReportFormat) -> None:
 
     center, justify = WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.JUSTIFY
     shape("Normal")
-    shape("Body Text", align=justify, indent=1.0)
+    shape("Body Text", align=justify, indent=indent)
     shape("List Paragraph", align=justify)
-    chapter = shape("Heading 1", size=14, bold=True, align=center, after=18, keep=True)
+    chapter = shape("Heading 1", size=title_size, bold=True, align=center, after=after, keep=True)
     chapter.paragraph_format.page_break_before = True
     if report_format.chapter_style == "angka":
         chapter = shape(
@@ -103,20 +107,30 @@ def setup_styles(document, report_format: ReportFormat) -> None:
         chapter.paragraph_format.page_break_before = False
         chapter.paragraph_format.tab_stops.add_tab_stop(Cm(1.0))
     for name in ("Judul Awal", "Judul Daftar"):
-        shape(name, size=14, bold=True, align=center, after=18, keep=True)
+        shape(name, size=title_size, bold=True, align=center, after=after, keep=True)
     # Tingkat garis besar membuat halaman awal ikut masuk daftar isi.
     get_style(document, "Judul Awal").element.get_or_add_pPr().append(
         element("w:outlineLvl", val="0")
     )
-    heading = shape("Heading 2", bold=True, before=12, after=6, indent=-1.0, left=1.0, keep=True)
-    heading.paragraph_format.tab_stops.add_tab_stop(Cm(1.0))
-    third = shape("Heading 3", before=8, after=4, indent=-1.25, left=1.25, keep=True)
-    third.paragraph_format.tab_stops.add_tab_stop(Cm(1.25))
-    telkom = report_format.guideline == "telkom"
+    heading = shape(
+        "Heading 2", bold=True, before=12, after=6, indent=-indent, left=indent, keep=True
+    )
+    heading.paragraph_format.tab_stops.add_tab_stop(Cm(indent))
+    third = shape(
+        "Heading 3", bold=coursework, before=8, after=4, indent=-1.27, left=1.27, keep=True
+    )
+    third.paragraph_format.tab_stops.add_tab_stop(Cm(1.27))
+    telkom = report_format.guideline == "telkom" and not coursework
     caption_size = size if telkom else size - 1
     shape("Caption", size=caption_size, bold=telkom, align=center, line=1.0, before=6, after=12)
     shape("Sampul", align=center, line=1.15)
-    shape("Isi Tabel", size=size - 1, line=1.0, before=2, after=2)
+    table_size = size - 2 if coursework else size - 1
+    shape("Isi Tabel", size=table_size, line=1.0, before=2, after=2)
+    shape("Sumber", size=size - 2, line=1.15, before=3, after=8)
+    equation = shape("Rumus", line=1.15, before=6, after=6)
+    width = text_width(report_format)
+    equation.paragraph_format.tab_stops.add_tab_stop(Cm(width / 2), WD_TAB_ALIGNMENT.CENTER)
+    equation.paragraph_format.tab_stops.add_tab_stop(Cm(width), WD_TAB_ALIGNMENT.RIGHT)
     shape("Pustaka", line=1.0, after=8, indent=-1.0, left=1.0)
 
     right = Cm(text_width(report_format))

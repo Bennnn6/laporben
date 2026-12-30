@@ -5,7 +5,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Cm, Pt
 
 from app.core.document import PreparedDocument
-from app.core.runs import upper
+from app.core.runs import unmark, upper
 from app.docx_engine.oxml import add_field, begin_field, end_field
 from app.docx_engine.styles import text_width
 from app.schema import Figure, Table
@@ -74,7 +74,7 @@ class FrontWriter:
             self.book_approval(identity)
             return
         internship = identity.doc_type == "magang"
-        self.center(upper(identity.title), size=14, bold=True, before=6)
+        self.center(upper(unmark(identity.title)), size=14, bold=True, before=6)
         if internship:
             self.center(identity.course.upper(), bold=True, before=18)
             self.center(f"Periode {identity.period}" if identity.period else "", before=6)
@@ -96,7 +96,7 @@ class FrontWriter:
         thesis = identity.doc_type == "ta"
         name = "Buku Tugas Akhir" if thesis else "bagian dari Capstone Design"
         self.center("TUGAS AKHIR" if thesis else "BUKU CAPSTONE DESIGN", size=14, bold=True)
-        self.center(upper(identity.title), size=14, bold=True, before=18)
+        self.center(upper(unmark(identity.title)), size=14, bold=True, before=18)
         if identity.title_en:
             self.center(f"({upper(identity.title_en)})", bold=True, italic=True, before=8)
         self.center(f"Telah disetujui dan disahkan sebagai {name}", bold=True, before=24)
@@ -145,7 +145,7 @@ class FrontWriter:
         width = text_width(self.payload.format)
         revisions = [revision for revision in self.front.revisions if revision.version]
         details = [
-            ("Judul Capstone Design", identity.title),
+            ("Judul Capstone Design", unmark(identity.title)),
             ("Jenis Dokumen", CAPSTONE_NAMES[identity.capstone_doc]),
             ("Nomor Dokumen", f"FTE-{identity.capstone_doc}"),
             ("Nomor Revisi", revisions[-1].version if revisions else "...."),
@@ -226,7 +226,7 @@ class FrontWriter:
             f"Dengan ini saya menyatakan bahwa {kind} berikut adalah hasil karya sendiri:"
         )
         first.paragraph_format.space_before = Pt(18)
-        self.center(upper(identity.title), bold=True, before=12)
+        self.center(upper(unmark(identity.title)), bold=True, before=12)
         if identity.title_en:
             self.center(f"({upper(identity.title_en)})", bold=True, italic=True, before=4)
         last = self.document.add_paragraph(style="Body Text")

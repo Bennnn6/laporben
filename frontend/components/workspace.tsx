@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useContext, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { downloadFile, ExportError, type FileKind } from "@/lib/api";
 import { findIssues, type Step } from "@/lib/checks";
 import { SAMPLES, useDraft, type SampleName, type Update } from "@/lib/use-draft";
 import type { Active, Draft } from "@/lib/types";
+import { hasContent } from "@/lib/draft";
 import { Button } from "./ui/controls";
+import { WordDialog } from "./word-dialog";
 
 type Target = { id: string; sentence?: number };
 
@@ -31,6 +33,8 @@ type WorkspaceValue = {
   opened: number;
   busy: FileKind | null;
   download: (kind: FileKind) => void;
+  /** Tampilkan jendela untuk membuka file Word. */
+  openWord: () => void;
 };
 
 const WorkspaceContext = createContext<WorkspaceValue | null>(null);
@@ -49,7 +53,7 @@ function chapterOf(draft: Draft, target: string): string | undefined {
   )?.id;
 }
 
-function SampleMenu({ onPick }: { onPick: (name: SampleName) => void }) {
+function OpenMenu({ onWord, onPick }: { onWord: () => void; onPick: (name: SampleName) => void }) {
   const menu = useRef<HTMLDetailsElement>(null);
   return (
     <details
@@ -63,9 +67,22 @@ function SampleMenu({ onPick }: { onPick: (name: SampleName) => void }) {
       }}
     >
       <summary className="flex min-h-10 list-none items-center rounded-md px-3 text-sm font-semibold whitespace-nowrap hover:bg-white/12 max-sm:px-2 [&::-webkit-details-marker]:hidden">
-        Isi contoh<span className="max-sm:sr-only">&nbsp;data</span>
+        Buka
       </summary>
       <div className="absolute top-full right-0 z-20 mt-1.5 w-max rounded-lg bg-paper p-1.5 text-ink shadow-sheet max-sm:fixed max-sm:top-26 max-sm:right-4 max-sm:mt-0">
+        <button
+          type="button"
+          className="block min-h-11 w-full rounded-md px-3 text-left font-semibold hover:bg-tint"
+          onClick={() => {
+            if (menu.current) menu.current.open = false;
+            onWord();
+          }}
+        >
+          File Word (.docx)
+        </button>
+        <p className="mt-1 border-t border-desk-deep px-3 pt-2.5 pb-1 text-sm text-soft">
+          Contoh jadi
+        </p>
         {Object.entries(SAMPLES).map(([name, { label }]) => (
           <button
             key={name}
@@ -101,7 +118,15 @@ export function Workspace({ children }: { children: React.ReactNode }) {
   const [busy, setBusy] = useState<FileKind | null>(null);
   const [error, setError] = useState("");
   const [target, setTarget] = useState<Target | null>(null);
+  const [word, setWord] = useState<{ file: File | null } | null>(null);
   const onSlides = pathname === "/editor/slide";
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("buka") !== "word") return;
+    window.history.replaceState(null, "", window.location.pathname);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- alamatnya baru terbaca di browser
+    setWord({ file: null });
+  }, []);
 
   const value = useMemo<WorkspaceValue | null>(() => {
     if (!draft) return null;
@@ -148,6 +173,7 @@ export function Workspace({ children }: { children: React.ReactNode }) {
       opened,
       busy,
       download,
+      openWord: () => setWord({ file: null }),
     };
   }, [
     draft,
@@ -173,7 +199,19 @@ export function Workspace({ children }: { children: React.ReactNode }) {
 
   return (
     <WorkspaceContext.Provider value={value}>
-      <div className="flex h-dvh flex-col overflow-hidden">
+      <div
+        className="flex h-dvh flex-col overflow-hidden"
+        // File Word boleh dijatuhkan di mana saja, bukan hanya di jendelanya.
+        onDragOver={(event) => {
+          if (event.dataTransfer.types.includes("Files")) event.preventDefault();
+        }}
+        onDrop={(event) => {
+          if (event.defaultPrevented) return;
+          event.preventDefault();
+          const [file] = event.dataTransfer.files;
+          if (file && /\.docx?$/i.test(file.name)) setWord({ file });
+        }}
+      >
         <header className="flex shrink-0 flex-wrap items-center gap-x-5 bg-cover px-4 text-white sm:h-16 [&_:focus-visible]:outline-marker">
           <Link href="/" className="text-lg font-bold tracking-tight max-sm:py-4">
             LaporBen
@@ -194,10 +232,10 @@ export function Workspace({ children }: { children: React.ReactNode }) {
             ))}
           </nav>
           <p className="min-w-0 grow basis-0 truncate text-sm text-white/80 max-md:hidden">
-            {draft?.identity.title || "Draf tanpa judul"}
+            {draft?.identity.title.replace(/\*/g, "") || "Draf tanpa judul"}
           </p>
           <div className="ml-auto flex items-center gap-2">
-            <SampleMenu onPick={editor.fillSample} />
+            <OpenMenu onWord={value.openWord} onPick={editor.fillSample} />
             <Button kind="marker" disabled={busy !== null} onClick={() => value.download(kind)}>
               {busy ? "Membuat file…" : onSlides ? "Unduh PowerPoint" : "Unduh Word"}
             </Button>
@@ -214,6 +252,24 @@ export function Workspace({ children }: { children: React.ReactNode }) {
         )}
 
         {children}
+
+        {word && (
+          <WordDialog
+            file={word.file}
+            hasDraft={hasContent(value.draft)}
+            onClose={() => setWord(null)}
+            onOpen={(next, notes) => {
+              editor.openDraft(
+                next,
+                notes.length
+                  ? "Laporan dibuka. Yang perlu dilengkapi ada di Periksa dan unduh."
+                  : "Laporan dibuka. Silakan diedit.",
+              );
+              setChapterId(next.chapters[0].id);
+              value.open(notes.length && !next.identity.title ? "identitas" : "isi");
+            }}
+          />
+        )}
 
         {notice && (
           <div

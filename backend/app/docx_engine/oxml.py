@@ -3,6 +3,8 @@
 from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import nsdecls, qn
 
+from app.core.formula import MathNode
+
 
 def element(tag: str, **attributes: str):
     node = OxmlElement(tag)
@@ -110,3 +112,53 @@ class ListNumbering:
             properties = paragraph._p.get_or_add_pPr().get_or_add_numPr()
             properties.get_or_add_ilvl().val = 0
             properties.get_or_add_numId().val = num_id
+
+
+MATH_PARTS = {
+    "frac": ("f", ("num", "den")),
+    "sub": ("sSub", ("e", "sub")),
+    "sup": ("sSup", ("e", "sup")),
+    "subsup": ("sSubSup", ("e", "sub", "sup")),
+    "sqrt": ("rad", ("e",)),
+}
+
+
+def math_nodes(node: MathNode) -> list:
+    """Rumus Word yang bisa diedit. Baris menjadi beberapa node berurutan."""
+    if node.kind == "row":
+        return [made for child in node.children for made in math_nodes(child)]
+    if node.kind == "text":
+        run = OxmlElement("m:r")
+        # Variabel satu huruf miring; singkatan seperti SUT dan angka tegak.
+        if not (len(node.text) == 1 and node.text.isalpha()):
+            properties = OxmlElement("m:rPr")
+            style = OxmlElement("m:sty")
+            style.set(qn("m:val"), "p")
+            properties.append(style)
+            run.append(properties)
+        fonts = element("w:rPr")
+        fonts.append(element("w:rFonts", ascii="Cambria Math", hAnsi="Cambria Math"))
+        run.append(fonts)
+        content = OxmlElement("m:t")
+        content.text = node.text
+        run.append(content)
+        return [run]
+    tag, slots = MATH_PARTS[node.kind]
+    made = OxmlElement(f"m:{tag}")
+    if node.kind == "sqrt":
+        properties = OxmlElement("m:radPr")
+        hidden = OxmlElement("m:degHide")
+        hidden.set(qn("m:val"), "1")
+        properties.append(hidden)
+        made.extend([properties, OxmlElement("m:deg")])
+    for slot, child in zip(slots, node.children, strict=True):
+        part = OxmlElement(f"m:{slot}")
+        part.extend(math_nodes(child))
+        made.append(part)
+    return [made]
+
+
+def add_formula(paragraph, node: MathNode) -> None:
+    formula = OxmlElement("m:oMath")
+    formula.extend(math_nodes(node))
+    paragraph._p.append(formula)

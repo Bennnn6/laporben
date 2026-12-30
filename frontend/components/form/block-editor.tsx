@@ -6,6 +6,7 @@ import { isFilled } from "@/lib/draft";
 import type { Block, BlockType, Draft } from "@/lib/types";
 import { findBlock, findSection, move, useEditor } from "./context";
 import { MarkedTextArea } from "./marked-textarea";
+import { Formula } from "@/components/preview/formula";
 import { TableEditor } from "./table-editor";
 
 const NAMES: Record<BlockType, string> = {
@@ -13,6 +14,7 @@ const NAMES: Record<BlockType, string> = {
   list: "Daftar",
   figure: "Gambar",
   table: "Tabel",
+  equation: "Rumus",
 };
 const SMALL =
   "min-h-9 min-w-9 rounded-md px-2 text-sm font-semibold text-soft hover:bg-tint hover:text-ink disabled:opacity-35";
@@ -22,11 +24,14 @@ export function BlockEditor({
   sectionId,
   index,
   count,
+  example,
 }: {
   block: Block;
   sectionId: string;
   index: number;
   count: number;
+  /** Contoh kalimat untuk blok pertama subbab. */
+  example?: string;
 }) {
   const { preview, update, updateWithUndo } = useEditor();
   const name = preview?.assets[block.id] ?? NAMES[block.type];
@@ -89,7 +94,7 @@ export function BlockEditor({
             blockId={block.id}
             label="Isi paragraf"
             value={block.text}
-            placeholder="Tulis atau tempel teks. Tekan Enter untuk paragraf baru."
+            placeholder={example || "Tulis atau tempel teks. Tekan Enter untuk paragraf baru."}
             onChange={(text) =>
               edit("paragraph", (target) => {
                 target.text = text;
@@ -105,7 +110,7 @@ export function BlockEditor({
               blockId={block.id}
               label="Butir daftar"
               value={block.items.join("\n")}
-              placeholder={"Satu butir per baris\nButir kedua"}
+              placeholder={example ? `${example}\n…` : "Satu butir per baris\nButir kedua"}
               onChange={(text) =>
                 edit("list", (target) => {
                   target.items = text.split("\n").slice(0, 50);
@@ -142,6 +147,48 @@ export function BlockEditor({
         )}
         {block.type === "table" && <TableEditor block={block} />}
 
+        {block.type === "equation" && (
+          <>
+            <Field
+              label="Rumus"
+              hint="Tulis _ untuk indeks bawah, ^ untuk pangkat, / untuk pecahan, * untuk kali, dan sqrt( ) untuk akar. Beberapa huruf dikelompokkan dengan { }."
+            >
+              <TextInput
+                id={block.id}
+                className="font-mono text-sm"
+                value={block.text}
+                maxLength={2000}
+                spellCheck={false}
+                autoCapitalize="off"
+                placeholder="P_n = P_0 * (1 + r)^n"
+                onChange={(event) =>
+                  edit("equation", (target) => {
+                    target.text = event.target.value;
+                  })
+                }
+              />
+            </Field>
+            <label className="mt-2 flex w-fit cursor-pointer items-center gap-2 py-1 text-sm">
+              <input
+                type="checkbox"
+                className="accent-cover"
+                checked={block.numbered}
+                onChange={(event) =>
+                  edit("equation", (target) => {
+                    target.numbered = event.target.checked;
+                  })
+                }
+              />
+              Beri nomor
+            </label>
+            {preview?.equations[block.id] && (
+              <p className="mt-3 overflow-x-auto rounded-md bg-tint px-4 py-3 text-center text-lg">
+                <Formula node={preview.equations[block.id]} />
+              </p>
+            )}
+          </>
+        )}
+
         {(block.type === "figure" || block.type === "table") && (
           <Field label="Keterangan" className="mt-3" hint={`Nomor "${name}" ditambahkan otomatis.`}>
             <TextInput
@@ -150,6 +197,19 @@ export function BlockEditor({
               onChange={(event) =>
                 edit(block.type, (target) => {
                   target.caption = event.target.value;
+                })
+              }
+            />
+          </Field>
+        )}
+        {(block.type === "figure" || block.type === "table") && (
+          <Field label="Sumber (opsional)" className="mt-3">
+            <TextInput
+              value={block.source}
+              placeholder={block.type === "table" ? "hasil perhitungan" : "dokumentasi pribadi"}
+              onChange={(event) =>
+                edit(block.type, (target) => {
+                  target.source = event.target.value;
                 })
               }
             />

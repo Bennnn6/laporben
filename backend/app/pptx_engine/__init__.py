@@ -11,6 +11,7 @@ from pptx.util import Inches, Pt
 
 from app.core.document import PreparedDocument, prepare
 from app.core.layout import CAPTION_HEIGHT, CARD_PADDING, NUMBER_WIDTH, inset
+from app.core.runs import unmark
 from app.core.slides import Slide, SlideColumn, build_slides
 from app.core.tables import SlideTable
 from app.core.themes import Box, resolve_theme
@@ -55,7 +56,7 @@ class DeckWriter:
             slide = getattr(self, f"{plan.kind}_slide")(plan)
             slide.notes_slide.notes_text_frame.text = plan.notes
         properties = self.deck.core_properties
-        properties.title, properties.author = self.identity.title, self.identity.author
+        properties.title, properties.author = unmark(self.identity.title), self.identity.author
         buffer = io.BytesIO()
         self.deck.save(buffer)
         return buffer.getvalue()
@@ -82,7 +83,7 @@ class DeckWriter:
         limit = int(self.theme.content.footer.box[2] * 9)
         for shape in slide.placeholders:
             if placeholder_type(shape) == "ftr":
-                title = self.identity.title
+                title = unmark(self.identity.title)
                 short = title if len(title) <= limit else f"{title[: limit - 2].rstrip()}…"
                 shape.text_frame.text = short
 

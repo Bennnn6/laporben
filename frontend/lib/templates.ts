@@ -15,6 +15,14 @@ type Template = {
   chapters: () => Chapter[];
 };
 
+export const REPORT_TYPE_LABELS: Record<ReportType, string> = {
+  tugas_besar: "Tugas besar",
+  makalah: "Makalah",
+  praktikum: "Laporan praktikum",
+  capstone: "Capstone Design",
+  magang: "Kerja praktik atau magang",
+  ta: "Tugas akhir",
+};
 export const CAMPUSES: Campus[] = ["telkom", "umum"];
 export const REPORT_TYPES: ReportType[] = [
   "tugas_besar",
@@ -43,6 +51,17 @@ const projectChapters = () => [
   newChapter("Hasil dan Analisis", "result", [newSection("Hasil"), newSection("Analisis")]),
   closing(),
 ];
+
+/** Susunan laporan tugas besar mahasiswa S1 Teknik Telekomunikasi. */
+const courseworkChapters = () => {
+  const [opening, ...rest] = projectChapters();
+  opening.sections.push(
+    newSection("Batasan Masalah", "body", "list"),
+    newSection("Manfaat", "body", "list"),
+    newSection("Tahapan Perancangan"),
+  );
+  return [opening, ...rest.slice(0, -1), closing("Kesimpulan dan Saran")];
+};
 
 const paperChapters = () => [
   openingChapter(),
@@ -269,8 +288,10 @@ const TEMPLATES: Record<Campus, Record<Exclude<ReportType, "capstone">, Template
     tugas_besar: {
       label: "Tugas besar",
       hint: "Kelompok, lima bab",
-      note: COMMON_PRACTICE,
-      chapters: projectChapters,
+      note: "Tampilannya mengikuti contoh laporan tugas besar mahasiswa S1 Teknik Telekomunikasi, bukan aturan resmi kampus. Kalau dosen minta format lain, ikuti dosen.",
+      format: { margin: "2.54" },
+      front: LISTS,
+      chapters: courseworkChapters,
     },
     makalah: {
       label: "Makalah atau tugas",
@@ -352,7 +373,7 @@ export function applyTemplate(draft: Draft, campus: Campus, type: ReportType): v
   draft.format.guideline = campus;
   identity.doc_type = type;
   const template = current(draft);
-  // Margin 2,54 hanya milik dokumen CD. Pilihan margin lain dibiarkan.
+  // Margin 2,54 hanya milik dokumen CD dan tugas besar. Pilihan margin lain dibiarkan.
   if (draft.format.margin === "2.54") draft.format.margin = "4-3-3-3";
   Object.assign(draft.format, { page_number: "bawah", chapter_style: "bab" }, template.format);
   Object.assign(

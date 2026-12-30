@@ -19,7 +19,7 @@ const SAMPLES = [
     name: "Tugas besar",
     detail: "Laporan kelompok, semua nama dan NIM masuk ke sampul",
     cover: {
-      kind: "LAPORAN TUGAS BESAR",
+      kind: "TUGAS BESAR",
       title: "PENGARUH JARAK TERHADAP KUAT SINYAL WIFI 2,4 GHz",
     },
   },
@@ -118,16 +118,22 @@ export default function Home() {
                 Dari draf jadi laporan siap kirim.
               </h1>
               <p className="mt-6 max-w-[44ch] text-lg leading-relaxed text-white/90">
-                Kamu cukup menulis isinya. Margin, nomor bab, daftar isi, sitasi, dan lembar
-                pengesahan disusun sesuai format kampus, lalu diunduh sebagai file Word.
+                Tulis isinya, atau buka laporan Word yang sudah ada. Margin, nomor bab, daftar isi, sitasi, dan lembar
+                pengesahan disusun sesuai format kampus, lalu diunduh lagi sebagai file Word.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link href="/editor" className={`${LINK} bg-marker text-ink hover:bg-[#ffdb2e]`}>
                   Mulai laporan
                 </Link>
                 <Link
-                  href="/editor?contoh=1"
+                  href="/editor?buka=word"
                   className={`${LINK} border border-white/50 hover:bg-white/10`}
+                >
+                  Buka file Word
+                </Link>
+                <Link
+                  href="/editor?contoh=1"
+                  className="inline-flex min-h-12 items-center px-2 font-semibold underline underline-offset-4"
                 >
                   Lihat contoh jadi
                 </Link>
@@ -216,7 +222,7 @@ export default function Home() {
         <div className="mx-auto flex max-w-7xl flex-wrap items-start justify-between gap-x-12 gap-y-5 px-5 py-10 sm:px-8">
           <p className="max-w-[58ch] text-white/80">
             Tanpa akun. Drafmu tersimpan di browser ini dan dikirim ke server hanya untuk membuat
-            pratinjau dan file.
+            pratinjau dan file. File Word yang kamu buka dibaca di browser.
           </p>
           <a href={REPO} className="font-semibold underline underline-offset-4">
             Lihat kodenya di GitHub

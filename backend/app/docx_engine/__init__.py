@@ -6,6 +6,7 @@ from docx import Document
 from docx.oxml.ns import qn
 
 from app.core.document import prepare
+from app.core.runs import unmark
 from app.docx_engine.body import BodyWriter
 from app.docx_engine.cover import add_cover
 from app.docx_engine.front import FrontWriter
@@ -19,13 +20,13 @@ def render_docx(payload: ProjectPayload) -> bytes:
     prepared = prepare(payload)
     document = Document()
     setup_page(document.sections[0], payload.format)
-    setup_styles(document, payload.format)
+    setup_styles(document, payload.format, payload.is_coursework())
 
     # Templat bawaan python-docx tidak mengisi atribut yang diwajibkan skema ini.
     document.settings.element.find(qn("w:zoom")).set(qn("w:percent"), "100")
 
     properties = document.core_properties
-    properties.title = payload.identity.title
+    properties.title = unmark(payload.identity.title)
     properties.author = payload.identity.author
     properties.comments = ""
     properties.language = "id-ID"

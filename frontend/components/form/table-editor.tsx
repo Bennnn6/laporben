@@ -30,12 +30,15 @@ export function TableEditor({ block }: { block: BlockOf<"table"> }) {
             {grid.map((row, r) => (
               <tr key={r} className="border-b border-desk-deep last:border-0">
                 {row.map((cell, c) => (
-                  <td key={c} className={`border-r border-desk-deep p-0 ${r === 0 ? "bg-tint" : ""}`}>
+                  <td
+                    key={c}
+                    className={`border-r border-desk-deep p-0 ${r === 0 ? "bg-tint" : ""}`}
+                  >
                     <input
                       className={`${CELL} ${r === 0 ? "font-semibold" : ""}`}
                       aria-label={r === 0 ? `Judul kolom ${c + 1}` : `Baris ${r}, kolom ${c + 1}`}
                       placeholder={r === 0 ? `Kolom ${c + 1}` : ""}
-                      maxLength={300}
+                      maxLength={2000}
                       value={cell}
                       onChange={(event) => setCell(r, c, event.target.value)}
                       onPaste={(event) => {

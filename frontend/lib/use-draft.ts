@@ -5,17 +5,29 @@ import { produce } from "immer";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchDesigns, fetchPreview } from "./api";
 import { completeDraft, emptyDraft, hasContent } from "./draft";
+import { applyTemplate, type Campus } from "./templates";
 import type { DesignSample, Draft, Preview } from "./types";
 
 const STORAGE_KEY = "laporben-draf";
 const ASSETS_KEY = "laporben-kampus";
 
-type CampusAssets = Partial<Pick<Draft["identity"], "logo" | "footer_image">>;
+export const REMEMBERED = [
+  "author",
+  "student_id",
+  "class_name",
+  "study_program",
+  "faculty",
+  "university",
+  "city",
+  "logo",
+  "footer_image",
+] as const satisfies (keyof Draft["identity"])[];
+type Profile = Partial<Pick<Draft["identity"], (typeof REMEMBERED)[number]>> & { campus?: Campus };
 
-/** Logo dan kaki halaman cukup diunggah sekali, lalu dipakai lagi di draf berikutnya. */
-export async function rememberAsset(asset: CampusAssets): Promise<void> {
+/** Identitas dan logo cukup diisi sekali, lalu dipakai lagi di laporan berikutnya. */
+export async function rememberProfile(profile: Profile): Promise<void> {
   try {
-    await updateStored<CampusAssets>(ASSETS_KEY, (saved) => ({ ...saved, ...asset }));
+    await updateStored<Profile>(ASSETS_KEY, (saved) => ({ ...saved, ...profile }));
   } catch {
     // Tanpa penyimpanan, pengguna hanya perlu mengunggahnya lagi nanti.
   }
@@ -24,7 +36,9 @@ export async function rememberAsset(asset: CampusAssets): Promise<void> {
 async function newDraft(): Promise<Draft> {
   const draft = emptyDraft();
   try {
-    Object.assign(draft.identity, await get<CampusAssets>(ASSETS_KEY));
+    const { campus, ...identity } = (await get<Profile>(ASSETS_KEY)) ?? {};
+    Object.assign(draft.identity, identity);
+    if (campus) applyTemplate(draft, campus, draft.identity.doc_type);
   } catch {
     // Sama seperti di atas.
   }
@@ -57,6 +71,9 @@ async function readSample(name: SampleName): Promise<Draft> {
   return completeDraft(await response.json());
 }
 
+/** Draf yang masih kosong tidak perlu ditawarkan untuk dikembalikan. */
+const worthKeeping = (draft: Draft | null) => (draft && hasContent(draft) ? draft : null);
+
 export function useDraft() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -66,13 +83,12 @@ export function useDraft() {
     setDraft(next);
     setNotice({
       message,
-      undo:
-        previous && hasContent(previous)
-          ? () => {
-              setDraft(previous);
-              setNotice(null);
-            }
-          : undefined,
+      undo: previous
+        ? () => {
+            setDraft(previous);
+            setNotice(null);
+          }
+        : undefined,
     });
   }, []);
 
@@ -80,7 +96,11 @@ export function useDraft() {
     async (previous: Draft | null, name: SampleName) => {
       try {
         const sample = await readSample(name);
-        replace(sample, previous, "Contoh data dimuat. Nama dan angkanya hanya ilustrasi.");
+        replace(
+          sample,
+          worthKeeping(previous),
+          "Contoh data dimuat. Nama dan angkanya hanya ilustrasi.",
+        );
       } catch {
         setDraft((current) => current ?? emptyDraft());
         setNotice({ message: "Contoh data gagal dimuat. Periksa koneksi, lalu coba lagi." });
@@ -95,10 +115,14 @@ export function useDraft() {
     started.current = true;
     void (async () => {
       const existing = await readSaved();
-      const wanted = new URLSearchParams(window.location.search).get("contoh");
+      const query = new URLSearchParams(window.location.search);
+      const wanted = query.get("contoh");
       if (wanted) {
         window.history.replaceState(null, "", window.location.pathname);
-        await loadSample(existing ?? null, wanted in SAMPLES ? (wanted as SampleName) : "praktikum");
+        await loadSample(
+          existing ?? null,
+          wanted in SAMPLES ? (wanted as SampleName) : "praktikum",
+        );
       } else {
         setDraft(existing ?? (await newDraft()));
       }
@@ -154,7 +178,9 @@ export function useDraft() {
     update,
     updateWithUndo,
     fillSample: (name: SampleName) => loadSample(draft, name),
-    reset: async () => replace(await newDraft(), draft, "Draf dikosongkan."),
+    /** Ganti draf dengan yang baru dibuka. Draf lama bisa dikembalikan. */
+    openDraft: (next: Draft, message: string) => replace(next, worthKeeping(draft), message),
+    reset: async () => replace(await newDraft(), worthKeeping(draft), "Draf dikosongkan."),
   };
 }
 

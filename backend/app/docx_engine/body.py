@@ -3,11 +3,19 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Cm, Pt
 
 from app.core.document import PreparedDocument
+from app.core.formula import parse_formula
 from app.core.numbering import chapter_heading, number_sections
 from app.core.runs import is_numeric_column
-from app.docx_engine.oxml import ListNumbering, add_bookmark, add_field, element, insert_before
+from app.docx_engine.oxml import (
+    ListNumbering,
+    add_bookmark,
+    add_field,
+    add_formula,
+    element,
+    insert_before,
+)
 from app.docx_engine.styles import text_width
-from app.schema import Figure, ListBlock, Paragraph, Table
+from app.schema import Equation, Figure, ListBlock, Paragraph, Table
 
 MAX_IMAGE_HEIGHT = 12.0
 MIN_IMAGE_DPI = 110
@@ -19,6 +27,10 @@ def add_runs(paragraph, runs) -> None:
         added = paragraph.add_run(run.text)
         if run.italic:
             added.italic = True
+
+
+def source_line(source: str) -> str:
+    return source if source.lower().startswith("sumber") else f"Sumber: {source}"
 
 
 class BodyWriter:
@@ -64,6 +76,9 @@ class BodyWriter:
             for text in filter(str.strip, block.text.splitlines()):
                 paragraph = self.document.add_paragraph(style="Body Text")
                 add_runs(paragraph, self.prepared.runs(text.strip()))
+                # Kalimat yang menyambung rumus, misalnya "dengan P daya pancar".
+                if text.strip()[0].islower():
+                    paragraph.paragraph_format.first_line_indent = 0
         elif isinstance(block, ListBlock):
             paragraphs = []
             for item in filter(str.strip, block.items):
@@ -74,22 +89,51 @@ class BodyWriter:
                 self.lists.apply(paragraphs, block.ordered)
         elif isinstance(block, Figure):
             self.figure(block)
+        elif isinstance(block, Equation):
+            self.equation(block)
         else:
             self.table(block)
+
+    @staticmethod
+    def number(paragraph, label) -> None:
+        """Nomor bab, lalu urutan yang dihitung Word dan mulai lagi di tiap bab."""
+        paragraph.add_run(f"{label.chapter}.")
+        restart = " \\r 1" if label.index == 1 else ""
+        add_field(paragraph, f"SEQ {label.kind} \\* ARABIC{restart}", str(label.index))
+
+    def equation(self, block: Equation) -> None:
+        if not block.text:
+            return
+        paragraph = self.document.add_paragraph(style="Rumus")
+        paragraph.add_run("\t")
+        add_formula(paragraph, parse_formula(block.text))
+        if block.numbered:
+            paragraph.add_run("\t(")
+            self.number(paragraph, self.prepared.labels[block.id])
+            paragraph.add_run(")")
+
+    def source(self, block: Figure | Table) -> bool:
+        """Baris sumber di bawah tabel atau gambar."""
+        if not block.source:
+            return False
+        paragraph = self.document.add_paragraph(style="Sumber")
+        if isinstance(block, Figure):
+            paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        add_runs(paragraph, self.prepared.runs(source_line(block.source)))
+        return True
 
     def caption(self, block, *, above: bool) -> None:
         label = self.prepared.labels[block.id]
         paragraph = self.document.add_paragraph(style="Caption")
-        paragraph.add_run(f"{label.kind} {label.chapter}.").bold = True
-        before = len(paragraph.runs)
-        restart = " \\r 1" if label.index == 1 else ""
-        add_field(paragraph, f"SEQ {label.kind} \\* ARABIC{restart}", str(label.index))
-        for run in paragraph.runs[before:]:
+        paragraph.add_run(f"{label.kind} ")
+        self.number(paragraph, label)
+        for run in paragraph.runs:
             run.bold = True
         if block.caption:
             paragraph.add_run(" ")
             add_runs(paragraph, self.prepared.runs(block.caption))
-        if self.prepared.payload.format.guideline == "telkom":
+        payload = self.prepared.payload
+        if payload.format.guideline == "telkom" and not payload.is_coursework():
             for run in paragraph.runs:
                 run.bold = True
         self.captions += 1
@@ -115,6 +159,7 @@ class BodyWriter:
         else:
             paragraph.add_run("[Gambar belum diunggah]").italic = True
         self.caption(block, above=False)
+        self.source(block)
 
     def table(self, block: Table) -> None:
         self.caption(block, above=True)
@@ -143,7 +188,7 @@ class BodyWriter:
                 paragraph.style = "Isi Tabel"
                 add_runs(paragraph, self.prepared.runs(value))
                 if r == 0:
-                    shade = element("w:shd", val="clear", color="auto", fill="E8ECF3")
+                    shade = element("w:shd", val="clear", color="auto", fill="D0CECE")
                     insert_before(cell._tc.get_or_add_tcPr(), shade, "vAlign")
                     for run in paragraph.runs:
                         run.bold = True
@@ -152,6 +197,8 @@ class BodyWriter:
                         run.font.size = Pt(8)
                 if r == 0 or numeric[c]:
                     paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        if self.source(block):
+            return
         spacer = self.document.add_paragraph()
         spacer.paragraph_format.line_spacing = Pt(10)
 

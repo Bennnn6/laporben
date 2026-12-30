@@ -96,9 +96,9 @@ def test_preview_cover_matches_the_report():
     data["identity"].update(doc_type="tugas_besar", logo="ada", members=[{"name": "Dina"}])
     data["format"]["guideline"] = "telkom"
     cover = client.post("/api/preview", json=data).json()["cover"]
-    assert cover[0][0]["text"] == "LAPORAN TUGAS BESAR"
-    assert cover[2] == []
-    assert "Dina" in [line["text"] for line in cover[3]]
+    assert cover[0][0]["text"] == "TUGAS BESAR"
+    assert cover[1] == []
+    assert "Dina\t" in [line["text"] for line in cover[2]]
 
 
 def test_preview_has_no_slides_when_only_the_report_is_wanted():
