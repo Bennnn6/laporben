@@ -38,38 +38,40 @@
   }
 }
 
-/* Lembar A4 dan slide memakai satuan yang ikut mengecil bersama lebarnya. */
-.sheet {
-  container-type: inline-size;
-  background: var(--color-paper);
-  box-shadow: var(--shadow-sheet);
-}
+@layer components {
+  /* Lembar A4 dan slide memakai satuan yang ikut mengecil bersama lebarnya. */
+  .sheet {
+    container-type: inline-size;
+    background: var(--color-paper);
+    box-shadow: var(--shadow-sheet);
+  }
 
-.sheet-page {
-  --cm: calc(100cqw / 21);
-  --pt: calc(var(--cm) * 0.03528);
-  min-height: calc(var(--cm) * 29.7);
-  position: relative;
-  color: #000;
-}
+  .sheet-page {
+    --cm: calc(100cqw / 21);
+    --pt: calc(var(--cm) * 0.03528);
+    min-height: calc(var(--cm) * 29.7);
+    position: relative;
+    color: #000;
+  }
 
-.slide-page {
-  --in: calc(100cqw / 13.333);
-  --pt: calc(var(--in) / 72);
-  aspect-ratio: 16 / 9;
-  position: relative;
-  overflow: hidden;
-  font-family: Carlito, Calibri, sans-serif;
-  color: #1d2433;
-}
+  .slide-page {
+    --in: calc(100cqw / 13.333);
+    --pt: calc(var(--in) / 72);
+    aspect-ratio: 16 / 9;
+    position: relative;
+    overflow: hidden;
+    font-family: Carlito, Calibri, sans-serif;
+    color: #1d2433;
+  }
 
-/* Stabilo: tepinya sedikit tidak rata dan menyapu dari kiri. */
-.marker {
-  background: linear-gradient(var(--color-marker), var(--color-marker)) no-repeat 0 60% / 100% 88%;
-  border-radius: 0.3em 0.1em 0.25em 0.15em;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-  color: inherit;
+  /* Stabilo: tepinya sedikit tidak rata dan menyapu dari kiri. */
+  .marker {
+    background: linear-gradient(var(--color-marker), var(--color-marker)) no-repeat 0 60% / 100% 88%;
+    border-radius: 0.3em 0.1em 0.25em 0.15em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    color: inherit;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

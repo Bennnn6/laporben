@@ -33,15 +33,22 @@ const pt = (size: number) => `calc(var(--pt) * ${size})`;
 export function LinkedDemo() {
   const [active, setActive] = useState(1);
   const sentence = (index: number, side: "report" | "slide") => (
-    <button
-      type="button"
+    // Elemen <button> selalu berupa kotak, sehingga kalimatnya tidak bisa mengalir di paragraf.
+    <span
+      role="button"
+      tabIndex={0}
       aria-pressed={active === index}
-      className={`inline text-left [font:inherit] ${active === index ? "marker" : "hover:bg-marker/35"}`}
+      className={`cursor-pointer ${active === index ? "marker" : ""}`}
       onClick={() => setActive(index)}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        setActive(index);
+      }}
       onMouseEnter={() => setActive(index)}
     >
       {SENTENCES[index][side]}
-    </button>
+    </span>
   );
 
   return (

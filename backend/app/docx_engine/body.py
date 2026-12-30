@@ -11,6 +11,7 @@ from app.schema import Figure, ListBlock, Paragraph, Table
 
 MAX_IMAGE_HEIGHT = 12.0
 MIN_IMAGE_DPI = 110
+WIDE_TABLE = 7
 
 
 def add_runs(paragraph, runs) -> None:
@@ -131,6 +132,9 @@ class BodyWriter:
                     insert_before(cell._tc.get_or_add_tcPr(), shade, "vAlign")
                     for run in paragraph.runs:
                         run.bold = True
+                if len(values) > WIDE_TABLE:
+                    for run in paragraph.runs:
+                        run.font.size = Pt(8)
                 if r == 0 or numeric[c]:
                     paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
         spacer = self.document.add_paragraph()

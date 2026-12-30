@@ -58,3 +58,31 @@ test("halaman tidak melebar ke samping", async ({ page }) => {
     expect(overflow).toBe(0);
   }
 });
+
+test("memilih kalimat di slide membuka isiannya tanpa menggeser halaman", async ({ page, isMobile }) => {
+  await page.goto("/editor?contoh=1");
+  if (isMobile) await page.getByRole("button", { name: "Slide", exact: true }).click();
+  await page.locator(".slide-page").getByText("Regresi menghasilkan").click();
+  await expect(page.locator("#analisis-1")).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  const box = await page.locator("#analisis-1").boundingBox();
+  expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+});
+
+test("isi panel form tidak keluar dari layar", async ({ page }) => {
+  await page.goto("/editor?contoh=1");
+  const steps = page.getByRole("navigation", { name: "Langkah" }).getByRole("button");
+  for (let index = 0; index < 5; index += 1) {
+    await steps.nth(index).click();
+    const extra = await page
+      .getByTestId("panel-form")
+      .evaluate((panel) => panel.scrollWidth - panel.clientWidth);
+    expect(extra, `langkah ${index + 1}`).toBe(0);
+  }
+});
+
+test("teks slide judul berwarna putih", async ({ page, isMobile }) => {
+  await page.goto("/editor?contoh=1");
+  if (isMobile) await page.getByRole("button", { name: "Slide", exact: true }).click();
+  await expect(page.locator(".slide-page").first()).toHaveCSS("color", "rgb(255, 255, 255)");
+});

@@ -24,7 +24,7 @@ export default function Home() {
       <main>
         <section className="mx-auto grid max-w-7xl items-center gap-12 px-5 pt-6 pb-20 sm:px-8 lg:grid-cols-[5fr_7fr] lg:pt-10">
           <div>
-            <h1 className="max-w-[17ch] text-4xl leading-[1.08] font-bold tracking-tight text-balance sm:text-5xl xl:text-6xl">
+            <h1 className="max-w-[19ch] text-4xl leading-[1.08] font-bold tracking-tight sm:text-5xl xl:text-[3.4rem]">
               Dari draf jadi laporan akademik &amp; slide presentasi siap kirim.
             </h1>
             <p className="mt-6 max-w-[46ch] text-lg leading-relaxed">

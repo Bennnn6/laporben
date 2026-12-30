@@ -1,0 +1,77 @@
+# LaporBen
+
+Dari draf jadi laporan akademik & slide presentasi siap kirim.
+
+Mahasiswa mengisi satu draf terstruktur. LaporBen membuat laporan Word (`.docx`) dan slide PowerPoint (`.pptx`) dari data yang sama, sesuai format laporan yang umum dipakai kampus di Indonesia.
+
+## Fitur
+- Form lima langkah dengan pratinjau laporan dan slide berdampingan. Kalimat yang sedang diedit disorot di keduanya.
+- Margin 4-3-3-3 atau 3-3-3-3 cm, Times New Roman 12 atau Arial 11, spasi 1,15 atau 1,5.
+- Sampul, daftar isi, nomor halaman, nomor gambar dan tabel, serta daftar pustaka IEEE atau APA.
+- Slide 16:9, paling banyak lima poin per slide, teks lengkap di catatan pembicara. Poin bisa ditulis ulang sendiri.
+- Tombol "Isi contoh data" untuk mencoba tanpa mengetik.
+
+## Menjalankan di Windows
+Butuh Python 3.11+ dan Node.js 22+.
+
+1. Klik dua kali `pasang.bat` (sekali saja). Cache disimpan di `.cache` dalam folder ini, bukan di drive C, dan boleh dihapus setelah selesai.
+2. Klik dua kali `mulai.bat`. Browser membuka http://localhost:3000.
+
+## Menjalankan di macOS atau Linux
+```bash
+cd backend
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m uvicorn app.main:app --port 8000 --reload
+
+# terminal kedua
+cd frontend
+npm ci && npm run dev
+```
+
+## Struktur
+```
+backend/app/
+  schema.py        ProjectPayload, satu sumber data
+  core/            penomoran, sitasi, pemilih poin, gambar, alur slide
+  docx_engine/     generator Word
+  pptx_engine/     generator PowerPoint
+  main.py          API
+frontend/
+  app/             halaman depan dan /editor
+  components/      form dan pratinjau
+  lib/             logika draf, API, tipe hasil generate
+docs/              desain dan rencana kerja
+```
+
+Alur data: form → `ProjectPayload` → `/api/preview`, `/api/export/docx`, `/api/export/pptx`. Pratinjau slide dan file PowerPoint memakai fungsi penyusun yang sama (`core/slides.py`).
+
+## Mengubah skema
+Setelah mengubah `schema.py`, buat ulang tipe TypeScript:
+```bash
+cd backend && python scripts/export_openapi.py
+cd ../frontend && npm run types
+```
+Tes `test_committed_openapi_is_current` gagal kalau langkah ini terlewat.
+
+## Tes
+```bash
+cd backend && python -m pytest && ruff check .
+cd frontend && npm run lint && npm test
+cd frontend && npx playwright install chromium && npm run test:e2e
+```
+
+## Deploy ke Vercel
+Buat dua proyek dari repositori yang sama.
+
+| Proyek | Root Directory | Environment variable |
+|---|---|---|
+| API | `backend` | `ALLOWED_ORIGINS` = alamat web, misalnya `https://laporben.vercel.app` |
+| Web | `frontend` | `NEXT_PUBLIC_API_URL` = alamat API, tanpa garis miring di akhir |
+
+Deploy API dulu, isi alamatnya di proyek web, lalu isi alamat web di `ALLOWED_ORIGINS` dan deploy ulang API.
+
+## Batasan
+- Nomor halaman daftar isi dihitung oleh Word. Pilih Yes saat Word menawarkan pembaruan field, atau klik daftar isi lalu tekan F9.
+- Poin slide dipilih dan dipendekkan dari kalimat asli, tidak ditulis ulang.
+- Total kiriman dibatasi 4,3 MB. Gambar sudah dikecilkan di browser sebelum dikirim.
+- Belum ada editor rumus dan belum mendukung beberapa penulis.

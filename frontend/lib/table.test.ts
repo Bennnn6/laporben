@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseClipboardTable, pasteInto } from "./table.ts";
+import { numericColumns, parseClipboardTable, pasteInto } from "./table.ts";
 
 test("sel dari Excel ditempel mulai dari sel aktif", () => {
   const cells = parseClipboardTable("1\t-40\r\n5\t-58\r\n");
@@ -14,4 +14,8 @@ test("sel dari Excel ditempel mulai dari sel aktif", () => {
 
 test("teks biasa tidak dianggap tabel", () => {
   assert.equal(parseClipboardTable("halo dunia"), null);
+});
+
+test("kolom angka dikenali, sel kosong diabaikan", () => {
+  assert.deepEqual(numericColumns([["1", "-40,5", "iPerf3"], ["", "75%", "Meteran"]]), [true, true, false]);
 });

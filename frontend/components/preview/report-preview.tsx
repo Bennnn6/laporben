@@ -2,6 +2,7 @@
 
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { DOC_TYPES } from "@/lib/draft";
+import { numericColumns } from "@/lib/table";
 import { roman, sentenceSpans, upper, type Labels } from "@/lib/text";
 import type { Active, Block, Draft, Preview } from "@/lib/types";
 import { Inline } from "./inline";
@@ -57,7 +58,7 @@ function Page({
             style={{ top: cm(3), right: cm(3), bottom: cm(3), left: cm(left) }}
           >
             <span
-              className="absolute top-1/3 right-full bg-cover px-1 text-white"
+              className="absolute top-1/3 right-full bg-cover px-1 whitespace-nowrap text-white"
               style={{ fontSize: cm(0.55), fontFamily: "var(--font-sans)", marginRight: cm(0.4) }}
             >
               {left} cm
@@ -265,6 +266,7 @@ function BlockView({
       </figure>
     );
   }
+  const numeric = numericColumns(block.rows);
   return (
     <figure data-active={isActive || undefined} style={{ marginBlock: pt(12) }}>
       {caption}
@@ -291,7 +293,7 @@ function BlockView({
               {row.map((cell, c) => (
                 <td
                   key={c}
-                  className="border border-black"
+                  className={`border border-black ${numeric[c] ? "text-center" : ""}`}
                   style={{ padding: `${pt(2)} ${pt(6)}` }}
                 >
                   <Inline text={cell} labels={labels} />

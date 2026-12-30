@@ -71,14 +71,14 @@ export function MarkedTextArea({
           Miring
         </button>
         <select
-          className={TOOL}
+          className={`${TOOL} w-44`}
           aria-label="Sisipkan sitasi"
           value=""
           disabled={draft.references.length === 0}
           onChange={(event) => insert(`[@${event.target.value}]`)}
         >
           <option value="">
-            {draft.references.length ? "Sisipkan sitasi" : "Sitasi (isi pustaka dulu)"}
+            {draft.references.length ? "Sisipkan sitasi" : "Pustaka masih kosong"}
           </option>
           {draft.references.map((reference) => (
             <option key={reference.key} value={reference.key}>
@@ -88,7 +88,7 @@ export function MarkedTextArea({
         </select>
         {assets.length > 0 && (
           <select
-            className={TOOL}
+            className={`${TOOL} w-44`}
             aria-label="Rujuk gambar atau tabel"
             value=""
             onChange={(event) => insert(`[#${event.target.value}]`)}

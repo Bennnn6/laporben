@@ -15,3 +15,11 @@ export function pasteInto(grid: string[][], row: number, column: number, cells: 
     Array.from({ length: width }, (_, c) => cells[r - row]?.[c - column] ?? grid[r]?.[c] ?? ""),
   );
 }
+
+/** Kolom angka diratakan tengah, sama seperti di file Word dan PowerPoint. */
+export function numericColumns(rows: string[][]): boolean[] {
+  return (rows[0] ?? []).map((_, column) => {
+    const filled = rows.map((row) => row[column]).filter(Boolean);
+    return filled.length > 0 && filled.every((cell) => /^[-+−%°\s]*\d[\d.,]*[%°\s]*$/.test(cell));
+  });
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import { numericColumns } from "@/lib/table";
 import { plain, type Labels } from "@/lib/text";
 import type { Active, Block, Draft, Preview, Slide, SlideColumn } from "@/lib/types";
 
@@ -89,12 +90,14 @@ function Asset({ block, labels }: { block: Block; labels: Labels }) {
   if (block.type !== "table") return null;
   const rows = block.rows.slice(0, 8);
   const size = Math.min(18, 260 / (rows.length + 1));
+  const numeric = numericColumns(rows);
+  const align = (column: number) => (numeric[column] ? "text-center" : "");
   return (
     <table className="border-collapse text-left" style={{ fontSize: pt(size), lineHeight: 1.2 }}>
       <thead>
         <tr className="bg-cover text-white">
           {block.headers.slice(0, 6).map((cell, index) => (
-            <th key={index} style={{ padding: `${pt(5)} ${pt(9)}` }}>
+            <th key={index} className={align(index)} style={{ padding: `${pt(5)} ${pt(9)}` }}>
               {plain(cell, labels)}
             </th>
           ))}
@@ -104,7 +107,7 @@ function Asset({ block, labels }: { block: Block; labels: Labels }) {
         {rows.map((row, r) => (
           <tr key={r} className={r % 2 ? "bg-[#e7e9ee]" : "bg-[#cccfdb]"}>
             {row.slice(0, 6).map((cell, c) => (
-              <td key={c} style={{ padding: `${pt(5)} ${pt(9)}` }}>
+              <td key={c} className={align(c)} style={{ padding: `${pt(5)} ${pt(9)}` }}>
                 {plain(cell, labels)}
               </td>
             ))}

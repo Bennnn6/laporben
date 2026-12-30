@@ -122,7 +122,11 @@ export function Editor() {
     // Tunggu langkah dan bab yang dituju selesai dirender.
     setTimeout(() => {
       const element = document.getElementById(target);
-      element?.scrollIntoView({ block: "center" });
+      const pane = formPane.current;
+      if (element && pane) {
+        const offset = element.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+        pane.scrollTop += offset - pane.clientHeight / 3;
+      }
       element?.focus({ preventScroll: true });
     }, 60);
   }
@@ -167,19 +171,24 @@ export function Editor() {
 
   return (
     <EditorProvider value={{ draft, preview, active, setActive, update, updateWithUndo }}>
-      <div className="flex h-dvh flex-col">
-        <header className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-cover px-4 py-2.5 text-white [&_:focus-visible]:outline-marker">
-          <Link href="/" className="text-lg font-bold tracking-tight">
+      <div className="flex h-dvh flex-col overflow-hidden">
+        <header className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-cover px-4 py-2.5 text-white [&_:focus-visible]:outline-marker">
+          <Link href="/" className="font-bold tracking-tight sm:text-lg">
             LaporBen
           </Link>
           <p className="min-w-0 grow basis-0 truncate text-sm text-white/85 max-sm:hidden">
             {draft.identity.title || "Draf tanpa judul"}
           </p>
           <div className="ml-auto flex gap-2">
-            <Button kind="onCover" onClick={editor.fillSample}>
+            <Button kind="onCover" className="max-sm:px-2.5" onClick={editor.fillSample}>
               Isi contoh data
             </Button>
-            <Button kind="marker" disabled={busy !== null} onClick={() => download("both")}>
+            <Button
+              kind="marker"
+              className="max-sm:px-2.5"
+              disabled={busy !== null}
+              onClick={() => download("both")}
+            >
               {busy === "both" ? "Membuat file…" : "Unduh keduanya"}
             </Button>
           </div>
@@ -216,7 +225,11 @@ export function Editor() {
                 ))}
               </ol>
             </nav>
-            <div ref={formPane} className="grow overflow-y-auto px-4 pt-6 pb-16 sm:px-7">
+            <div
+              ref={formPane}
+              data-testid="panel-form"
+              className="relative grow overflow-y-auto px-4 pt-6 pb-16 sm:px-7"
+            >
               <h1 className="mb-5 text-2xl font-bold tracking-tight">{STEPS[stepIndex].label}</h1>
               {step === "identitas" && <IdentityForm />}
               {step === "format" && <FormatForm />}
@@ -281,7 +294,7 @@ export function Editor() {
             <div className="flex min-h-0 grow">
               <div
                 ref={reportPane}
-                className={`min-w-0 basis-[56%] overflow-y-auto px-4 py-5 sm:px-6 ${view === "slide" ? "max-lg:hidden" : "max-lg:basis-full"}`}
+                className={`relative min-w-0 basis-[56%] overflow-y-auto px-4 py-5 sm:px-6 ${view === "slide" ? "max-lg:hidden" : "max-lg:basis-full"}`}
               >
                 <h2 className="mb-2 font-semibold">Laporan</h2>
                 <ReportPreview
@@ -294,7 +307,7 @@ export function Editor() {
               </div>
               <div
                 ref={slidePane}
-                className={`min-w-0 basis-[44%] overflow-y-auto px-4 py-5 sm:px-6 lg:pl-0 ${view === "slide" ? "max-lg:basis-full" : "max-lg:hidden"}`}
+                className={`relative min-w-0 basis-[44%] overflow-y-auto px-4 py-5 sm:px-6 lg:pl-0 ${view === "slide" ? "max-lg:basis-full" : "max-lg:hidden"}`}
               >
                 <h2 className="mb-2 font-semibold">Slide</h2>
                 <SlidePreview draft={draft} preview={preview} active={active} onPick={pick} />
