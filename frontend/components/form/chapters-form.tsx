@@ -24,7 +24,7 @@ function SectionEditor({
   chapter: Chapter;
   number: string;
 }) {
-  const { update, updateWithUndo } = useEditor();
+  const { draft, update, updateWithUndo } = useEditor();
   const isFirst = chapter.sections[0]?.id === section.id;
 
   function remove() {
@@ -100,7 +100,7 @@ function SectionEditor({
           </Button>
         ))}
       </div>
-      {chapter.in_slides && <SlidePoints section={section} />}
+      {draft.slides.enabled && chapter.in_slides && <SlidePoints section={section} />}
     </section>
   );
 }
@@ -171,19 +171,21 @@ export function ChaptersForm({
           />
         </Field>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <label className="flex cursor-pointer items-center gap-2 py-1 text-sm">
-            <input
-              type="checkbox"
-              className="accent-cover"
-              checked={chapter.in_slides}
-              onChange={(event) =>
-                edit((target) => {
-                  target.in_slides = event.target.checked;
-                })
-              }
-            />
-            Tampilkan bab ini di slide
-          </label>
+          {draft.slides.enabled && (
+            <label className="flex cursor-pointer items-center gap-2 py-1 text-sm">
+              <input
+                type="checkbox"
+                className="accent-cover"
+                checked={chapter.in_slides}
+                onChange={(event) =>
+                  edit((target) => {
+                    target.in_slides = event.target.checked;
+                  })
+                }
+              />
+              Tampilkan bab ini di slide
+            </label>
+          )}
           <span className="flex flex-wrap">
             <Button
               kind="quiet"

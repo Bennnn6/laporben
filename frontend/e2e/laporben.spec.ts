@@ -106,7 +106,7 @@ test("mengganti desain mengubah pratinjau slide dan file PowerPoint", async ({ p
   await page.getByRole("button", { name: "Hijau" }).click();
   const request = page.waitForRequest("**/api/export/pptx");
   await page.getByRole("button", { name: "Unduh keduanya" }).click();
-  expect((await request).postDataJSON().slides).toEqual({ theme: "malam", accent: "#1F6B4F" });
+  expect((await request).postDataJSON().slides).toEqual({ enabled: true, theme: "malam", accent: "#1F6B4F" });
 });
 
 test("acak desain selalu memberi desain lain", async ({ page }) => {
@@ -216,4 +216,32 @@ test("logo yang diunggah dipakai lagi setelah draf dikosongkan", async ({ page }
   await page.getByRole("navigation", { name: "Langkah" }).getByRole("button").first().click();
   await expect(page.locator("#judul")).toHaveValue("");
   await expect(page.getByLabel("Ganti gambar")).toHaveCount(1);
+});
+
+test("memilih laporan saja menghilangkan semua bagian slide", async ({ page }) => {
+  await page.goto("/editor?contoh=1");
+  await page.getByRole("radio", { name: /Laporan saja/ }).check();
+  await expect(page.locator(".slide-page")).toHaveCount(0);
+  const steps = page.getByRole("navigation", { name: "Langkah" }).getByRole("button");
+  await expect(steps).toHaveCount(5);
+  await expect(page.getByRole("button", { name: "Slide", exact: true })).toHaveCount(0);
+  await steps.nth(2).click();
+  await expect(page.getByText("Tampilkan bab ini di slide")).toHaveCount(0);
+  await expect(page.getByText(/Poin slide/)).toHaveCount(0);
+
+  const names: string[] = [];
+  page.on("download", (download) => names.push(download.suggestedFilename()));
+  await page.getByRole("button", { name: "Unduh laporan", exact: true }).click();
+  await expect.poll(() => names).toEqual([expect.stringMatching(/\.docx$/)]);
+});
+
+test("slide bisa dinyalakan lagi dari langkah unduh", async ({ page }) => {
+  await page.goto("/editor?contoh=1");
+  await page.getByRole("radio", { name: /Laporan saja/ }).check();
+  const steps = page.getByRole("navigation", { name: "Langkah" }).getByRole("button");
+  await steps.last().click();
+  await expect(page.getByRole("button", { name: /Unduh slide PowerPoint/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Buat slide juga" }).click();
+  await expect(page.getByRole("button", { name: /Unduh slide PowerPoint/ })).toBeVisible();
+  await expect(steps).toHaveCount(6);
 });

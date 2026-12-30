@@ -49,6 +49,7 @@ Sumber: Buku Panduan Kerja Praktik FTE Universitas Telkom 2022, https://bpe.telk
 ## Aturan slide
 - Tujuh desain. Desain hanya mengubah tampilan, tidak pernah mengubah kata.
 - 16:9. Urutan: judul, isi presentasi (kalau ada tiga bab atau lebih), latar belakang, rumusan dan tujuan, metodologi, hasil dan pembahasan, kesimpulan dan saran, terima kasih.
+- Slide opsional lewat `slides.enabled` (bawaan menyala, supaya draf lama tidak berubah). Kalau mati, `/api/preview` mengembalikan `slides` kosong dan editor menyembunyikan langkah, panel, dan tombol slide.
 - Bab II tidak masuk slide kecuali dinyalakan.
 - Paling banyak 5 poin per slide. Kalimat dipilih dan dipendekkan, tidak ditulis ulang. Pengguna boleh mengganti poin.
 - Pemendekan tidak boleh membuang syarat atau pengecualian ("jika", "kecuali", "tetapi").

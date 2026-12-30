@@ -591,6 +591,7 @@ export interface components {
             front_matter: components["schemas"]["FrontMatter"];
             /**
              * @default {
+             *       "enabled": true,
              *       "theme": "akademik"
              *     }
              */
@@ -972,6 +973,11 @@ export interface components {
         };
         /** SlideDesign */
         SlideDesign: {
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
             /**
              * Theme
              * @default akademik

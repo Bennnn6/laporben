@@ -130,7 +130,7 @@ export function emptyDraft(): Draft {
       list_of_figures: false,
       list_of_tables: false,
     },
-    slides: { theme: "akademik", accent: null },
+    slides: { enabled: true, theme: "akademik", accent: null },
     chapters: generalChapters("Dasar Teori", "Metodologi"),
     references: [],
   };

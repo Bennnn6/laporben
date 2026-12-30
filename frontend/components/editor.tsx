@@ -121,12 +121,18 @@ export function Editor() {
   const editor = useDraft();
   const { draft, update, updateWithUndo, notice } = editor;
   const { preview, failed, retry } = usePreview(draft);
-  const [step, setStep] = useState<Step>("identitas");
-  const [view, setView] = useState<View>("form");
+  const [chosenStep, setStep] = useState<Step>("identitas");
+  const [chosenView, setView] = useState<View>("form");
   const [chapterId, setChapterId] = useState("");
   const [active, setActive] = useState<Active>(null);
   const [busy, setBusy] = useState<FileKind | "both" | null>(null);
   const [error, setError] = useState("");
+  const withSlides = draft?.slides.enabled ?? true;
+  const steps = withSlides ? STEPS : STEPS.filter((item) => item.id !== "desain");
+  const views = withSlides ? VIEWS : VIEWS.filter(([id]) => id !== "slide");
+  // Langkah atau tampilan slide bisa hilang selagi terbuka, misalnya lewat Urungkan.
+  const step = steps.some((item) => item.id === chosenStep) ? chosenStep : "identitas";
+  const view = views.some(([id]) => id === chosenView) ? chosenView : "form";
   const reportPane = useRef<HTMLDivElement>(null);
   const slidePane = useRef<HTMLDivElement>(null);
   const formPane = useRef<HTMLDivElement>(null);
@@ -203,8 +209,8 @@ export function Editor() {
   }
 
   const showForm = view === "form" ? "" : "max-lg:hidden";
-  const stepIndex = STEPS.findIndex((item) => item.id === step);
-  const nextStep = STEPS[stepIndex + 1];
+  const stepIndex = steps.findIndex((item) => item.id === step);
+  const nextStep = steps[stepIndex + 1];
 
   return (
     <EditorProvider value={{ draft, preview, active, setActive, update, updateWithUndo }}>
@@ -222,9 +228,9 @@ export function Editor() {
               kind="marker"
               className="max-sm:px-2.5"
               disabled={busy !== null}
-              onClick={() => download("both")}
+              onClick={() => download(withSlides ? "both" : "docx")}
             >
-              {busy === "both" ? "Membuat file…" : "Unduh keduanya"}
+              {busy === "both" ? "Membuat file…" : withSlides ? "Unduh keduanya" : "Unduh laporan"}
             </Button>
           </div>
         </header>
@@ -244,7 +250,7 @@ export function Editor() {
           >
             <nav aria-label="Langkah" className="border-b border-desk-deep bg-paper">
               <ol className="flex">
-                {STEPS.map((item, index) => (
+                {steps.map((item, index) => (
                   <li key={item.id} className="grow">
                     <button
                       type="button"
@@ -265,7 +271,7 @@ export function Editor() {
               data-testid="panel-form"
               className="relative grow overflow-y-auto px-4 pt-6 pb-16 sm:px-7"
             >
-              <h1 className="mb-5 text-2xl font-bold tracking-tight">{STEPS[stepIndex].label}</h1>
+              <h1 className="mb-5 text-2xl font-bold tracking-tight">{steps[stepIndex].label}</h1>
               {step === "identitas" && <IdentityForm />}
               {step === "format" && <FormatForm />}
               {step === "isi" && <ChaptersForm selected={chapterId} onSelect={setChapterId} />}
@@ -282,13 +288,25 @@ export function Editor() {
                     >
                       {busy === "docx" ? "Membuat laporan…" : "Unduh laporan Word (.docx)"}
                     </Button>
-                    <Button
-                      kind="primary"
-                      disabled={blocked || busy !== null}
-                      onClick={() => download("pptx")}
-                    >
-                      {busy === "pptx" ? "Membuat slide…" : "Unduh slide PowerPoint (.pptx)"}
-                    </Button>
+                    {withSlides ? (
+                      <Button
+                        kind="primary"
+                        disabled={blocked || busy !== null}
+                        onClick={() => download("pptx")}
+                      >
+                        {busy === "pptx" ? "Membuat slide…" : "Unduh slide PowerPoint (.pptx)"}
+                      </Button>
+                    ) : (
+                      <Button
+                        onClick={() =>
+                          update((next) => {
+                            next.slides.enabled = true;
+                          })
+                        }
+                      >
+                        Buat slide juga
+                      </Button>
+                    )}
                   </div>
                   <p className="text-soft">
                     Saat laporan pertama kali dibuka, Word bertanya apakah field perlu diperbarui.
@@ -320,7 +338,7 @@ export function Editor() {
             {failed && (
               <div role="status" className="flex items-center gap-3 bg-paper px-5 py-2 text-sm">
                 <p className="grow">
-                  Server tidak merespons, jadi slide dan penomoran belum diperbarui.
+                  Server tidak merespons, jadi {withSlides && "slide dan "}penomoran belum diperbarui.
                 </p>
                 <Button kind="quiet" onClick={retry}>
                   Coba lagi
@@ -333,7 +351,7 @@ export function Editor() {
                 role="region"
                 aria-label="Pratinjau laporan"
                 tabIndex={0}
-                className={`relative min-w-0 basis-[56%] overflow-y-auto px-4 py-5 sm:px-6 ${view === "slide" ? "max-lg:hidden" : "max-lg:basis-full"}`}
+                className={`relative min-w-0 overflow-y-auto px-4 py-5 sm:px-6 ${withSlides ? "basis-[56%]" : "basis-full"} ${view === "slide" ? "max-lg:hidden" : "max-lg:basis-full"}`}
               >
                 <h2 className="mb-2 font-semibold">Laporan</h2>
                 <ReportPreview
@@ -344,27 +362,29 @@ export function Editor() {
                   onPick={pick}
                 />
               </div>
-              <div
-                ref={slidePane}
-                role="region"
-                aria-label="Pratinjau slide"
-                tabIndex={0}
-                className={`relative min-w-0 basis-[44%] overflow-y-auto px-4 py-5 sm:px-6 lg:pl-0 ${view === "slide" ? "max-lg:basis-full" : "max-lg:hidden"}`}
-              >
-                <h2 className="mb-2 font-semibold">Slide</h2>
-                <SlidePreview draft={draft} preview={preview} active={active} onPick={pick} />
-              </div>
+              {withSlides && (
+                <div
+                  ref={slidePane}
+                  role="region"
+                  aria-label="Pratinjau slide"
+                  tabIndex={0}
+                  className={`relative min-w-0 basis-[44%] overflow-y-auto px-4 py-5 sm:px-6 lg:pl-0 ${view === "slide" ? "max-lg:basis-full" : "max-lg:hidden"}`}
+                >
+                  <h2 className="mb-2 font-semibold">Slide</h2>
+                  <SlidePreview draft={draft} preview={preview} active={active} onPick={pick} />
+                </div>
+              )}
             </div>
           </aside>
         </div>
 
-        <nav aria-label="Tampilan" className="grid grid-cols-3 border-t border-desk-deep bg-paper lg:hidden">
-          {VIEWS.map(([id, label]) => (
+        <nav aria-label="Tampilan" className="flex border-t border-desk-deep bg-paper lg:hidden">
+          {views.map(([id, label]) => (
             <button
               key={id}
               type="button"
               aria-pressed={view === id}
-              className="min-h-13 text-sm font-semibold text-soft aria-pressed:bg-tint aria-pressed:text-cover"
+              className="min-h-13 flex-1 text-sm font-semibold text-soft aria-pressed:bg-tint aria-pressed:text-cover"
               onClick={() => setView(id)}
             >
               {label}

@@ -13,6 +13,7 @@ Mahasiswa mengisi satu draf terstruktur. LaporBen membuat laporan Word (`.docx`)
 - Capstone Design FTE: dokumen CD-1 sampai CD-5 dengan tabel pengesahan dan timeline revisi, serta buku Capstone.
 - Tugas akhir: dua pembimbing, lembar pengesahan, pernyataan orisinalitas, abstrak, abstract, kata kunci, dan ucapan terima kasih.
 - Sub-subbab bernomor (3.2.1) dan gambar kaki halaman kampus.
+- Slide boleh tidak dibuat. Pilih "Laporan saja" dan semua bagian slide disembunyikan. Poin dan desain yang sudah diatur tetap tersimpan.
 - Tujuh desain slide (Kampus, Akademik, Panel, Jurnal, Malam, Kartu, Poster) dengan warna utama yang bisa diganti. Teks selalu dijaga tetap terbaca.
 - Slide 16:9, paling banyak lima poin per slide, teks lengkap di catatan pembicara. Poin bisa ditulis ulang sendiri.
 - Tombol "Isi contoh data" untuk mencoba tanpa mengetik.

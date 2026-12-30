@@ -128,7 +128,7 @@ def preview(payload: ProjectPayload) -> Preview:
             )
             for entry in bibliography.entries
         ],
-        slides=build_slides(payload),
+        slides=build_slides(payload) if payload.slides.enabled else [],
         theme=resolve_theme(payload.slides),
     )
 

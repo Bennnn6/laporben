@@ -225,6 +225,20 @@ export function IdentityForm() {
   return (
     <div className="space-y-6">
       <ReportTypePicker />
+      <Choices
+        legend="File yang dibuat"
+        name="file"
+        value={draft.slides.enabled ? "slide" : "laporan"}
+        options={[
+          { value: "slide", label: "Laporan dan slide", hint: "Word dan PowerPoint" },
+          { value: "laporan", label: "Laporan saja", hint: "Word. Slide bisa dibuat nanti" },
+        ]}
+        onChange={(value) =>
+          update((next) => {
+            next.slides.enabled = value === "slide";
+          })
+        }
+      />
       <Field label="Judul">
         <TextInput
           id="judul"

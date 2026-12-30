@@ -17,3 +17,9 @@ test("draf lama tanpa kolom baru tetap bisa dibuka", () => {
   assert.equal(draft.slides.theme, "akademik");
   assert.equal(draft.front_matter.approval, false);
 });
+
+test("draf lama tetap membuat slide", () => {
+  const old = structuredClone(emptyDraft()) as Partial<Draft>;
+  old.slides = { theme: "malam", accent: null } as Draft["slides"];
+  assert.equal(completeDraft(old).slides.enabled, true);
+});

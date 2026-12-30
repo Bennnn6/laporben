@@ -1066,6 +1066,7 @@
           "slides": {
             "$ref": "#/components/schemas/SlideDesign",
             "default": {
+              "enabled": true,
               "theme": "akademik"
             }
           },
@@ -1767,6 +1768,11 @@
       },
       "SlideDesign": {
         "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
           "theme": {
             "type": "string",
             "enum": [

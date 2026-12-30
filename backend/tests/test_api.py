@@ -99,3 +99,14 @@ def test_preview_cover_matches_the_report():
     assert cover[0][0]["text"] == "LAPORAN TUGAS BESAR"
     assert cover[2] == []
     assert "Dina" in [line["text"] for line in cover[3]]
+
+
+def test_preview_has_no_slides_when_only_the_report_is_wanted():
+    data = raw_payload(slides={"enabled": False})
+    body = client.post("/api/preview", json=data).json()
+    assert body["slides"] == []
+    assert body["cover"]
+
+
+def test_slides_are_made_unless_switched_off():
+    assert client.post("/api/preview", json=raw_payload()).json()["slides"]

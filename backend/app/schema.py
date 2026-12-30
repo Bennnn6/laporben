@@ -115,6 +115,7 @@ class FrontMatter(Model):
 
 
 class SlideDesign(Model):
+    enabled: bool = True
     theme: Literal["akademik", "panel", "jurnal", "malam", "kartu", "poster", "kampus"] = "akademik"
     accent: Annotated[str, StringConstraints(pattern=r"^#[0-9A-Fa-f]{6}$")] | None = None
 
