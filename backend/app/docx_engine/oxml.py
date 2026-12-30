@@ -1,0 +1,94 @@
+"""Potongan OOXML yang belum disediakan python-docx."""
+
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+
+
+def element(tag: str, **attributes: str):
+    node = OxmlElement(tag)
+    for name, value in attributes.items():
+        node.set(qn(f"w:{name}"), str(value))
+    return node
+
+
+def insert_before(parent, node, *followers: str) -> None:
+    """Sisipkan node sebelum elemen pertama dari daftar, supaya urutan skema OOXML terjaga."""
+    for child in parent:
+        if child.tag in {qn(f"w:{name}") for name in followers}:
+            child.addprevious(node)
+            return
+    parent.append(node)
+
+
+def add_field(paragraph, instruction: str, cached: str = "", dirty: bool = False) -> None:
+    """Field kompleks: begin, instruksi, separate, hasil sementara, end."""
+    begin_field(paragraph, instruction, dirty)
+    if cached:
+        paragraph.add_run(cached)
+    end_field(paragraph)
+
+
+def begin_field(paragraph, instruction: str, dirty: bool = False) -> None:
+    begin = element("w:fldChar", fldCharType="begin")
+    if dirty:
+        begin.set(qn("w:dirty"), "true")
+    paragraph.add_run()._r.append(begin)
+    code = element("w:instrText")
+    code.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+    code.text = f" {instruction} "
+    paragraph.add_run()._r.append(code)
+    paragraph.add_run()._r.append(element("w:fldChar", fldCharType="separate"))
+
+
+def end_field(paragraph) -> None:
+    paragraph.add_run()._r.append(element("w:fldChar", fldCharType="end"))
+
+
+def add_bookmark(paragraph, name: str, id_: int) -> None:
+    start = element("w:bookmarkStart", id=str(id_), name=name)
+    first_run = paragraph._p.find(qn("w:r"))
+    first_run.addprevious(start)
+    paragraph._p.append(element("w:bookmarkEnd", id=str(id_)))
+
+
+class ListNumbering:
+    """Definisi daftar bernomor dan berpoin. Tiap daftar bernomor mulai lagi dari 1."""
+
+    def __init__(self, document):
+        self.root = document.part.numbering_part.element
+        taken = [int(n.get(qn("w:abstractNumId"))) for n in self.root.findall(qn("w:abstractNum"))]
+        base = max(taken, default=-1) + 1
+        self.decimal = self._define(base, "decimal", "%1.")
+        self.bullet = self._define(base + 1, "bullet", "•")
+        self.bullet_num = self._instance(self.bullet)
+
+    def _define(self, id_: int, number_format: str, text: str) -> int:
+        abstract = element("w:abstractNum", abstractNumId=id_)
+        abstract.append(element("w:multiLevelType", val="singleLevel"))
+        level = element("w:lvl", ilvl="0")
+        level.append(element("w:start", val="1"))
+        level.append(element("w:numFmt", val=number_format))
+        level.append(element("w:lvlText", val=text))
+        level.append(element("w:lvlJc", val="left"))
+        properties = element("w:pPr")
+        properties.append(element("w:ind", left="567", hanging="425"))
+        level.append(properties)
+        abstract.append(level)
+        first_num = self.root.find(qn("w:num"))
+        if first_num is not None:
+            first_num.addprevious(abstract)
+        else:
+            self.root.append(abstract)
+        return id_
+
+    def _instance(self, abstract_id: int) -> int:
+        num = self.root.add_num(abstract_id)
+        num.add_lvlOverride(ilvl=0).add_startOverride(1)
+        return num.numId
+
+    def apply(self, paragraphs: list, ordered: bool) -> None:
+        num_id = self._instance(self.decimal) if ordered else self.bullet_num
+        for paragraph in paragraphs:
+            properties = paragraph._p.get_or_add_pPr().get_or_add_numPr()
+            properties.get_or_add_ilvl().val = 0
+            properties.get_or_add_numId().val = num_id

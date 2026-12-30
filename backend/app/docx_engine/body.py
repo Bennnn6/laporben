@@ -1,0 +1,158 @@
+from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT, WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.shared import Cm, Pt
+
+from app.core.document import PreparedDocument
+from app.core.numbering import roman
+from app.core.runs import is_numeric_column, upper
+from app.docx_engine.oxml import ListNumbering, add_bookmark, add_field, element, insert_before
+from app.docx_engine.styles import text_width
+from app.schema import Figure, ListBlock, Paragraph, Table
+
+MAX_IMAGE_HEIGHT = 12.0
+MIN_IMAGE_DPI = 110
+
+
+def add_runs(paragraph, runs) -> None:
+    for run in runs:
+        added = paragraph.add_run(run.text)
+        if run.italic:
+            added.italic = True
+
+
+class BodyWriter:
+    def __init__(self, document, prepared: PreparedDocument):
+        self.document = document
+        self.prepared = prepared
+        self.lists = ListNumbering(document)
+        self.width = text_width(prepared.payload.format)
+        self.bookmarks = 0
+
+    def write(self) -> None:
+        for number, chapter in enumerate(self.prepared.payload.chapters, start=1):
+            heading = self.document.add_paragraph(style="Heading 1")
+            heading.add_run(f"BAB {roman(number)}").add_break()
+            heading.add_run(upper(chapter.title))
+            self.bookmark(heading)
+            position = 0
+            for section in chapter.sections:
+                if section.title:
+                    position += 1
+                    heading = self.document.add_paragraph(style="Heading 2")
+                    heading.add_run(f"{number}.{position}\t{section.title}")
+                    self.bookmark(heading)
+                for block in section.blocks:
+                    self.block(block)
+        self.references()
+
+    def bookmark(self, paragraph) -> None:
+        self.bookmarks += 1
+        add_bookmark(paragraph, f"_Toc{self.bookmarks:06d}", self.bookmarks)
+
+    def block(self, block) -> None:
+        if isinstance(block, Paragraph):
+            for text in filter(str.strip, block.text.splitlines()):
+                paragraph = self.document.add_paragraph(style="Body Text")
+                add_runs(paragraph, self.prepared.runs(text.strip()))
+        elif isinstance(block, ListBlock):
+            paragraphs = []
+            for item in filter(str.strip, block.items):
+                paragraph = self.document.add_paragraph(style="List Paragraph")
+                add_runs(paragraph, self.prepared.runs(item.strip()))
+                paragraphs.append(paragraph)
+            if paragraphs:
+                self.lists.apply(paragraphs, block.ordered)
+        elif isinstance(block, Figure):
+            self.figure(block)
+        else:
+            self.table(block)
+
+    def caption(self, block, *, above: bool) -> None:
+        label = self.prepared.labels[block.id]
+        paragraph = self.document.add_paragraph(style="Caption")
+        paragraph.add_run(f"{label.kind} {label.chapter}.").bold = True
+        before = len(paragraph.runs)
+        add_field(paragraph, f"SEQ {label.kind}_{label.chapter} \\* ARABIC", str(label.index))
+        for run in paragraph.runs[before:]:
+            run.bold = True
+        if block.caption:
+            paragraph.add_run(" ")
+            add_runs(paragraph, self.prepared.runs(block.caption))
+        if above:
+            paragraph.paragraph_format.keep_with_next = True
+            paragraph.paragraph_format.space_before = Pt(12)
+            paragraph.paragraph_format.space_after = Pt(6)
+
+    def figure(self, block: Figure) -> None:
+        paragraph = self.document.add_paragraph()
+        layout = paragraph.paragraph_format
+        layout.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        layout.keep_with_next = True
+        layout.space_before = Pt(12)
+        layout.line_spacing = 1.0
+        image = self.prepared.images.get(block.id)
+        if image:
+            natural = image.width / MIN_IMAGE_DPI * 2.54
+            width, _ = image.fit(min(self.width, natural), MAX_IMAGE_HEIGHT)
+            picture = paragraph.add_run().add_picture(image.stream(), width=Cm(width))
+            picture._inline.docPr.set("descr", self.prepared.plain(block.caption))
+        else:
+            paragraph.add_run("[Gambar belum diunggah]").italic = True
+        self.caption(block, above=False)
+
+    def table(self, block: Table) -> None:
+        self.caption(block, above=True)
+        if not block.headers:
+            self.document.add_paragraph("[Tabel belum diisi]")
+            return
+        rows = [block.headers, *block.rows]
+        table = self.document.add_table(len(rows), len(block.headers), style="Table Grid")
+        table.alignment = WD_TABLE_ALIGNMENT.CENTER
+        table.autofit = False
+        widths = self.column_widths(rows)
+        numeric = [
+            is_numeric_column([row[c] for row in block.rows]) for c in range(len(block.headers))
+        ]
+        for column, width in zip(table.columns, widths, strict=True):
+            column.width = Cm(width)
+        for r, (row, values) in enumerate(zip(table.rows, rows, strict=True)):
+            properties = row._tr.get_or_add_trPr()
+            properties.append(element("w:cantSplit"))
+            if r == 0:
+                properties.append(element("w:tblHeader"))
+            for c, (cell, value) in enumerate(zip(row.cells, values, strict=True)):
+                cell.width = Cm(widths[c])
+                cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+                paragraph = cell.paragraphs[0]
+                paragraph.style = "Isi Tabel"
+                add_runs(paragraph, self.prepared.runs(value))
+                if r == 0:
+                    shade = element("w:shd", val="clear", color="auto", fill="E8ECF3")
+                    insert_before(cell._tc.get_or_add_tcPr(), shade, "vAlign")
+                    for run in paragraph.runs:
+                        run.bold = True
+                if r == 0 or numeric[c]:
+                    paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        spacer = self.document.add_paragraph()
+        spacer.paragraph_format.line_spacing = Pt(10)
+
+    def column_widths(self, rows: list[list[str]]) -> list[float]:
+        """Bagi lebar menurut isi terpanjang, dengan batas wajar per kolom."""
+        longest = [max(len(row[c]) for row in rows) for c in range(len(rows[0]))]
+        wanted = [min(8.0, max(1.6, n * 0.2 + 0.7)) for n in longest]
+        total = sum(wanted)
+        scale = self.width / total if total > self.width else 1
+        return [width * scale for width in wanted]
+
+    def references(self) -> None:
+        entries = self.prepared.bibliography.entries
+        if not entries:
+            return
+        heading = self.document.add_paragraph("DAFTAR PUSTAKA", style="Heading 1")
+        self.bookmark(heading)
+        numbered = self.prepared.payload.format.citation_style == "ieee"
+        for entry in entries:
+            paragraph = self.document.add_paragraph(style="Pustaka")
+            if numbered:
+                paragraph.add_run(f"{self.prepared.bibliography.cite(entry.key)}\t")
+            add_runs(paragraph, entry.runs)

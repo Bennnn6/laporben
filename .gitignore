@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.venv/
+.cache/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.env
+.env.local
+.vercel
+next-env.d.ts
+*.tsbuildinfo
+frontend/test-results/
+frontend/playwright-report/

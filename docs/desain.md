@@ -1,0 +1,39 @@
+# Desain LaporBen
+
+Disetujui 30 Desember 2026. Tahap 1: berbasis aturan, tanpa API AI.
+
+## Tujuan
+Mahasiswa mengisi satu draf, lalu mengunduh laporan Word dan slide PowerPoint yang isinya sinkron. Pengunjung portofolio bisa mencobanya lewat contoh data tanpa mengetik.
+
+Di luar cakupan: akun, database, kolaborasi, AI, editor rumus, laporan kelompok.
+
+## Keputusan
+
+| Hal | Pilihan | Alasan |
+|---|---|---|
+| Kontrak data | `ProjectPayload` di Pydantic, tipe TypeScript dibuat dari OpenAPI | Skema hanya ditulis sekali |
+| Hosting | Frontend dan backend sebagai dua proyek Vercel | Satu platform. Opsi Render gratis ditolak karena server tidur setelah 15 menit sepi |
+| Batas kiriman 4,5 MB | Gambar dikompres di browser, `.docx` dan `.pptx` diminta terpisah | Berlaku pada paket gratis tanpa opsi beta |
+| Pratinjau | `/api/preview` memakai fungsi penyusun slide yang sama dengan export | Pratinjau dan file tidak bisa berbeda |
+| Penyimpanan draf | IndexedDB di browser | Tanpa server, dan cukup besar untuk gambar |
+
+## Aturan dokumen Word
+- A4. Margin 4-3-3-3 berarti kiri 4 cm, sisi lain 3 cm.
+- Times New Roman 12 atau Arial 11; spasi 1,15 atau 1,5; rata kanan-kiri; baris pertama menjorok 1 cm.
+- Judul bab memakai Heading 1 dua baris (`BAB I`, lalu judul), subbab memakai Heading 2 (`1.1 Latar Belakang`).
+- Sampul tanpa nomor halaman, daftar isi memakai i, ii, dan isi mulai dari 1.
+- Caption gambar di bawah gambar, caption tabel di atas tabel, nomor `bab.urutan`.
+- Daftar isi berupa field Word. Nomor halamannya dihitung Word saat file dibuka.
+
+## Aturan slide
+- 16:9. Urutan: judul, latar belakang, rumusan dan tujuan, metodologi, hasil dan pembahasan, kesimpulan dan saran, terima kasih.
+- Bab II tidak masuk slide kecuali dinyalakan.
+- Paling banyak 5 poin per slide. Kalimat dipilih dan dipendekkan, tidak ditulis ulang. Pengguna boleh mengganti poin.
+- Pemendekan tidak boleh membuang syarat atau pengecualian ("jika", "kecuali", "tetapi").
+- Speaker notes berisi teks lengkap.
+
+## Penanda di dalam teks
+`[@kunci]` untuk sitasi, `[#id]` untuk rujukan gambar atau tabel, `*teks*` untuk miring.
+
+## Tampilan
+Meja kerja abu kebiruan, kertas putih, biru sampul jilid, kuning stabilo. Kalimat yang dipilih disorot stabilo di laporan dan slide sekaligus. Itu satu-satunya efek mencolok. Di HP, form dan pratinjau menjadi dua tab.

@@ -1,0 +1,940 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "LaporBen API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health Api Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/preview": {
+      "post": {
+        "summary": "Preview",
+        "operationId": "preview_api_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/export/docx": {
+      "post": {
+        "summary": "Export Docx",
+        "operationId": "export_docx_api_export_docx_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/export/pptx": {
+      "post": {
+        "summary": "Export Pptx",
+        "operationId": "export_pptx_api_export_pptx_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Chapter": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Id"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "intro",
+              "theory",
+              "method",
+              "result",
+              "closing",
+              "other"
+            ],
+            "title": "Role",
+            "default": "other"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Title",
+            "default": ""
+          },
+          "in_slides": {
+            "type": "boolean",
+            "title": "In Slides",
+            "default": true
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Sections",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "Chapter"
+      },
+      "Figure": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "figure",
+            "title": "Type"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Id"
+          },
+          "caption": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Caption",
+            "default": ""
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 6000000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "id"
+        ],
+        "title": "Figure"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Identity": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Title",
+            "default": ""
+          },
+          "doc_type": {
+            "type": "string",
+            "enum": [
+              "praktikum",
+              "makalah",
+              "magang"
+            ],
+            "title": "Doc Type",
+            "default": "praktikum"
+          },
+          "course": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Course",
+            "default": ""
+          },
+          "author": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Author",
+            "default": ""
+          },
+          "student_id": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Student Id",
+            "default": ""
+          },
+          "study_program": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Study Program",
+            "default": ""
+          },
+          "faculty": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Faculty",
+            "default": ""
+          },
+          "university": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "University",
+            "default": ""
+          },
+          "supervisor": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Supervisor",
+            "default": ""
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2100.0,
+                "minimum": 1990.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 6000000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Identity"
+      },
+      "ListBlock": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "list",
+            "title": "Type"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Id"
+          },
+          "items": {
+            "items": {
+              "type": "string",
+              "maxLength": 20000
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Items",
+            "default": []
+          },
+          "ordered": {
+            "type": "boolean",
+            "title": "Ordered",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "id"
+        ],
+        "title": "ListBlock"
+      },
+      "Paragraph": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "paragraph",
+            "title": "Type"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Id"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Text",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "id"
+        ],
+        "title": "Paragraph"
+      },
+      "Preview": {
+        "properties": {
+          "assets": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Assets"
+          },
+          "citations": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Citations"
+          },
+          "bibliography": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewEntry"
+            },
+            "type": "array",
+            "title": "Bibliography"
+          },
+          "slides": {
+            "items": {
+              "$ref": "#/components/schemas/Slide"
+            },
+            "type": "array",
+            "title": "Slides"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assets",
+          "citations",
+          "bibliography",
+          "slides"
+        ],
+        "title": "Preview"
+      },
+      "PreviewEntry": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewRun"
+            },
+            "type": "array",
+            "title": "Runs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "runs"
+        ],
+        "title": "PreviewEntry"
+      },
+      "PreviewRun": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "italic": {
+            "type": "boolean",
+            "title": "Italic",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "PreviewRun"
+      },
+      "ProjectPayload": {
+        "properties": {
+          "identity": {
+            "$ref": "#/components/schemas/Identity"
+          },
+          "format": {
+            "$ref": "#/components/schemas/ReportFormat",
+            "default": {
+              "margin": "4-3-3-3",
+              "font": "times",
+              "spacing": 1.5,
+              "citation_style": "ieee"
+            }
+          },
+          "chapters": {
+            "items": {
+              "$ref": "#/components/schemas/Chapter"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Chapters"
+          },
+          "references": {
+            "items": {
+              "$ref": "#/components/schemas/Reference"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "References",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "identity",
+          "chapters"
+        ],
+        "title": "ProjectPayload"
+      },
+      "Reference": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Key"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "book",
+              "journal",
+              "conference",
+              "website"
+            ],
+            "title": "Type",
+            "default": "book"
+          },
+          "authors": {
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Authors",
+            "default": []
+          },
+          "organization": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Organization",
+            "default": ""
+          },
+          "year": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Year",
+            "default": ""
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Title",
+            "default": ""
+          },
+          "container": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Container",
+            "default": ""
+          },
+          "edition": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Edition",
+            "default": ""
+          },
+          "volume": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Volume",
+            "default": ""
+          },
+          "issue": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Issue",
+            "default": ""
+          },
+          "pages": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Pages",
+            "default": ""
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Url",
+            "default": ""
+          },
+          "accessed": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Accessed",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "title": "Reference"
+      },
+      "ReportFormat": {
+        "properties": {
+          "margin": {
+            "type": "string",
+            "enum": [
+              "4-3-3-3",
+              "3-3-3-3"
+            ],
+            "title": "Margin",
+            "default": "4-3-3-3"
+          },
+          "font": {
+            "type": "string",
+            "enum": [
+              "times",
+              "arial"
+            ],
+            "title": "Font",
+            "default": "times"
+          },
+          "spacing": {
+            "type": "number",
+            "enum": [
+              1.15,
+              1.5
+            ],
+            "title": "Spacing",
+            "default": 1.5
+          },
+          "citation_style": {
+            "type": "string",
+            "enum": [
+              "ieee",
+              "apa"
+            ],
+            "title": "Citation Style",
+            "default": "ieee"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ReportFormat"
+      },
+      "Section": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Title",
+            "default": ""
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "background",
+              "problem",
+              "objective",
+              "conclusion",
+              "suggestion",
+              "body"
+            ],
+            "title": "Role",
+            "default": "body"
+          },
+          "blocks": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Paragraph"
+                },
+                {
+                  "$ref": "#/components/schemas/ListBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/Figure"
+                },
+                {
+                  "$ref": "#/components/schemas/Table"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "type",
+                "mapping": {
+                  "figure": "#/components/schemas/Figure",
+                  "list": "#/components/schemas/ListBlock",
+                  "paragraph": "#/components/schemas/Paragraph",
+                  "table": "#/components/schemas/Table"
+                }
+              }
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Blocks",
+            "default": []
+          },
+          "slide_points": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "type": "array",
+                "maxItems": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slide Points"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "Section"
+      },
+      "Slide": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "title",
+              "points",
+              "columns",
+              "asset",
+              "closing"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/SlideColumn"
+            },
+            "type": "array",
+            "title": "Columns",
+            "default": []
+          },
+          "asset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Id"
+          },
+          "caption": {
+            "type": "string",
+            "title": "Caption",
+            "default": ""
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "title"
+        ],
+        "title": "Slide"
+      },
+      "SlideColumn": {
+        "properties": {
+          "heading": {
+            "type": "string",
+            "title": "Heading",
+            "default": ""
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/SlidePoint"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          }
+        },
+        "type": "object",
+        "required": [
+          "points"
+        ],
+        "title": "SlideColumn"
+      },
+      "SlidePoint": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "block_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Id"
+          },
+          "sentence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sentence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "SlidePoint"
+      },
+      "Table": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "table",
+            "title": "Type"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Id"
+          },
+          "caption": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Caption",
+            "default": ""
+          },
+          "headers": {
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Headers",
+            "default": []
+          },
+          "rows": {
+            "items": {
+              "items": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "type": "array",
+              "maxItems": 12
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Rows",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "id"
+        ],
+        "title": "Table"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

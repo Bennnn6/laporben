@@ -1,0 +1,79 @@
+"""Hasil olahan payload yang dipakai bersama oleh mesin Word dan PowerPoint."""
+
+from dataclasses import dataclass
+
+from app.core.citations import Bibliography
+from app.core.images import InvalidImage, PreparedImage, load_image
+from app.core.inline import parse_inline, plain_text
+from app.core.numbering import AssetLabel, number_assets
+from app.core.runs import Run
+from app.schema import Figure, ProjectPayload
+
+
+class DraftError(Exception):
+    """Masalah pada draf yang bisa diperbaiki pengguna."""
+
+    def __init__(self, errors: list[tuple[str, str]]):
+        super().__init__(errors)
+        self.errors = errors
+
+
+@dataclass(frozen=True)
+class PreparedDocument:
+    payload: ProjectPayload
+    labels: dict[str, AssetLabel]
+    bibliography: Bibliography
+    images: dict[str, PreparedImage]
+    logo: PreparedImage | None
+
+    def runs(self, text: str) -> list[Run]:
+        return parse_inline(text, self.labels, self.bibliography)
+
+    def plain(self, text: str) -> str:
+        return plain_text(text, self.labels, self.bibliography)
+
+    def caption(self, block_id: str, caption: str) -> str:
+        return f"{self.labels[block_id].text} {self.plain(caption)}".strip()
+
+
+def make_bibliography(payload: ProjectPayload) -> Bibliography:
+    return Bibliography(payload.references, payload.format.citation_style, payload.texts())
+
+
+def missing_fields(payload: ProjectPayload) -> list[tuple[str, str]]:
+    errors = []
+    if not payload.identity.title:
+        errors.append(("identity.title", "Judul wajib diisi"))
+    if not payload.identity.author:
+        errors.append(("identity.author", "Nama wajib diisi"))
+    for index, chapter in enumerate(payload.chapters):
+        if not chapter.title:
+            errors.append((f"chapters.{index}.title", f"Bab {index + 1} belum punya judul"))
+    for index, reference in enumerate(payload.references):
+        if not reference.title:
+            errors.append((f"references.{index}.title", f"Pustaka {index + 1} belum punya judul"))
+    return errors
+
+
+def prepare(payload: ProjectPayload) -> PreparedDocument:
+    errors = missing_fields(payload)
+    labels = number_assets(payload)
+    images: dict[str, PreparedImage] = {}
+    logo = None
+
+    if payload.identity.logo:
+        try:
+            logo = load_image(payload.identity.logo)
+        except InvalidImage as error:
+            errors.append(("identity.logo", f"Logo: {error}"))
+    for chapter in payload.chapters:
+        for section in chapter.sections:
+            for block in section.blocks:
+                if isinstance(block, Figure) and block.image:
+                    try:
+                        images[block.id] = load_image(block.image)
+                    except InvalidImage as error:
+                        errors.append((block.id, f"{labels[block.id].text}: {error}"))
+    if errors:
+        raise DraftError(errors)
+    return PreparedDocument(payload, labels, make_bibliography(payload), images, logo)

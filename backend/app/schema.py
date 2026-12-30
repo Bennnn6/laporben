@@ -1,0 +1,148 @@
+"""ProjectPayload: satu sumber data untuk laporan Word dan slide PowerPoint."""
+
+from typing import Annotated, Literal
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
+
+Id = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,40}$")]
+Line = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
+LongText = Annotated[str, StringConstraints(max_length=20_000)]
+DataUrl = Annotated[str, StringConstraints(max_length=6_000_000)]
+
+
+class Model(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Identity(Model):
+    title: Line = ""
+    doc_type: Literal["praktikum", "makalah", "magang"] = "praktikum"
+    course: Line = ""
+    author: Line = ""
+    student_id: Line = ""
+    study_program: Line = ""
+    faculty: Line = ""
+    university: Line = ""
+    supervisor: Line = ""
+    year: int | None = Field(default=None, ge=1990, le=2100)
+    logo: DataUrl | None = None
+
+
+class ReportFormat(Model):
+    margin: Literal["4-3-3-3", "3-3-3-3"] = "4-3-3-3"
+    font: Literal["times", "arial"] = "times"
+    spacing: Literal[1.15, 1.5] = 1.5
+    citation_style: Literal["ieee", "apa"] = "ieee"
+
+
+class Paragraph(Model):
+    type: Literal["paragraph"]
+    id: Id
+    text: LongText = ""
+
+
+class ListBlock(Model):
+    type: Literal["list"]
+    id: Id
+    items: list[LongText] = Field(default=[], max_length=50)
+    ordered: bool = True
+
+
+class Figure(Model):
+    type: Literal["figure"]
+    id: Id
+    caption: Line = ""
+    image: DataUrl | None = None
+
+
+class Table(Model):
+    type: Literal["table"]
+    id: Id
+    caption: Line = ""
+    headers: list[Line] = Field(default=[], max_length=12)
+    rows: list[Annotated[list[Line], Field(max_length=12)]] = Field(default=[], max_length=200)
+
+    @model_validator(mode="after")
+    def pad_columns(self):
+        width = max([len(self.headers), *(len(row) for row in self.rows)])
+        self.headers = self.headers + [""] * (width - len(self.headers))
+        self.rows = [row + [""] * (width - len(row)) for row in self.rows]
+        return self
+
+
+Block = Annotated[Paragraph | ListBlock | Figure | Table, Field(discriminator="type")]
+
+
+class Section(Model):
+    id: Id
+    title: Line = ""
+    role: Literal["background", "problem", "objective", "conclusion", "suggestion", "body"] = "body"
+    blocks: list[Block] = Field(default=[], max_length=100)
+    slide_points: list[Line] | None = Field(default=None, max_length=30)
+
+
+class Chapter(Model):
+    id: Id
+    role: Literal["intro", "theory", "method", "result", "closing", "other"] = "other"
+    title: Line = ""
+    in_slides: bool = True
+    sections: list[Section] = Field(default=[], max_length=30)
+
+
+class Reference(Model):
+    key: Id
+    type: Literal["book", "journal", "conference", "website"] = "book"
+    authors: list[Line] = Field(default=[], max_length=20)
+    organization: Line = ""
+    year: Line = ""
+    title: Line = ""
+    container: Line = ""
+    edition: Line = ""
+    volume: Line = ""
+    issue: Line = ""
+    pages: Line = ""
+    url: Line = ""
+    accessed: Line = ""
+
+    @field_validator("authors")
+    @classmethod
+    def drop_empty_authors(cls, authors: list[str]) -> list[str]:
+        return [author for author in authors if author]
+
+
+class ProjectPayload(Model):
+    identity: Identity
+    format: ReportFormat = ReportFormat()
+    chapters: list[Chapter] = Field(min_length=1, max_length=12)
+    references: list[Reference] = Field(default=[], max_length=100)
+
+    @model_validator(mode="after")
+    def unique_ids(self):
+        blocks = [b.id for c in self.chapters for s in c.sections for b in s.blocks]
+        sections = [s.id for c in self.chapters for s in c.sections]
+        for ids in (blocks, sections, [r.key for r in self.references]):
+            for id_ in ids:
+                if ids.count(id_) > 1:
+                    raise ValueError(f"ID “{id_}” dipakai lebih dari sekali")
+        return self
+
+    def texts(self) -> list[str]:
+        """Semua teks yang bisa berisi sitasi, sesuai urutan baca."""
+        found: list[str] = []
+        for chapter in self.chapters:
+            for section in chapter.sections:
+                for block in section.blocks:
+                    if isinstance(block, Paragraph):
+                        found.append(block.text)
+                    elif isinstance(block, ListBlock):
+                        found.extend(block.items)
+                    else:
+                        found.append(block.caption)
+        return found
