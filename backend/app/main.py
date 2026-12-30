@@ -13,9 +13,10 @@ from pydantic import BaseModel
 from app.core.document import DraftError, make_bibliography
 from app.core.numbering import number_assets
 from app.core.slides import Slide, build_slides
+from app.core.themes import THEMES, ResolvedTheme, resolve_theme
 from app.docx_engine import render_docx
 from app.pptx_engine import render_pptx
-from app.schema import ProjectPayload
+from app.schema import ProjectPayload, SlideDesign
 
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
@@ -44,6 +45,12 @@ class Preview(BaseModel):
     assets: dict[str, str]
     citations: dict[str, str]
     bibliography: list[PreviewEntry]
+    slides: list[Slide]
+    theme: ResolvedTheme
+
+
+class DesignSample(BaseModel):
+    theme: ResolvedTheme
     slides: list[Slide]
 
 
@@ -108,7 +115,21 @@ def preview(payload: ProjectPayload) -> Preview:
             for entry in bibliography.entries
         ],
         slides=build_slides(payload),
+        theme=resolve_theme(payload.slides),
     )
+
+
+@app.post("/api/designs")
+def designs(payload: ProjectPayload) -> list[DesignSample]:
+    """Slide judul dan satu slide isi dalam semua desain, untuk dipilih pengguna."""
+    samples = []
+    for name in THEMES:
+        design = SlideDesign(theme=name, accent=payload.slides.accent)
+        slides = build_slides(payload.model_copy(update={"slides": design}))
+        content = next((s for s in slides if s.kind in ("points", "columns")), None)
+        shown = [slides[0], *([content] if content else [])]
+        samples.append(DesignSample(theme=resolve_theme(design), slides=shown))
+    return samples
 
 
 @app.post("/api/export/docx", response_class=Response)

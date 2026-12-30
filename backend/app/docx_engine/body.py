@@ -22,15 +22,19 @@ def add_runs(paragraph, runs) -> None:
 
 
 class BodyWriter:
-    def __init__(self, document, prepared: PreparedDocument):
+    def __init__(self, document, prepared: PreparedDocument, open_part=lambda: None):
         self.document = document
         self.prepared = prepared
         self.lists = ListNumbering(document)
         self.width = text_width(prepared.payload.format)
         self.bookmarks = 0
+        self.captions = 0
+        self.open_part = open_part
+        """Dipanggil sebelum tiap bab, supaya pedoman tertentu bisa memulai bagian baru."""
 
     def write(self) -> None:
         for number, chapter in enumerate(self.prepared.payload.chapters, start=1):
+            self.open_part()
             heading = self.document.add_paragraph(style="Heading 1")
             heading.add_run(f"BAB {roman(number)}").add_break()
             heading.add_run(upper(chapter.title))
@@ -73,12 +77,15 @@ class BodyWriter:
         paragraph = self.document.add_paragraph(style="Caption")
         paragraph.add_run(f"{label.kind} {label.chapter}.").bold = True
         before = len(paragraph.runs)
-        add_field(paragraph, f"SEQ {label.kind}_{label.chapter} \\* ARABIC", str(label.index))
+        restart = " \\r 1" if label.index == 1 else ""
+        add_field(paragraph, f"SEQ {label.kind} \\* ARABIC{restart}", str(label.index))
         for run in paragraph.runs[before:]:
             run.bold = True
         if block.caption:
             paragraph.add_run(" ")
             add_runs(paragraph, self.prepared.runs(block.caption))
+        self.captions += 1
+        add_bookmark(paragraph, f"_Cap{block.id}", 10_000 + self.captions)
         if above:
             paragraph.paragraph_format.keep_with_next = True
             paragraph.paragraph_format.space_before = Pt(12)
@@ -152,6 +159,7 @@ class BodyWriter:
         entries = self.prepared.bibliography.entries
         if not entries:
             return
+        self.open_part()
         heading = self.document.add_paragraph("DAFTAR PUSTAKA", style="Heading 1")
         self.bookmark(heading)
         numbered = self.prepared.payload.format.citation_style == "ieee"

@@ -8,6 +8,7 @@ DOC_TYPES = {
     "makalah": "Makalah",
     "magang": "Laporan Magang",
 }
+OPENING = {name.upper() for name in DOC_TYPES.values()} | {"LAPORAN KERJA PRAKTIK"}
 LOGO_SIZE = 4.0
 USABLE_HEIGHT = 29.7 - 6.0
 
@@ -20,12 +21,19 @@ def purpose(identity) -> str:
     return f"Disusun untuk memenuhi tugas mata kuliah {identity.course}"
 
 
-def add_cover(document, prepared: PreparedDocument) -> None:
-    identity = prepared.payload.identity
-    supervisor_label = "Dosen Pembimbing" if identity.doc_type == "magang" else "Dosen Pengampu"
+def institution(identity) -> list:
+    return [
+        (identity.study_program.upper(), 14, True),
+        (identity.faculty.upper(), 14, True),
+        (identity.university.upper(), 14, True),
+        (str(identity.year or ""), 14, True),
+    ]
 
-    # Tiap grup: daftar (teks, ukuran, tebal)
-    groups = [
+
+def general_cover(identity) -> list:
+    """Tiap grup berisi daftar (teks, ukuran, tebal), atau penanda "logo"."""
+    supervisor_label = "Dosen Pembimbing" if identity.doc_type == "magang" else "Dosen Pengampu"
+    return [
         [(DOC_TYPES[identity.doc_type].upper(), 14, True), (upper(identity.title), 16, True)],
         [(purpose(identity), 12, False)],
         "logo",
@@ -37,13 +45,45 @@ def add_cover(document, prepared: PreparedDocument) -> None:
         [(f"{supervisor_label}:", 12, False), (identity.supervisor, 12, True)]
         if identity.supervisor
         else [],
-        [
-            (identity.study_program.upper(), 14, True),
-            (identity.faculty.upper(), 14, True),
-            (identity.university.upper(), 14, True),
-            (str(identity.year or ""), 14, True),
-        ],
+        institution(identity),
     ]
+
+
+def telu_cover(identity) -> list:
+    """Urutan Lampiran V Buku Panduan KP FTE Universitas Telkom 2022."""
+    internship = identity.doc_type == "magang"
+    kind = "LAPORAN KERJA PRAKTIK" if internship else DOC_TYPES[identity.doc_type].upper()
+    supervisor = [
+        ("Pembimbing Akademik:" if internship else "Dosen Pengampu:", 12, False),
+        (identity.supervisor, 12, True),
+        (f"NIP {identity.supervisor_id}" if identity.supervisor_id else "", 12, False),
+    ]
+    place = (
+        [
+            (identity.course.upper(), 14, True),
+            (f"Periode {identity.period}" if identity.period else "", 12, False),
+        ]
+        if internship
+        else [(purpose(identity), 12, False)]
+    )
+    return [
+        "logo",
+        [(kind, 14, True), (upper(identity.title), 16, True)],
+        place,
+        [
+            ("Oleh:", 12, False),
+            (identity.author, 12, True),
+            (f"NIM {identity.student_id}" if identity.student_id else "", 12, True),
+        ],
+        supervisor if identity.supervisor else [],
+        institution(identity),
+    ]
+
+
+def add_cover(document, prepared: PreparedDocument) -> None:
+    identity = prepared.payload.identity
+    is_telu = prepared.payload.format.guideline == "telu_fte"
+    groups = telu_cover(identity) if is_telu else general_cover(identity)
     if not prepared.logo:
         groups.remove("logo")
     groups = [group if group == "logo" else [line for line in group if line[0]] for group in groups]
@@ -72,5 +112,5 @@ def add_cover(document, prepared: PreparedDocument) -> None:
             run.font.size, run.font.bold = Pt(size), bold
             if position == 0:
                 paragraph.paragraph_format.space_before = before
-            elif index == 0:
+            elif group[0][0] in OPENING and position == 1:
                 paragraph.paragraph_format.space_before = Pt(12)

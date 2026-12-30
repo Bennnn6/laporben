@@ -3,31 +3,16 @@
 import io
 
 from docx import Document
-from docx.enum.section import WD_SECTION
-from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml.ns import qn
 
 from app.core.document import prepare
 from app.docx_engine.body import BodyWriter
 from app.docx_engine.cover import add_cover
-from app.docx_engine.oxml import add_field, element, insert_before
+from app.docx_engine.front import FrontWriter
+from app.docx_engine.numbering import PageNumbers
 from app.docx_engine.styles import setup_page, setup_styles
 from app.docx_engine.toc import add_toc
 from app.schema import ProjectPayload
-
-
-def new_section(document, page_format: str):
-    section = document.add_section(WD_SECTION.NEW_PAGE)
-    properties = section._sectPr
-    for inherited in properties.findall(qn("w:pgNumType")):
-        properties.remove(inherited)
-    numbering = element("w:pgNumType", fmt=page_format, start="1")
-    insert_before(properties, numbering, "cols", "vAlign", "titlePg", "docGrid")
-    section.footer.is_linked_to_previous = False
-    footer = section.footer.paragraphs[0]
-    footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    add_field(footer, "PAGE", "1")
-    return section
 
 
 def render_docx(payload: ProjectPayload) -> bytes:
@@ -45,11 +30,13 @@ def render_docx(payload: ProjectPayload) -> bytes:
     properties.comments = ""
     properties.language = "id-ID"
 
+    pages = PageNumbers(document, separate_openings=payload.format.guideline == "telu_fte")
+    has_references = bool(prepared.bibliography.entries)
     add_cover(document, prepared)
-    new_section(document, "lowerRoman")
-    add_toc(document, payload, bool(prepared.bibliography.entries))
-    new_section(document, "decimal")
-    BodyWriter(document, prepared).write()
+    pages.start("lowerRoman")
+    FrontWriter(document, prepared, pages).write(lambda: add_toc(document, payload, has_references))
+    pages.start("decimal")
+    BodyWriter(document, prepared, pages.open_part).write()
 
     buffer = io.BytesIO()
     document.save(buffer)

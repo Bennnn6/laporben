@@ -145,3 +145,15 @@ def test_settings_follow_the_ooxml_schema():
     assert settings.find(qn("w:zoom")).get(qn("w:percent")) == "100"
     names = [child.tag.split("}")[1] for child in settings]
     assert names.index("updateFields") < names.index("compat")
+
+
+def test_caption_numbers_restart_only_at_the_first_caption_of_a_chapter():
+    data = raw_payload()
+    blocks = data["chapters"][2]["sections"][0]["blocks"]
+    blocks.append({**blocks[1], "id": "t2"})
+    document = open_docx(ProjectPayload.model_validate(data))
+    codes = [node.text.strip() for node in document.element.iter(qn("w:instrText"))]
+    assert [code for code in codes if code.startswith("SEQ Tabel")] == [
+        "SEQ Tabel \\* ARABIC \\r 1",
+        "SEQ Tabel \\* ARABIC",
+    ]

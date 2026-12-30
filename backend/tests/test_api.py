@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -63,8 +64,26 @@ def test_committed_openapi_is_current():
     assert json.loads(path.read_text(encoding="utf-8")) == app.openapi()
 
 
-def test_bundled_sample_exports_cleanly():
-    path = Path(__file__).parents[2] / "frontend" / "public" / "contoh.json"
+@pytest.mark.parametrize("name", ["contoh.json", "contoh-kp.json"])
+def test_bundled_sample_exports_cleanly(name):
+    path = Path(__file__).parents[2] / "frontend" / "public" / name
     sample = json.loads(path.read_text(encoding="utf-8"))
     for kind in ("docx", "pptx"):
         assert client.post(f"/api/export/{kind}", json=sample).status_code == 200
+
+
+def test_designs_show_the_users_own_slides_in_every_theme():
+    samples = client.post("/api/designs", json=raw_payload()).json()
+    assert len({sample["theme"]["id"] for sample in samples}) == 6
+    for sample in samples:
+        assert [slide["title"] for slide in sample["slides"]] == [
+            "Pengukuran Sinyal WiFi",
+            "Latar Belakang",
+        ]
+
+
+def test_preview_carries_the_resolved_theme():
+    data = raw_payload(slides={"theme": "malam", "accent": "#1F6B4F"})
+    theme = client.post("/api/preview", json=data).json()["theme"]
+    assert theme["id"] == "malam"
+    assert theme["colors"]["accent"] != "#1F6B4F"  # diterangkan supaya terbaca di latar gelap

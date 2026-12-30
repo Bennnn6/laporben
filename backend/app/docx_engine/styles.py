@@ -92,7 +92,12 @@ def setup_styles(document, report_format: ReportFormat) -> None:
     shape("List Paragraph", align=justify)
     chapter = shape("Heading 1", size=14, bold=True, align=center, after=18, keep=True)
     chapter.paragraph_format.page_break_before = True
-    shape("Judul Tanpa Nomor", size=14, bold=True, align=center, after=18, keep=True)
+    for name in ("Judul Awal", "Judul Daftar"):
+        shape(name, size=14, bold=True, align=center, after=18, keep=True)
+    # Tingkat garis besar membuat halaman awal ikut masuk daftar isi.
+    get_style(document, "Judul Awal").element.get_or_add_pPr().append(
+        element("w:outlineLvl", val="0")
+    )
     heading = shape("Heading 2", bold=True, before=12, after=6, indent=-1.0, left=1.0, keep=True)
     heading.paragraph_format.tab_stops.add_tab_stop(Cm(1.0))
     shape("Caption", size=size - 1, align=center, line=1.0, before=6, after=12)
@@ -101,6 +106,11 @@ def setup_styles(document, report_format: ReportFormat) -> None:
     shape("Pustaka", line=1.0, after=8, indent=-1.0, left=1.0)
 
     right = Cm(text_width(report_format))
+    listing = shape("table of figures", line=1.15, after=4, left=2.25, indent=-2.25)
+    listing.paragraph_format.right_indent = Cm(1.0)
+    listing.paragraph_format.tab_stops.add_tab_stop(
+        right, WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS
+    )
     for level, bold in ((1, True), (2, False)):
         toc = shape(
             f"toc {level}",

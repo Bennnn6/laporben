@@ -1,0 +1,406 @@
+{
+ "identity": {
+  "title": "Pemantauan Redaman Jaringan Akses Fiber Optik GPON di Wilayah Contoh",
+  "doc_type": "magang",
+  "course": "PT Contoh Nusantara",
+  "author": "Nama Mahasiswa",
+  "student_id": "0000000000",
+  "study_program": "S1 Teknik Telekomunikasi",
+  "faculty": "Fakultas Teknik Elektro",
+  "university": "Universitas Telkom",
+  "supervisor": "Nama Dosen, S.T., M.T.",
+  "supervisor_id": "00000000",
+  "field_supervisor": "Nama Pembimbing Lapangan",
+  "field_supervisor_id": "00000000",
+  "period": "1 Juli - 14 Agustus 2026",
+  "year": 2026,
+  "logo": null
+ },
+ "format": {
+  "guideline": "telu_fte",
+  "margin": "4-3-3-3",
+  "font": "times",
+  "spacing": 1.5,
+  "citation_style": "ieee"
+ },
+ "front_matter": {
+  "approval": true,
+  "abstract": "Laporan ini membahas pemantauan redaman pada jaringan akses fiber optik berbasis GPON selama kerja praktik di PT Contoh Nusantara. Kegiatan meliputi pengukuran daya terima di sisi pelanggan, perhitungan *link budget*, dan perbaikan titik yang redamannya melewati batas. Dari lima titik yang diperiksa, satu titik berada di bawah batas -27 dBm dan kembali normal setelah konektornya diganti.",
+  "preface": "Puji syukur penulis panjatkan ke hadirat Tuhan Yang Maha Esa karena laporan kerja praktik ini dapat diselesaikan.\nPenulis berterima kasih kepada pembimbing akademik, pembimbing lapangan, dan seluruh tim PT Contoh Nusantara yang telah membimbing selama kegiatan berlangsung.",
+  "list_of_figures": true,
+  "list_of_tables": true
+ },
+ "slides": {
+  "theme": "panel",
+  "accent": "#B3261E"
+ },
+ "chapters": [
+  {
+   "id": "bab-1",
+   "role": "intro",
+   "title": "Pendahuluan",
+   "in_slides": true,
+   "sections": [
+    {
+     "id": "latar",
+     "title": "Latar Belakang Penugasan",
+     "role": "background",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "latar-1",
+       "text": "Layanan internet rumah kini banyak memakai jaringan fiber optik berbasis GPON. Kualitas layanannya bergantung pada daya optik yang sampai di perangkat pelanggan."
+      },
+      {
+       "type": "paragraph",
+       "id": "latar-2",
+       "text": "Redaman yang berlebihan membuat koneksi tidak stabil atau putus. Karena itu, perusahaan memantau daya terima secara rutin dan memperbaiki titik yang melewati batas [@g9842]."
+      }
+     ],
+     "slide_points": null
+    },
+    {
+     "id": "lingkup",
+     "title": "Lingkup Penugasan",
+     "role": "body",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "lingkup-1",
+       "text": "Penugasan dilakukan di unit operasi jaringan akses selama enam minggu. Pekerjaannya mencakup pengukuran daya di pelanggan dan pencatatan hasilnya di sistem pemantauan."
+      }
+     ],
+     "slide_points": null
+    },
+    {
+     "id": "target",
+     "title": "Target Pemecahan Masalah",
+     "role": "body",
+     "blocks": [
+      {
+       "type": "list",
+       "id": "target-1",
+       "items": [
+        "Mengetahui titik pelanggan yang daya terimanya melewati batas.",
+        "Menemukan penyebab redaman berlebih pada titik tersebut.",
+        "Mengembalikan daya terima ke rentang normal."
+       ],
+       "ordered": true
+      }
+     ],
+     "slide_points": null
+    },
+    {
+     "id": "metode",
+     "title": "Metode Pelaksanaan",
+     "role": "body",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "metode-1",
+       "text": "Data dikumpulkan lewat observasi lapangan, wawancara dengan teknisi, dan pengukuran memakai *optical power meter*. Teori pendukung diambil dari buku dan rekomendasi ITU-T."
+      }
+     ],
+     "slide_points": null
+    },
+    {
+     "id": "jadwal",
+     "title": "Rencana dan Penjadwalan Kerja",
+     "role": "body",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "jadwal-1",
+       "text": "Kegiatan disusun per dua minggu seperti pada [#tabel-jadwal]."
+      },
+      {
+       "type": "table",
+       "id": "tabel-jadwal",
+       "caption": "Jadwal kerja praktik",
+       "headers": [
+        "Minggu",
+        "Kegiatan"
+       ],
+       "rows": [
+        [
+         "1-2",
+         "Pengenalan unit dan perangkat jaringan akses"
+        ],
+        [
+         "3-4",
+         "Pengukuran daya terima di pelanggan"
+        ],
+        [
+         "5-6",
+         "Perbaikan, evaluasi, dan penyusunan laporan"
+        ]
+       ]
+      }
+     ],
+     "slide_points": null
+    }
+   ]
+  },
+  {
+   "id": "bab-2",
+   "role": "other",
+   "title": "Profil Institusi Kerja Praktik",
+   "in_slides": false,
+   "sections": [
+    {
+     "id": "profil",
+     "title": "Profil Perusahaan",
+     "role": "body",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "profil-1",
+       "text": "PT Contoh Nusantara adalah nama rekaan untuk contoh ini. Ganti bagian ini dengan sejarah singkat, bidang usaha, dan layanan perusahaan tempat kerja praktik."
+      }
+     ],
+     "slide_points": null
+    },
+    {
+     "id": "lokasi",
+     "title": "Lokasi dan Unit Pelaksanaan Kerja",
+     "role": "body",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "lokasi-1",
+       "text": "Kerja praktik dilaksanakan di unit operasi jaringan akses. Unit ini menangani pemasangan, pemantauan, dan perbaikan jaringan pelanggan."
+      }
+     ],
+     "slide_points": null
+    }
+   ]
+  },
+  {
+   "id": "bab-3",
+   "role": "result",
+   "title": "Kegiatan Kerja Praktik dan Pembahasan Kritis",
+   "in_slides": true,
+   "sections": [
+    {
+     "id": "skematik",
+     "title": "Skematik Umum Sistem",
+     "role": "body",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "skematik-1",
+       "text": "Jalur optik pada [#gambar-jalur] dimulai dari OLT di sentral, lalu dibagi dua kali sebelum sampai ke ONT pelanggan. Dua *splitter* itu menyumbang redaman terbesar pada jalur."
+      },
+      {
+       "type": "figure",
+       "id": "gambar-jalur",
+       "caption": "Jalur optik dari sentral ke pelanggan",
+       "image": "data:image/png;base64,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"
+      }
+     ],
+     "slide_points": null
+    },
+    {
+     "id": "budget",
+     "title": "Perhitungan Link Budget",
+     "role": "body",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "budget-1",
+       "text": "Total redaman pada [#tabel-budget] adalah 20,63 dB. Dengan daya kirim 3 dBm, daya terima yang diharapkan adalah -17,63 dBm. Nilai ini masih di atas batas sensitivitas -27 dBm [@g9842]."
+      },
+      {
+       "type": "table",
+       "id": "tabel-budget",
+       "caption": "Rincian redaman jalur optik",
+       "headers": [
+        "Komponen",
+        "Jumlah",
+        "Redaman (dB)"
+       ],
+       "rows": [
+        [
+         "Serat optik 0,35 dB/km",
+         "4 km",
+         "1,40"
+        ],
+        [
+         "Splitter 1:4",
+         "1",
+         "7,25"
+        ],
+        [
+         "Splitter 1:8",
+         "1",
+         "10,38"
+        ],
+        [
+         "Konektor 0,25 dB",
+         "4",
+         "1,00"
+        ],
+        [
+         "Sambungan 0,10 dB",
+         "6",
+         "0,60"
+        ]
+       ]
+      }
+     ],
+     "slide_points": null
+    },
+    {
+     "id": "pengukuran",
+     "title": "Hasil Pengukuran dan Perbaikan",
+     "role": "body",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "pengukuran-1",
+       "text": "Pada [#tabel-ukur], empat titik berada dalam rentang normal. Titik D hanya menerima -28,3 dBm, di bawah batas -27 dBm."
+      },
+      {
+       "type": "table",
+       "id": "tabel-ukur",
+       "caption": "Daya terima di lima titik",
+       "headers": [
+        "Titik",
+        "Daya terima (dBm)",
+        "Keterangan"
+       ],
+       "rows": [
+        [
+         "A",
+         "-19,2",
+         "Normal"
+        ],
+        [
+         "B",
+         "-21,5",
+         "Normal"
+        ],
+        [
+         "C",
+         "-24,8",
+         "Normal"
+        ],
+        [
+         "D",
+         "-28,3",
+         "Di bawah batas"
+        ],
+        [
+         "E",
+         "-20,1",
+         "Normal"
+        ]
+       ]
+      },
+      {
+       "type": "paragraph",
+       "id": "pengukuran-2",
+       "text": "Pemeriksaan di titik D menemukan konektor yang kotor dan retak. Setelah konektor diganti, daya terima naik 5,9 dB menjadi -22,4 dBm."
+      }
+     ],
+     "slide_points": null
+    },
+    {
+     "id": "kritis",
+     "title": "Pembahasan Kritis",
+     "role": "body",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "kritis-1",
+       "text": "Hasil di lapangan lebih rendah daripada perhitungan karena tekukan kabel dan kondisi konektor tidak masuk dalam *link budget*. Teori redaman serat menjelaskan bahwa tekukan kecil sudah menambah rugi daya [@keiser]."
+      },
+      {
+       "type": "paragraph",
+       "id": "kritis-2",
+       "text": "Pemeriksaan konektor sebaiknya dilakukan sebelum mengganti kabel. Langkah ini lebih cepat dan murah untuk masalah seperti di titik D."
+      }
+     ],
+     "slide_points": null
+    }
+   ]
+  },
+  {
+   "id": "bab-4",
+   "role": "closing",
+   "title": "Simpulan dan Saran",
+   "in_slides": true,
+   "sections": [
+    {
+     "id": "simpulan",
+     "title": "Simpulan",
+     "role": "conclusion",
+     "blocks": [
+      {
+       "type": "list",
+       "id": "simpulan-1",
+       "items": [
+        "Satu dari lima titik memiliki daya terima di bawah batas -27 dBm.",
+        "Penyebabnya adalah konektor yang kotor dan retak.",
+        "Penggantian konektor menaikkan daya terima menjadi -22,4 dBm."
+       ],
+       "ordered": true
+      }
+     ],
+     "slide_points": null
+    },
+    {
+     "id": "saran",
+     "title": "Saran",
+     "role": "suggestion",
+     "blocks": [
+      {
+       "type": "list",
+       "id": "saran-1",
+       "items": [
+        "Perusahaan dapat menjadwalkan pembersihan konektor secara berkala.",
+        "Materi pengukuran optik di kuliah dapat ditambah praktik lapangan."
+       ],
+       "ordered": true
+      }
+     ],
+     "slide_points": null
+    }
+   ]
+  }
+ ],
+ "references": [
+  {
+   "key": "g9842",
+   "type": "book",
+   "authors": [],
+   "organization": "International Telecommunication Union",
+   "year": "2019",
+   "title": "Recommendation ITU-T G.984.2: Gigabit-capable passive optical networks (G-PON): Physical media dependent (PMD) layer specification",
+   "container": "ITU",
+   "edition": "",
+   "volume": "",
+   "issue": "",
+   "pages": "",
+   "url": "",
+   "accessed": ""
+  },
+  {
+   "key": "keiser",
+   "type": "book",
+   "authors": [
+    "Gerd Keiser"
+   ],
+   "organization": "",
+   "year": "2011",
+   "title": "Optical Fiber Communications",
+   "container": "McGraw-Hill",
+   "edition": "4",
+   "volume": "",
+   "issue": "",
+   "pages": "",
+   "url": "",
+   "accessed": ""
+  }
+ ]
+}

@@ -65,6 +65,49 @@
         }
       }
     },
+    "/api/designs": {
+      "post": {
+        "summary": "Designs",
+        "description": "Slide judul dan satu slide isi dalam semua desain, untuk dipilih pengguna.",
+        "operationId": "designs_api_designs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DesignSample"
+                  },
+                  "type": "array",
+                  "title": "Response Designs Api Designs Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/export/docx": {
       "post": {
         "summary": "Export Docx",
@@ -178,6 +221,213 @@
         ],
         "title": "Chapter"
       },
+      "Colors": {
+        "properties": {
+          "background": {
+            "type": "string",
+            "title": "Background"
+          },
+          "surface": {
+            "type": "string",
+            "title": "Surface"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "accent": {
+            "type": "string",
+            "title": "Accent"
+          },
+          "on_accent": {
+            "type": "string",
+            "title": "On Accent"
+          },
+          "muted": {
+            "type": "string",
+            "title": "Muted"
+          },
+          "paper": {
+            "type": "string",
+            "title": "Paper",
+            "default": "#FFFFFF"
+          }
+        },
+        "type": "object",
+        "required": [
+          "background",
+          "surface",
+          "text",
+          "title",
+          "accent",
+          "on_accent",
+          "muted"
+        ],
+        "title": "Colors"
+      },
+      "Content": {
+        "properties": {
+          "background": {
+            "type": "string",
+            "enum": [
+              "background",
+              "surface",
+              "text",
+              "title",
+              "accent",
+              "on_accent",
+              "muted",
+              "paper"
+            ],
+            "title": "Background",
+            "default": "background"
+          },
+          "shapes": {
+            "items": {
+              "$ref": "#/components/schemas/Shape"
+            },
+            "type": "array",
+            "title": "Shapes",
+            "default": []
+          },
+          "title": {
+            "$ref": "#/components/schemas/TextStyle"
+          },
+          "body": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Body"
+          },
+          "body_size": {
+            "type": "integer",
+            "title": "Body Size",
+            "default": 24
+          },
+          "column_size": {
+            "type": "integer",
+            "title": "Column Size",
+            "default": 20
+          },
+          "footer": {
+            "$ref": "#/components/schemas/TextStyle"
+          },
+          "number": {
+            "$ref": "#/components/schemas/TextStyle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "body",
+          "footer",
+          "number"
+        ],
+        "title": "Content"
+      },
+      "Cover": {
+        "properties": {
+          "background": {
+            "type": "string",
+            "enum": [
+              "background",
+              "surface",
+              "text",
+              "title",
+              "accent",
+              "on_accent",
+              "muted",
+              "paper"
+            ],
+            "title": "Background"
+          },
+          "shapes": {
+            "items": {
+              "$ref": "#/components/schemas/Shape"
+            },
+            "type": "array",
+            "title": "Shapes",
+            "default": []
+          },
+          "title": {
+            "$ref": "#/components/schemas/TextStyle"
+          },
+          "info": {
+            "$ref": "#/components/schemas/TextStyle"
+          },
+          "logo": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Logo"
+          },
+          "logo_card": {
+            "type": "boolean",
+            "title": "Logo Card",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "background",
+          "title",
+          "info",
+          "logo"
+        ],
+        "title": "Cover"
+      },
+      "DesignSample": {
+        "properties": {
+          "theme": {
+            "$ref": "#/components/schemas/ResolvedTheme"
+          },
+          "slides": {
+            "items": {
+              "$ref": "#/components/schemas/Slide"
+            },
+            "type": "array",
+            "title": "Slides"
+          }
+        },
+        "type": "object",
+        "required": [
+          "theme",
+          "slides"
+        ],
+        "title": "DesignSample"
+      },
       "Figure": {
         "properties": {
           "type": {
@@ -216,6 +466,67 @@
           "id"
         ],
         "title": "Figure"
+      },
+      "Fonts": {
+        "properties": {
+          "heading": {
+            "type": "string",
+            "enum": [
+              "Calibri",
+              "Cambria",
+              "Arial"
+            ],
+            "title": "Heading",
+            "default": "Calibri"
+          },
+          "body": {
+            "type": "string",
+            "enum": [
+              "Calibri",
+              "Cambria",
+              "Arial"
+            ],
+            "title": "Body",
+            "default": "Calibri"
+          }
+        },
+        "type": "object",
+        "title": "Fonts"
+      },
+      "FrontMatter": {
+        "properties": {
+          "approval": {
+            "type": "boolean",
+            "title": "Approval",
+            "default": false
+          },
+          "abstract": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Abstract",
+            "default": ""
+          },
+          "preface": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Preface",
+            "default": ""
+          },
+          "list_of_figures": {
+            "type": "boolean",
+            "title": "List Of Figures",
+            "default": false
+          },
+          "list_of_tables": {
+            "type": "boolean",
+            "title": "List Of Tables",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "FrontMatter",
+        "description": "Halaman sebelum Bab I. Teks kosong berarti halamannya tidak dibuat."
       },
       "HTTPValidationError": {
         "properties": {
@@ -288,6 +599,30 @@
             "type": "string",
             "maxLength": 300,
             "title": "Supervisor",
+            "default": ""
+          },
+          "supervisor_id": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Supervisor Id",
+            "default": ""
+          },
+          "field_supervisor": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Field Supervisor",
+            "default": ""
+          },
+          "field_supervisor_id": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Field Supervisor Id",
+            "default": ""
+          },
+          "period": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Period",
             "default": ""
           },
           "year": {
@@ -412,6 +747,9 @@
             },
             "type": "array",
             "title": "Slides"
+          },
+          "theme": {
+            "$ref": "#/components/schemas/ResolvedTheme"
           }
         },
         "type": "object",
@@ -419,7 +757,8 @@
           "assets",
           "citations",
           "bibliography",
-          "slides"
+          "slides",
+          "theme"
         ],
         "title": "Preview"
       },
@@ -470,10 +809,27 @@
           "format": {
             "$ref": "#/components/schemas/ReportFormat",
             "default": {
+              "guideline": "umum",
               "margin": "4-3-3-3",
               "font": "times",
               "spacing": 1.5,
               "citation_style": "ieee"
+            }
+          },
+          "front_matter": {
+            "$ref": "#/components/schemas/FrontMatter",
+            "default": {
+              "approval": false,
+              "abstract": "",
+              "preface": "",
+              "list_of_figures": false,
+              "list_of_tables": false
+            }
+          },
+          "slides": {
+            "$ref": "#/components/schemas/SlideDesign",
+            "default": {
+              "theme": "akademik"
             }
           },
           "chapters": {
@@ -601,6 +957,15 @@
       },
       "ReportFormat": {
         "properties": {
+          "guideline": {
+            "type": "string",
+            "enum": [
+              "umum",
+              "telu_fte"
+            ],
+            "title": "Guideline",
+            "default": "umum"
+          },
           "margin": {
             "type": "string",
             "enum": [
@@ -641,6 +1006,93 @@
         "additionalProperties": false,
         "type": "object",
         "title": "ReportFormat"
+      },
+      "ResolvedTheme": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "accent": {
+            "type": "string",
+            "title": "Accent"
+          },
+          "dark": {
+            "type": "boolean",
+            "title": "Dark",
+            "default": false
+          },
+          "tinted": {
+            "type": "boolean",
+            "title": "Tinted",
+            "default": false
+          },
+          "fonts": {
+            "$ref": "#/components/schemas/Fonts",
+            "default": {
+              "heading": "Calibri",
+              "body": "Calibri"
+            }
+          },
+          "colors": {
+            "$ref": "#/components/schemas/Colors"
+          },
+          "cover": {
+            "$ref": "#/components/schemas/Cover"
+          },
+          "content": {
+            "$ref": "#/components/schemas/Content"
+          },
+          "points": {
+            "type": "string",
+            "enum": [
+              "list",
+              "cards"
+            ],
+            "title": "Points",
+            "default": "list"
+          },
+          "asset_side": {
+            "type": "string",
+            "enum": [
+              "right",
+              "left",
+              "alternate",
+              "below"
+            ],
+            "title": "Asset Side",
+            "default": "right"
+          },
+          "column_cards": {
+            "type": "boolean",
+            "title": "Column Cards",
+            "default": false
+          },
+          "image_card": {
+            "type": "boolean",
+            "title": "Image Card",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "accent",
+          "colors",
+          "cover",
+          "content"
+        ],
+        "title": "ResolvedTheme"
       },
       "Section": {
         "properties": {
@@ -723,6 +1175,59 @@
         ],
         "title": "Section"
       },
+      "Shape": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rect",
+              "ellipse"
+            ],
+            "title": "Kind",
+            "default": "rect"
+          },
+          "box": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Box"
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "background",
+              "surface",
+              "text",
+              "title",
+              "accent",
+              "on_accent",
+              "muted",
+              "paper"
+            ],
+            "title": "Color"
+          }
+        },
+        "type": "object",
+        "required": [
+          "box",
+          "color"
+        ],
+        "title": "Shape"
+      },
       "Slide": {
         "properties": {
           "kind": {
@@ -768,6 +1273,61 @@
             "type": "string",
             "title": "Notes",
             "default": ""
+          },
+          "title_size": {
+            "type": "integer",
+            "title": "Title Size",
+            "default": 0
+          },
+          "asset_box": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Asset Box",
+            "default": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "cards": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 4,
+              "minItems": 4
+            },
+            "type": "array",
+            "title": "Cards",
+            "default": []
           }
         },
         "type": "object",
@@ -801,6 +1361,63 @@
               }
             ],
             "title": "Start"
+          },
+          "box": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Box",
+            "default": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "heading_box": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Heading Box",
+            "default": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size",
+            "default": 0
           }
         },
         "type": "object",
@@ -808,6 +1425,38 @@
           "points"
         ],
         "title": "SlideColumn"
+      },
+      "SlideDesign": {
+        "properties": {
+          "theme": {
+            "type": "string",
+            "enum": [
+              "akademik",
+              "panel",
+              "jurnal",
+              "malam",
+              "kartu",
+              "poster"
+            ],
+            "title": "Theme",
+            "default": "akademik"
+          },
+          "accent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accent"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SlideDesign"
       },
       "SlidePoint": {
         "properties": {
@@ -894,6 +1543,85 @@
           "id"
         ],
         "title": "Table"
+      },
+      "TextStyle": {
+        "properties": {
+          "box": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Box"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "smallest": {
+            "type": "integer",
+            "title": "Smallest",
+            "default": 20
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "background",
+              "surface",
+              "text",
+              "title",
+              "accent",
+              "on_accent",
+              "muted",
+              "paper"
+            ],
+            "title": "Color"
+          },
+          "bold": {
+            "type": "boolean",
+            "title": "Bold",
+            "default": false
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "l",
+              "ctr",
+              "r"
+            ],
+            "title": "Align",
+            "default": "l"
+          },
+          "anchor": {
+            "type": "string",
+            "enum": [
+              "t",
+              "ctr",
+              "b"
+            ],
+            "title": "Anchor",
+            "default": "t"
+          }
+        },
+        "type": "object",
+        "required": [
+          "box",
+          "size",
+          "color"
+        ],
+        "title": "TextStyle"
       },
       "ValidationError": {
         "properties": {

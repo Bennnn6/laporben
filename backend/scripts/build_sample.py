@@ -140,6 +140,14 @@ def reference(key, type_, authors, year, title, container, **extra):
     return {**base, **extra}
 
 
+NO_FRONT = {
+    "approval": False,
+    "abstract": "",
+    "preface": "",
+    "list_of_figures": False,
+    "list_of_tables": False,
+}
+
 sample = {
     "identity": {
         "title": "Pengaruh Jarak terhadap Kuat Sinyal dan Throughput WiFi 2,4 GHz di Dalam Ruangan",
@@ -151,10 +159,22 @@ sample = {
         "faculty": "Fakultas Teknik Elektro",
         "university": "Universitas Contoh Nusantara",
         "supervisor": "Dr. Sari Lestari, S.T., M.T.",
+        "supervisor_id": "",
+        "field_supervisor": "",
+        "field_supervisor_id": "",
+        "period": "",
         "year": 2026,
         "logo": logo(),
     },
-    "format": {"margin": "4-3-3-3", "font": "times", "spacing": 1.5, "citation_style": "ieee"},
+    "format": {
+        "guideline": "umum",
+        "margin": "4-3-3-3",
+        "font": "times",
+        "spacing": 1.5,
+        "citation_style": "ieee",
+    },
+    "front_matter": NO_FRONT,
+    "slides": {"theme": "akademik", "accent": None},
     "chapters": [
         chapter(
             "bab-1",
@@ -405,8 +425,323 @@ sample = {
     ],
 }
 
+
+def diagram() -> str:
+    """Jalur pemantauan dari sentral sampai pelanggan."""
+    figure, axes = plt.subplots(figsize=(6.4, 2.3), dpi=170)
+    axes.set(xlim=(0, 10), ylim=(0, 3))
+    axes.axis("off")
+    boxes = [
+        ("OLT", "Sentral"),
+        ("ODC", "Splitter 1:4"),
+        ("ODP", "Splitter 1:8"),
+        ("ONT", "Pelanggan"),
+    ]
+    for index, (name, note) in enumerate(boxes):
+        left = 0.1 + index * 2.6
+        axes.add_patch(
+            plt.Rectangle((left, 0.9), 1.8, 1.3, facecolor="#edf1f8", edgecolor=BLUE, linewidth=1.4)
+        )
+        axes.text(left + 0.9, 1.72, name, ha="center", va="center", weight="bold", fontsize=12)
+        axes.text(left + 0.9, 1.25, note, ha="center", va="center", fontsize=9)
+        if index < len(boxes) - 1:
+            axes.annotate(
+                "",
+                (left + 2.55, 1.55),
+                (left + 1.85, 1.55),
+                arrowprops={"arrowstyle": "->", "color": BLUE, "linewidth": 1.4},
+            )
+    figure.tight_layout(pad=0.3)
+    buffer = io.BytesIO()
+    figure.savefig(buffer)
+    plt.close(figure)
+    output = io.BytesIO()
+    Image.open(buffer).convert("RGB").quantize(64).save(output, "PNG", optimize=True)
+    return data_url(output.getvalue())
+
+
+# Susunannya mengikuti Buku Panduan Kerja Praktik FTE Universitas Telkom 2022.
+internship = {
+    "identity": {
+        "title": "Pemantauan Redaman Jaringan Akses Fiber Optik GPON di Wilayah Contoh",
+        "doc_type": "magang",
+        "course": "PT Contoh Nusantara",
+        "author": "Nama Mahasiswa",
+        "student_id": "0000000000",
+        "study_program": "S1 Teknik Telekomunikasi",
+        "faculty": "Fakultas Teknik Elektro",
+        "university": "Universitas Telkom",
+        "supervisor": "Nama Dosen, S.T., M.T.",
+        "supervisor_id": "00000000",
+        "field_supervisor": "Nama Pembimbing Lapangan",
+        "field_supervisor_id": "00000000",
+        "period": "1 Juli - 14 Agustus 2026",
+        "year": 2026,
+        "logo": None,
+    },
+    "format": {
+        "guideline": "telu_fte",
+        "margin": "4-3-3-3",
+        "font": "times",
+        "spacing": 1.5,
+        "citation_style": "ieee",
+    },
+    "front_matter": {
+        "approval": True,
+        "abstract": "Laporan ini membahas pemantauan redaman pada jaringan akses fiber optik "
+        "berbasis GPON selama kerja praktik di PT Contoh Nusantara. Kegiatan meliputi pengukuran "
+        "daya terima di sisi pelanggan, perhitungan *link budget*, dan perbaikan titik yang "
+        "redamannya melewati batas. Dari lima titik yang diperiksa, satu titik berada di bawah "
+        "batas -27 dBm dan kembali normal setelah konektornya diganti.",
+        "preface": "Puji syukur penulis panjatkan ke hadirat Tuhan Yang Maha Esa karena laporan "
+        "kerja praktik ini dapat diselesaikan.\nPenulis berterima kasih kepada pembimbing akademik, "
+        "pembimbing lapangan, dan seluruh tim PT Contoh Nusantara yang telah membimbing selama "
+        "kegiatan berlangsung.",
+        "list_of_figures": True,
+        "list_of_tables": True,
+    },
+    "slides": {"theme": "panel", "accent": "#B3261E"},
+    "chapters": [
+        chapter(
+            "bab-1",
+            "intro",
+            "Pendahuluan",
+            section(
+                "latar",
+                "Latar Belakang Penugasan",
+                text(
+                    "latar-1",
+                    "Layanan internet rumah kini banyak memakai jaringan fiber optik "
+                    "berbasis GPON. Kualitas layanannya bergantung pada daya optik yang sampai di "
+                    "perangkat pelanggan.",
+                ),
+                text(
+                    "latar-2",
+                    "Redaman yang berlebihan membuat koneksi tidak stabil atau putus. "
+                    "Karena itu, perusahaan memantau daya terima secara rutin dan memperbaiki "
+                    "titik yang melewati batas [@g9842].",
+                ),
+                role="background",
+            ),
+            section(
+                "lingkup",
+                "Lingkup Penugasan",
+                text(
+                    "lingkup-1",
+                    "Penugasan dilakukan di unit operasi jaringan akses selama enam "
+                    "minggu. Pekerjaannya mencakup pengukuran daya di pelanggan dan pencatatan "
+                    "hasilnya di sistem pemantauan.",
+                ),
+            ),
+            section(
+                "target",
+                "Target Pemecahan Masalah",
+                items(
+                    "target-1",
+                    "Mengetahui titik pelanggan yang daya terimanya melewati batas.",
+                    "Menemukan penyebab redaman berlebih pada titik tersebut.",
+                    "Mengembalikan daya terima ke rentang normal.",
+                ),
+            ),
+            section(
+                "metode",
+                "Metode Pelaksanaan",
+                text(
+                    "metode-1",
+                    "Data dikumpulkan lewat observasi lapangan, wawancara dengan "
+                    "teknisi, dan pengukuran memakai *optical power meter*. Teori pendukung "
+                    "diambil dari buku dan rekomendasi ITU-T.",
+                ),
+            ),
+            section(
+                "jadwal",
+                "Rencana dan Penjadwalan Kerja",
+                text("jadwal-1", "Kegiatan disusun per dua minggu seperti pada [#tabel-jadwal]."),
+                {
+                    "type": "table",
+                    "id": "tabel-jadwal",
+                    "caption": "Jadwal kerja praktik",
+                    "headers": ["Minggu", "Kegiatan"],
+                    "rows": [
+                        ["1-2", "Pengenalan unit dan perangkat jaringan akses"],
+                        ["3-4", "Pengukuran daya terima di pelanggan"],
+                        ["5-6", "Perbaikan, evaluasi, dan penyusunan laporan"],
+                    ],
+                },
+            ),
+        ),
+        chapter(
+            "bab-2",
+            "other",
+            "Profil Institusi Kerja Praktik",
+            section(
+                "profil",
+                "Profil Perusahaan",
+                text(
+                    "profil-1",
+                    "PT Contoh Nusantara adalah nama rekaan untuk contoh ini. Ganti "
+                    "bagian ini dengan sejarah singkat, bidang usaha, dan layanan perusahaan "
+                    "tempat kerja praktik.",
+                ),
+            ),
+            section(
+                "lokasi",
+                "Lokasi dan Unit Pelaksanaan Kerja",
+                text(
+                    "lokasi-1",
+                    "Kerja praktik dilaksanakan di unit operasi jaringan akses. Unit "
+                    "ini menangani pemasangan, pemantauan, dan perbaikan jaringan pelanggan.",
+                ),
+            ),
+            in_slides=False,
+        ),
+        chapter(
+            "bab-3",
+            "result",
+            "Kegiatan Kerja Praktik dan Pembahasan Kritis",
+            section(
+                "skematik",
+                "Skematik Umum Sistem",
+                text(
+                    "skematik-1",
+                    "Jalur optik pada [#gambar-jalur] dimulai dari OLT di sentral, "
+                    "lalu dibagi dua kali sebelum sampai ke ONT pelanggan. Dua *splitter* itu "
+                    "menyumbang redaman terbesar pada jalur.",
+                ),
+                {
+                    "type": "figure",
+                    "id": "gambar-jalur",
+                    "caption": "Jalur optik dari sentral ke pelanggan",
+                    "image": diagram(),
+                },
+            ),
+            section(
+                "budget",
+                "Perhitungan Link Budget",
+                text(
+                    "budget-1",
+                    "Total redaman pada [#tabel-budget] adalah 20,63 dB. Dengan daya "
+                    "kirim 3 dBm, daya terima yang diharapkan adalah -17,63 dBm. Nilai ini masih "
+                    "di atas batas sensitivitas -27 dBm [@g9842].",
+                ),
+                {
+                    "type": "table",
+                    "id": "tabel-budget",
+                    "caption": "Rincian redaman jalur optik",
+                    "headers": ["Komponen", "Jumlah", "Redaman (dB)"],
+                    "rows": [
+                        ["Serat optik 0,35 dB/km", "4 km", "1,40"],
+                        ["Splitter 1:4", "1", "7,25"],
+                        ["Splitter 1:8", "1", "10,38"],
+                        ["Konektor 0,25 dB", "4", "1,00"],
+                        ["Sambungan 0,10 dB", "6", "0,60"],
+                    ],
+                },
+            ),
+            section(
+                "pengukuran",
+                "Hasil Pengukuran dan Perbaikan",
+                text(
+                    "pengukuran-1",
+                    "Pada [#tabel-ukur], empat titik berada dalam rentang normal. "
+                    "Titik D hanya menerima -28,3 dBm, di bawah batas -27 dBm.",
+                ),
+                {
+                    "type": "table",
+                    "id": "tabel-ukur",
+                    "caption": "Daya terima di lima titik",
+                    "headers": ["Titik", "Daya terima (dBm)", "Keterangan"],
+                    "rows": [
+                        ["A", "-19,2", "Normal"],
+                        ["B", "-21,5", "Normal"],
+                        ["C", "-24,8", "Normal"],
+                        ["D", "-28,3", "Di bawah batas"],
+                        ["E", "-20,1", "Normal"],
+                    ],
+                },
+                text(
+                    "pengukuran-2",
+                    "Pemeriksaan di titik D menemukan konektor yang kotor dan "
+                    "retak. Setelah konektor diganti, daya terima naik 5,9 dB menjadi -22,4 dBm.",
+                ),
+            ),
+            section(
+                "kritis",
+                "Pembahasan Kritis",
+                text(
+                    "kritis-1",
+                    "Hasil di lapangan lebih rendah daripada perhitungan karena "
+                    "tekukan kabel dan kondisi konektor tidak masuk dalam *link budget*. Teori "
+                    "redaman serat menjelaskan bahwa tekukan kecil sudah menambah rugi daya "
+                    "[@keiser].",
+                ),
+                text(
+                    "kritis-2",
+                    "Pemeriksaan konektor sebaiknya dilakukan sebelum mengganti kabel. "
+                    "Langkah ini lebih cepat dan murah untuk masalah seperti di titik D.",
+                ),
+            ),
+        ),
+        chapter(
+            "bab-4",
+            "closing",
+            "Simpulan dan Saran",
+            section(
+                "simpulan",
+                "Simpulan",
+                items(
+                    "simpulan-1",
+                    "Satu dari lima titik memiliki daya terima di bawah batas -27 dBm.",
+                    "Penyebabnya adalah konektor yang kotor dan retak.",
+                    "Penggantian konektor menaikkan daya terima menjadi -22,4 dBm.",
+                ),
+                role="conclusion",
+            ),
+            section(
+                "saran",
+                "Saran",
+                items(
+                    "saran-1",
+                    "Perusahaan dapat menjadwalkan pembersihan konektor secara berkala.",
+                    "Materi pengukuran optik di kuliah dapat ditambah praktik lapangan.",
+                ),
+                role="suggestion",
+            ),
+        ),
+    ],
+    "references": [
+        reference(
+            "g9842",
+            "book",
+            [],
+            "2019",
+            "Recommendation ITU-T G.984.2: Gigabit-capable passive optical networks (G-PON): "
+            "Physical media dependent (PMD) layer specification",
+            "ITU",
+            organization="International Telecommunication Union",
+        ),
+        reference(
+            "keiser",
+            "book",
+            ["Gerd Keiser"],
+            "2011",
+            "Optical Fiber Communications",
+            "McGraw-Hill",
+            edition="4",
+        ),
+    ],
+}
+
+
+def save(name: str, content: dict) -> None:
+    path = TARGET.with_name(name)
+    path.write_text(json.dumps(content, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"{name} {path.stat().st_size // 1024} KB")
+
+
+TARGET.parent.mkdir(parents=True, exist_ok=True)
 rssi_chart = sample["chapters"][3]["sections"][1]["blocks"][1]["image"]
 TARGET.with_name("contoh-grafik.png").write_bytes(base64.b64decode(rssi_chart.split(",")[1]))
-TARGET.parent.mkdir(parents=True, exist_ok=True)
-TARGET.write_text(json.dumps(sample, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-print(f"{TARGET} {TARGET.stat().st_size // 1024} KB, eksponen {exponent}, turun {loss}%")
+save("contoh.json", sample)
+save("contoh-kp.json", internship)
+print(f"Eksponen {exponent}, throughput turun {loss}%")

@@ -7,13 +7,16 @@ from pydantic import BaseModel
 
 from app.core.document import make_bibliography
 from app.core.inline import ASSET, plain_text
+from app.core.layout import lay_out
 from app.core.numbering import number_assets
 from app.core.points import Point, pick_points
+from app.core.themes import Box, resolve_theme
 from app.schema import Figure, ListBlock, Paragraph, ProjectPayload, Section, Table
 
 POINTS_PER_SLIDE = 5
 MAX_AUTO_POINTS = 15
 ASSET_POINTS = 3
+NO_BOX: Box = (0, 0, 0, 0)
 PAIRS = {"problem": "objective", "conclusion": "suggestion"}
 
 
@@ -28,6 +31,9 @@ class SlideColumn(BaseModel):
     points: list[SlidePoint]
     start: int | None = None
     """Nomor poin pertama kalau isinya daftar bernomor."""
+    box: Box = NO_BOX
+    heading_box: Box = NO_BOX
+    size: int = 0
 
 
 class Slide(BaseModel):
@@ -37,6 +43,9 @@ class Slide(BaseModel):
     asset_id: str | None = None
     caption: str = ""
     notes: str = ""
+    title_size: int = 0
+    asset_box: Box = NO_BOX
+    cards: list[Box] = []
 
 
 def even_chunks(items: list, size: int) -> list[list]:
@@ -242,4 +251,6 @@ class SlideBuilder:
 
 
 def build_slides(payload: ProjectPayload) -> list[Slide]:
-    return SlideBuilder(payload).build()
+    slides = SlideBuilder(payload).build()
+    lay_out(slides, resolve_theme(payload.slides))
+    return slides

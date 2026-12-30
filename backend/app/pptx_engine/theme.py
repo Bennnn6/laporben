@@ -1,39 +1,28 @@
-"""Tema putih-biru. Warna, huruf, dan posisi ditulis di master dan layout, bukan per slide."""
+"""Menulis desain ke tema, master, dan layout PowerPoint, supaya mudah diubah di PowerPoint."""
 
 import re
 
 from pptx import Presentation
-from pptx.enum.dml import MSO_THEME_COLOR
 from pptx.opc.constants import RELATIONSHIP_TYPE
 from pptx.oxml import parse_xml
-from pptx.oxml.ns import nsdecls
+from pptx.oxml.ns import nsdecls, qn
 from pptx.util import Inches
 
-WIDTH, HEIGHT = 13.333, 7.5
-SIDE = 0.8
-CONTENT_WIDTH = WIDTH - 2 * SIDE
-CONTENT_TOP, CONTENT_HEIGHT = 1.8, 4.8
-COLUMN_GAP = 0.7
-COLUMN_WIDTH = (CONTENT_WIDTH - COLUMN_GAP) / 2
-HEADING_HEIGHT = 0.5
+from app.core.themes import HEIGHT, WIDTH, Box, ResolvedTheme, Role, Shape, TextStyle, mix
 
-FONT = "Calibri"
-COLORS = {
-    "dk1": "1D2433",
-    "lt1": "FFFFFF",
-    "dk2": "1F458F",
-    "lt2": "EDF1F8",
-    "accent1": "1F458F",
-    "accent2": "5B82C9",
-    "accent3": "F2C230",
-    "accent4": "2F7D6B",
-    "accent5": "B4532F",
-    "accent6": "5C6577",
-}
 LAYOUTS = {"title": 0, "points": 1, "columns": 4, "asset": 5}
 FOOTER_TYPES = {"dt", "ftr", "sldNum"}
 
-Box = tuple[float, float, float, float]
+SCHEME: dict[Role, str] = {
+    "background": "bg1",
+    "surface": "bg2",
+    "text": "tx1",
+    "title": "tx2",
+    "accent": "accent1",
+    "on_accent": "accent2",
+    "paper": "accent3",
+    "muted": "accent6",
+}
 
 
 def place(shape, box: Box) -> None:
@@ -46,19 +35,37 @@ def placeholder_type(shape) -> str:
     return shape._element.ph.get("type", "obj")
 
 
+def solid(role: Role) -> str:
+    return f'<a:solidFill><a:schemeClr val="{SCHEME[role]}"/></a:solidFill>'
+
+
+def fill(shape, role: Role) -> None:
+    """Isi bentuk dengan warna tema, tanpa garis tepi dan bayangan."""
+    properties = shape._element.spPr
+    style = shape._element.find(qn("p:style"))
+    if style is not None:
+        shape._element.remove(style)
+    for tag in ("a:solidFill", "a:ln", "a:effectLst"):
+        for old in properties.findall(qn(tag)):
+            properties.remove(old)
+    for xml in (solid(role), "<a:ln><a:noFill/></a:ln>", "<a:effectLst/>"):
+        name, rest = re.match(r"<(a:\w+)(.*)", xml, re.S).groups()
+        properties.append(parse_xml(f"<{name} {nsdecls('a')}{rest}"))
+
+
 def text_defaults(
     shape,
     *,
     size: float,
-    color: str = "tx1",
+    color: Role = "text",
     bold: bool = False,
-    align="l",
-    anchor="t",
+    align: str = "l",
+    anchor: str = "t",
     bullet: bool = False,
 ) -> None:
     """Tulis gaya tingkat pertama di layout supaya slide mewarisinya."""
-    frame = shape.text_frame
-    properties = frame._txBody.bodyPr
+    body = shape.text_frame._txBody
+    properties = body.bodyPr
     for side in ("lIns", "rIns", "tIns", "bIns"):
         properties.set(side, "0")
     properties.set("anchor", anchor)
@@ -74,94 +81,145 @@ def text_defaults(
     indent = 'marL="285750" indent="-285750"' if bullet else 'marL="0" indent="0"'
     style = parse_xml(
         f'<a:lstStyle {nsdecls("a")}><a:lvl1pPr {indent} algn="{align}">{marks}'
-        f'<a:defRPr sz="{int(size * 100)}" b="{int(bold)}"><a:solidFill>'
-        f'<a:schemeClr val="{color}"/></a:solidFill></a:defRPr></a:lvl1pPr></a:lstStyle>'
+        f'<a:defRPr sz="{int(size * 100)}" b="{int(bold)}">{solid(color)}</a:defRPr>'
+        f"</a:lvl1pPr></a:lstStyle>"
     )
-    old = frame._txBody.find("{http://schemas.openxmlformats.org/drawingml/2006/main}lstStyle")
+    old = body.find(qn("a:lstStyle"))
     if old is not None:
         old.addprevious(style)
-        frame._txBody.remove(old)
+        body.remove(old)
     else:
         properties.addnext(style)
 
 
-def set_theme(master) -> None:
+def apply_style(shape, style: TextStyle) -> None:
+    place(shape, style.box)
+    text_defaults(
+        shape,
+        size=style.size,
+        color=style.color,
+        bold=style.bold,
+        align=style.align,
+        anchor=style.anchor,
+    )
+
+
+def set_theme(master, theme: ResolvedTheme) -> None:
+    colors = theme.colors
+    slots = {
+        "dk1": colors.text,
+        "lt1": colors.background,
+        "dk2": colors.title,
+        "lt2": colors.surface,
+        "accent1": colors.accent,
+        "accent2": colors.on_accent,
+        "accent3": colors.paper,
+        "accent4": mix(colors.accent, colors.background, 0.35),
+        "accent5": mix(colors.accent, colors.background, 0.6),
+        "accent6": colors.muted,
+        "hlink": colors.accent,
+        "folHlink": colors.muted,
+    }
     part = master.part.part_related_by(RELATIONSHIP_TYPE.THEME)
     xml = part.blob.decode("utf-8")
-    for name, color in COLORS.items():
+    for name, color in slots.items():
         xml = re.sub(
-            rf"(<a:{name}>).*?(</a:{name}>)", rf'\1<a:srgbClr val="{color}"/>\2', xml, flags=re.S
+            rf"(<a:{name}>).*?(</a:{name}>)",
+            rf'\1<a:srgbClr val="{color[1:]}"/>\2',
+            xml,
+            flags=re.S,
         )
-    xml = re.sub(r'(<a:(?:major|minor)Font>\s*<a:latin typeface=")[^"]*', rf"\g<1>{FONT}", xml)
+    for slot, font in (("major", theme.fonts.heading), ("minor", theme.fonts.body)):
+        xml = re.sub(rf'(<a:{slot}Font>\s*<a:latin typeface=")[^"]*', rf"\g<1>{font}", xml, count=1)
     part._blob = xml.encode("utf-8")
 
 
-def setup_footer(shapes) -> None:
-    boxes = {
-        "ftr": (SIDE, 6.88, 9.0, 0.3),
-        "sldNum": (WIDTH - SIDE - 1.5, 6.88, 1.5, 0.3),
-    }
+def set_background(layout, role: Role) -> None:
+    common = layout._element.cSld
+    for old in common.findall(qn("p:bg")):
+        common.remove(old)
+    common.insert(
+        0,
+        parse_xml(f"<p:bg {nsdecls('p', 'a')}><p:bgPr>{solid(role)}<a:effectLst/></p:bgPr></p:bg>"),
+    )
+
+
+def add_layout_shapes(layout, shapes: list[Shape]) -> None:
+    """Hiasan ditaruh di layout, di belakang semua teks."""
+    tree = layout._element.cSld.spTree
+    for index, shape in enumerate(shapes):
+        left, top, width, height = (Inches(value) for value in shape.box)
+        tree.insert(
+            2 + index,
+            parse_xml(
+                f"<p:sp {nsdecls('p', 'a')}><p:nvSpPr>"
+                f'<p:cNvPr id="{900 + index}" name="Hiasan {index + 1}"/>'
+                f'<p:cNvSpPr/><p:nvPr userDrawn="1"/></p:nvSpPr><p:spPr><a:xfrm>'
+                f'<a:off x="{left}" y="{top}"/><a:ext cx="{width}" cy="{height}"/></a:xfrm>'
+                f'<a:prstGeom prst="{shape.kind}"><a:avLst/></a:prstGeom>{solid(shape.color)}'
+                f"<a:ln><a:noFill/></a:ln></p:spPr></p:sp>"
+            ),
+        )
+
+
+def setup_footer(shapes, theme: ResolvedTheme) -> None:
+    styles = {"ftr": theme.content.footer, "sldNum": theme.content.number}
     for shape in list(shapes):
         kind = placeholder_type(shape)
         if kind == "dt":
             shape._element.getparent().remove(shape._element)
-        elif kind in boxes:
-            place(shape, boxes[kind])
-            text_defaults(
-                shape, size=12, color="accent6", align="l" if kind == "ftr" else "r", anchor="ctr"
-            )
+        elif kind in styles:
+            apply_style(shape, styles[kind])
 
 
-def setup_title_layout(layout) -> None:
-    fill = layout.background.fill
-    fill.solid()
-    fill.fore_color.theme_color = MSO_THEME_COLOR.ACCENT_1
-    title, subtitle = layout.placeholders[0], layout.placeholders[1]
-    place(title, (SIDE, 2.1, 10.6, 2.2))
-    text_defaults(title, size=44, color="bg1", bold=True, anchor="b")
-    place(subtitle, (SIDE, 4.65, 10.6, 1.9))
-    text_defaults(subtitle, size=20, color="bg1")
+def setup_cover_layout(layout, theme: ResolvedTheme) -> None:
+    set_background(layout, theme.cover.background)
+    apply_style(layout.placeholders[0], theme.cover.title)
+    apply_style(layout.placeholders[1], theme.cover.info)
     for shape in list(layout.placeholders):
         if placeholder_type(shape) in FOOTER_TYPES:
             shape._element.getparent().remove(shape._element)
+    add_layout_shapes(layout, theme.cover.shapes)
 
 
-def setup_content_layout(layout) -> None:
+def setup_content_layout(layout, theme: ResolvedTheme) -> None:
+    content = theme.content
+    set_background(layout, content.background)
     title, *others = layout.placeholders
-    place(title, (SIDE, 0.55, CONTENT_WIDTH, 0.95))
-    text_defaults(title, size=34, color="tx2", bold=True, anchor="ctr")
+    apply_style(title, content.title)
     bodies = [shape for shape in others if placeholder_type(shape) not in FOOTER_TYPES]
     if len(bodies) == 1:
-        place(bodies[0], (SIDE, CONTENT_TOP, CONTENT_WIDTH, CONTENT_HEIGHT))
-        text_defaults(bodies[0], size=24, bullet=True)
+        place(bodies[0], content.body)
+        text_defaults(bodies[0], size=content.body_size, bullet=True)
     elif bodies:
+        left, top, width, height = content.body
+        half = (width - 0.6) / 2
         for column in range(2):
-            left = SIDE + column * (COLUMN_WIDTH + COLUMN_GAP)
-            heading, body = bodies[2 * column], bodies[2 * column + 1]
-            place(heading, (left, CONTENT_TOP, COLUMN_WIDTH, HEADING_HEIGHT))
-            text_defaults(heading, size=22, color="tx1", bold=True)
-            top = CONTENT_TOP + HEADING_HEIGHT + 0.1
-            place(body, (left, top, COLUMN_WIDTH, CONTENT_HEIGHT - HEADING_HEIGHT - 0.1))
-            text_defaults(body, size=20, bullet=True)
-    setup_footer(layout.placeholders)
+            x = left + column * (half + 0.6)
+            place(bodies[2 * column], (x, top, half, 0.5))
+            text_defaults(bodies[2 * column], size=content.column_size + 2, bold=True)
+            place(bodies[2 * column + 1], (x, top + 0.6, half, height - 0.6))
+            text_defaults(bodies[2 * column + 1], size=content.column_size, bullet=True)
+    setup_footer(layout.placeholders, theme)
+    add_layout_shapes(layout, content.shapes)
 
 
-def new_presentation():
+def new_presentation(theme: ResolvedTheme):
     """Kembalikan presentasi 16:9 dan layout menurut nama."""
     deck = Presentation()
     deck.slide_width, deck.slide_height = Inches(WIDTH), Inches(HEIGHT)
     master = deck.slide_master
-    set_theme(master)
-    place(master.placeholders[0], (SIDE, 0.55, CONTENT_WIDTH, 0.95))
-    place(master.placeholders[1], (SIDE, CONTENT_TOP, CONTENT_WIDTH, CONTENT_HEIGHT))
-    setup_footer(master.placeholders)
+    set_theme(master, theme)
+    place(master.placeholders[0], theme.content.title.box)
+    place(master.placeholders[1], theme.content.body)
+    setup_footer(master.placeholders, theme)
 
     layouts = {name: deck.slide_layouts[index] for name, index in LAYOUTS.items()}
     kept = {id(layout._element) for layout in layouts.values()}
     for layout in list(deck.slide_layouts):
         if id(layout._element) not in kept:
             deck.slide_layouts.remove(layout)
-    setup_title_layout(layouts["title"])
+    setup_cover_layout(layouts["title"], theme)
     for name in ("points", "columns", "asset"):
-        setup_content_layout(layouts[name])
+        setup_content_layout(layouts[name], theme)
     return deck, layouts

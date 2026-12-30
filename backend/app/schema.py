@@ -31,15 +31,35 @@ class Identity(Model):
     faculty: Line = ""
     university: Line = ""
     supervisor: Line = ""
+    supervisor_id: Line = ""
+    field_supervisor: Line = ""
+    field_supervisor_id: Line = ""
+    period: Line = ""
     year: int | None = Field(default=None, ge=1990, le=2100)
     logo: DataUrl | None = None
 
 
 class ReportFormat(Model):
+    guideline: Literal["umum", "telu_fte"] = "umum"
     margin: Literal["4-3-3-3", "3-3-3-3"] = "4-3-3-3"
     font: Literal["times", "arial"] = "times"
     spacing: Literal[1.15, 1.5] = 1.5
     citation_style: Literal["ieee", "apa"] = "ieee"
+
+
+class FrontMatter(Model):
+    """Halaman sebelum Bab I. Teks kosong berarti halamannya tidak dibuat."""
+
+    approval: bool = False
+    abstract: LongText = ""
+    preface: LongText = ""
+    list_of_figures: bool = False
+    list_of_tables: bool = False
+
+
+class SlideDesign(Model):
+    theme: Literal["akademik", "panel", "jurnal", "malam", "kartu", "poster"] = "akademik"
+    accent: Annotated[str, StringConstraints(pattern=r"^#[0-9A-Fa-f]{6}$")] | None = None
 
 
 class Paragraph(Model):
@@ -120,6 +140,8 @@ class Reference(Model):
 class ProjectPayload(Model):
     identity: Identity
     format: ReportFormat = ReportFormat()
+    front_matter: FrontMatter = FrontMatter()
+    slides: SlideDesign = SlideDesign()
     chapters: list[Chapter] = Field(min_length=1, max_length=12)
     references: list[Reference] = Field(default=[], max_length=100)
 
