@@ -19,6 +19,7 @@ SCHEME: dict[Role, str] = {
     "text": "tx1",
     "title": "tx2",
     "accent": "accent1",
+    "shade": "accent4",
     "on_accent": "accent2",
     "paper": "accent3",
     "muted": "accent6",
@@ -114,7 +115,7 @@ def set_theme(master, theme: ResolvedTheme) -> None:
         "accent1": colors.accent,
         "accent2": colors.on_accent,
         "accent3": colors.paper,
-        "accent4": mix(colors.accent, colors.background, 0.35),
+        "accent4": colors.shade,
         "accent5": mix(colors.accent, colors.background, 0.6),
         "accent6": colors.muted,
         "hlink": colors.accent,
@@ -149,14 +150,17 @@ def add_layout_shapes(layout, shapes: list[Shape]) -> None:
     tree = layout._element.cSld.spTree
     for index, shape in enumerate(shapes):
         left, top, width, height = (Inches(value) for value in shape.box)
+        preset, flip = (
+            ("rtTriangle", ' flipH="1"') if shape.kind == "triangle" else (shape.kind, "")
+        )
         tree.insert(
             2 + index,
             parse_xml(
                 f"<p:sp {nsdecls('p', 'a')}><p:nvSpPr>"
                 f'<p:cNvPr id="{900 + index}" name="Hiasan {index + 1}"/>'
-                f'<p:cNvSpPr/><p:nvPr userDrawn="1"/></p:nvSpPr><p:spPr><a:xfrm>'
+                f'<p:cNvSpPr/><p:nvPr userDrawn="1"/></p:nvSpPr><p:spPr><a:xfrm{flip}>'
                 f'<a:off x="{left}" y="{top}"/><a:ext cx="{width}" cy="{height}"/></a:xfrm>'
-                f'<a:prstGeom prst="{shape.kind}"><a:avLst/></a:prstGeom>{solid(shape.color)}'
+                f'<a:prstGeom prst="{preset}"><a:avLst/></a:prstGeom>{solid(shape.color)}'
                 f"<a:ln><a:noFill/></a:ln></p:spPr></p:sp>"
             ),
         )

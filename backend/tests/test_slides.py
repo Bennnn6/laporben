@@ -18,6 +18,7 @@ def with_background(*blocks, slide_points=None):
 def test_slide_flow_follows_the_academic_order():
     assert titles(build_slides(payload())) == [
         "Pengukuran Sinyal WiFi",
+        "Isi Presentasi",
         "Latar Belakang",
         "Rumusan Masalah dan Tujuan",
         "Hasil Pengukuran",
@@ -44,7 +45,7 @@ def test_no_slide_has_more_than_five_points():
 def test_notes_keep_the_full_text():
     text = " ".join(f"Kalimat ke-{n} menjelaskan hal lain." for n in range(20))
     slides = build_slides(with_background(paragraph("p1", text)))
-    assert text in slides[1].notes
+    assert text in slides[2].notes
 
 
 def test_every_paragraph_reaches_the_notes_once():
@@ -76,7 +77,7 @@ def test_empty_sections_are_skipped():
 
 
 def test_points_remember_their_source_sentence():
-    point = build_slides(payload())[1].columns[0].points[1]
+    point = build_slides(payload())[2].columns[0].points[1]
     assert (point.block_id, point.sentence, point.text) == ("p1", 1, "Dinding ikut")
 
 

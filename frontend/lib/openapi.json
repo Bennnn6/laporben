@@ -251,6 +251,10 @@
             "type": "string",
             "title": "Muted"
           },
+          "shade": {
+            "type": "string",
+            "title": "Shade"
+          },
           "paper": {
             "type": "string",
             "title": "Paper",
@@ -265,7 +269,8 @@
           "title",
           "accent",
           "on_accent",
-          "muted"
+          "muted",
+          "shade"
         ],
         "title": "Colors"
       },
@@ -279,6 +284,7 @@
               "text",
               "title",
               "accent",
+              "shade",
               "on_accent",
               "muted",
               "paper"
@@ -332,6 +338,40 @@
           },
           "number": {
             "$ref": "#/components/schemas/TextStyle"
+          },
+          "logo": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Logo"
+          },
+          "logo_align": {
+            "type": "string",
+            "enum": [
+              "l",
+              "r"
+            ],
+            "title": "Logo Align",
+            "default": "r"
+          },
+          "logo_card": {
+            "type": "boolean",
+            "title": "Logo Card",
+            "default": false
           }
         },
         "type": "object",
@@ -339,7 +379,8 @@
           "title",
           "body",
           "footer",
-          "number"
+          "number",
+          "logo"
         ],
         "title": "Content"
       },
@@ -353,6 +394,7 @@
               "text",
               "title",
               "accent",
+              "shade",
               "on_accent",
               "muted",
               "paper"
@@ -421,6 +463,11 @@
           "bold": {
             "type": "boolean",
             "title": "Bold"
+          },
+          "italic": {
+            "type": "boolean",
+            "title": "Italic",
+            "default": false
           }
         },
         "type": "object",
@@ -534,10 +581,22 @@
             "title": "Abstract",
             "default": ""
           },
+          "keywords": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Keywords",
+            "default": ""
+          },
           "abstract_en": {
             "type": "string",
             "maxLength": 20000,
             "title": "Abstract En",
+            "default": ""
+          },
+          "keywords_en": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Keywords En",
             "default": ""
           },
           "preface": {
@@ -545,6 +604,26 @@
             "maxLength": 20000,
             "title": "Preface",
             "default": ""
+          },
+          "thanks": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Thanks",
+            "default": ""
+          },
+          "contents": {
+            "type": "boolean",
+            "title": "Contents",
+            "default": true
+          },
+          "revisions": {
+            "items": {
+              "$ref": "#/components/schemas/Revision"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Revisions",
+            "default": []
           },
           "list_of_figures": {
             "type": "boolean",
@@ -595,11 +674,25 @@
               "praktikum",
               "makalah",
               "tugas_besar",
+              "capstone",
               "magang",
               "ta"
             ],
             "title": "Doc Type",
             "default": "praktikum"
+          },
+          "capstone_doc": {
+            "type": "string",
+            "enum": [
+              "CD-1",
+              "CD-2",
+              "CD-3",
+              "CD-4",
+              "CD-5",
+              "buku"
+            ],
+            "title": "Capstone Doc",
+            "default": "CD-1"
           },
           "course": {
             "type": "string",
@@ -736,6 +829,24 @@
               }
             ],
             "title": "Logo"
+          },
+          "footer_image": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 6000000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Footer Image"
+          },
+          "approved_on": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Approved On",
+            "default": ""
           }
         },
         "additionalProperties": false,
@@ -941,8 +1052,13 @@
               "approval": false,
               "originality": false,
               "abstract": "",
+              "keywords": "",
               "abstract_en": "",
+              "keywords_en": "",
               "preface": "",
+              "thanks": "",
+              "contents": true,
+              "revisions": [],
               "list_of_figures": false,
               "list_of_tables": false
             }
@@ -1100,6 +1216,7 @@
             "type": "string",
             "enum": [
               "bab",
+              "bab_angka",
               "angka"
             ],
             "title": "Chapter Style",
@@ -1109,7 +1226,8 @@
             "type": "string",
             "enum": [
               "4-3-3-3",
-              "3-3-3-3"
+              "3-3-3-3",
+              "2.54"
             ],
             "title": "Margin",
             "default": "4-3-3-3"
@@ -1194,7 +1312,8 @@
             "type": "string",
             "enum": [
               "list",
-              "cards"
+              "cards",
+              "auto"
             ],
             "title": "Points",
             "default": "list"
@@ -1233,6 +1352,43 @@
         ],
         "title": "ResolvedTheme"
       },
+      "Revision": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Version",
+            "default": ""
+          },
+          "date": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Date",
+            "default": ""
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Note",
+            "default": ""
+          },
+          "fix": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Fix",
+            "default": ""
+          },
+          "pages": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Pages",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Revision"
+      },
       "Section": {
         "properties": {
           "id": {
@@ -1245,6 +1401,15 @@
             "maxLength": 300,
             "title": "Title",
             "default": ""
+          },
+          "level": {
+            "type": "integer",
+            "enum": [
+              2,
+              3
+            ],
+            "title": "Level",
+            "default": 2
           },
           "role": {
             "type": "string",
@@ -1320,7 +1485,8 @@
             "type": "string",
             "enum": [
               "rect",
-              "ellipse"
+              "ellipse",
+              "triangle"
             ],
             "title": "Kind",
             "default": "rect"
@@ -1353,6 +1519,7 @@
               "text",
               "title",
               "accent",
+              "shade",
               "on_accent",
               "muted",
               "paper"
@@ -1480,6 +1647,21 @@
             "type": "array",
             "title": "Cards",
             "default": []
+          },
+          "card_rows": {
+            "type": "boolean",
+            "title": "Card Rows",
+            "default": false
+          },
+          "table": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SlideTable"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -1570,6 +1752,11 @@
             "type": "integer",
             "title": "Size",
             "default": 0
+          },
+          "gap": {
+            "type": "integer",
+            "title": "Gap",
+            "default": 10
           }
         },
         "type": "object",
@@ -1588,7 +1775,8 @@
               "jurnal",
               "malam",
               "kartu",
-              "poster"
+              "poster",
+              "kampus"
             ],
             "title": "Theme",
             "default": "akademik"
@@ -1644,6 +1832,54 @@
           "text"
         ],
         "title": "SlidePoint"
+      },
+      "SlideTable": {
+        "properties": {
+          "cells": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Cells"
+          },
+          "numeric": {
+            "items": {
+              "type": "boolean"
+            },
+            "type": "array",
+            "title": "Numeric"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size",
+            "default": 0
+          },
+          "widths": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Widths",
+            "default": []
+          },
+          "heights": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Heights",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "cells",
+          "numeric"
+        ],
+        "title": "SlideTable"
       },
       "Table": {
         "properties": {
@@ -1735,6 +1971,7 @@
               "text",
               "title",
               "accent",
+              "shade",
               "on_accent",
               "muted",
               "paper"

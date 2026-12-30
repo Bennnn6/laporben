@@ -1,4 +1,4 @@
-"""Enam desain slide. Pratinjau dan generator PowerPoint membaca definisi yang sama."""
+"""Desain slide. Pratinjau dan generator PowerPoint membaca definisi yang sama."""
 
 from typing import Literal
 
@@ -11,7 +11,9 @@ WIDTH, HEIGHT = 13.333, 7.5
 Box = tuple[float, float, float, float]
 """Kiri, atas, lebar, tinggi dalam inci."""
 
-Role = Literal["background", "surface", "text", "title", "accent", "on_accent", "muted", "paper"]
+Role = Literal[
+    "background", "surface", "text", "title", "accent", "shade", "on_accent", "muted", "paper"
+]
 
 
 class TextStyle(BaseModel):
@@ -25,7 +27,8 @@ class TextStyle(BaseModel):
 
 
 class Shape(BaseModel):
-    kind: Literal["rect", "ellipse"] = "rect"
+    kind: Literal["rect", "ellipse", "triangle"] = "rect"
+    """Triangle: segitiga dengan sudut siku-siku di kanan bawah."""
     box: Box
     color: Role
 
@@ -48,6 +51,9 @@ class Content(BaseModel):
     column_size: int = 20
     footer: TextStyle
     number: TextStyle
+    logo: Box
+    logo_align: Literal["l", "r"] = "r"
+    logo_card: bool = False
 
 
 class Colors(BaseModel):
@@ -58,6 +64,8 @@ class Colors(BaseModel):
     accent: str
     on_accent: str
     muted: str
+    shade: str
+    """Aksen yang lebih gelap, untuk bidang hias."""
     paper: str = "#FFFFFF"
 
 
@@ -77,7 +85,8 @@ class Theme(BaseModel):
     colors: Colors | None = None
     cover: Cover
     content: Content
-    points: Literal["list", "cards"] = "list"
+    points: Literal["list", "cards", "auto"] = "list"
+    """Auto: kartu untuk sampai empat poin pendek, selebihnya daftar."""
     asset_side: Literal["right", "left", "alternate", "below"] = "right"
     """Letak poin terhadap gambar atau tabel."""
     column_cards: bool = False
@@ -130,6 +139,42 @@ THEMES: dict[str, Theme] = {
     theme.id: theme
     for theme in (
         Theme(
+            id="kampus",
+            name="Kampus",
+            description="Putih dengan bidang miring dan logo kampus yang jelas",
+            accent="#C4161C",
+            cover=Cover(
+                background="background",
+                shapes=[
+                    Shape(box=(10.0, 0, 3.333, HEIGHT), color="accent"),
+                    Shape(kind="triangle", box=(7.9, 0, 2.1, HEIGHT), color="accent"),
+                    Shape(kind="triangle", box=(9.6, 3.2, 3.733, 4.3), color="shade"),
+                ],
+                title=TextStyle(
+                    box=(0.8, 1.95, 7.3, 2.7), size=38, color="text", bold=True, anchor="b"
+                ),
+                info=TextStyle(box=(0.8, 4.95, 6.8, 2.0), size=18, color="text"),
+                logo=(0.8, 0.6, 3.2, 1.15),
+            ),
+            content=Content(
+                shapes=[
+                    Shape(box=(12.43, 6.75, 0.903, 0.75), color="accent"),
+                    Shape(kind="triangle", box=(12.13, 6.75, 0.3, 0.75), color="accent"),
+                ],
+                title=TextStyle(
+                    box=(0.8, 0.5, 9.7, 0.95), size=34, color="title", bold=True, anchor="ctr"
+                ),
+                body=(0.8, 1.75, 11.73, 4.75),
+                body_size=28,
+                column_size=24,
+                footer=footer(0.8, 9.0, top=6.97),
+                number=footer(12.43, 0.75, color="on_accent", align="ctr", top=6.97),
+                logo=(10.73, 0.55, 1.8, 0.85),
+            ),
+            points="auto",
+            column_cards=True,
+        ),
+        Theme(
             id="akademik",
             name="Akademik",
             description="Putih bersih, aman untuk sidang dan presentasi resmi",
@@ -145,11 +190,14 @@ THEMES: dict[str, Theme] = {
             ),
             content=Content(
                 title=TextStyle(
-                    box=(0.8, 0.55, 11.73, 0.95), size=34, color="title", bold=True, anchor="ctr"
+                    box=(0.8, 0.55, 9.7, 0.95), size=34, color="title", bold=True, anchor="ctr"
                 ),
                 body=(0.8, 1.8, 11.73, 4.8),
+                body_size=28,
+                column_size=24,
                 footer=footer(0.8, 9.0),
                 number=footer(11.03, 1.5, align="r"),
+                logo=(10.73, 0.6, 1.8, 0.85),
             ),
         ),
         Theme(
@@ -173,10 +221,13 @@ THEMES: dict[str, Theme] = {
                     box=(0.6, 0.8, 2.95, 4.6), size=32, color="on_accent", bold=True, smallest=18
                 ),
                 body=(4.7, 0.85, 7.9, 5.7),
-                body_size=24,
-                column_size=18,
+                body_size=26,
+                column_size=20,
                 footer=footer(4.7, 6.6),
                 number=footer(11.6, 1.0, align="r"),
+                logo=(0.6, 5.85, 2.4, 1.0),
+                logo_align="l",
+                logo_card=True,
             ),
             asset_side="below",
         ),
@@ -201,7 +252,7 @@ THEMES: dict[str, Theme] = {
             ),
             content=Content(
                 title=TextStyle(
-                    box=(1.4, 0.6, 10.53, 0.95),
+                    box=(2.8, 0.6, 7.73, 0.95),
                     size=32,
                     color="title",
                     bold=True,
@@ -209,10 +260,11 @@ THEMES: dict[str, Theme] = {
                     anchor="ctr",
                 ),
                 body=(1.4, 1.95, 10.53, 4.6),
-                body_size=22,
-                column_size=19,
+                body_size=26,
+                column_size=22,
                 footer=footer(1.4, 8.0),
                 number=footer(10.43, 1.5, align="r"),
+                logo=(10.63, 0.65, 1.6, 0.8),
             ),
             asset_side="left",
         ),
@@ -234,11 +286,15 @@ THEMES: dict[str, Theme] = {
             ),
             content=Content(
                 title=TextStyle(
-                    box=(0.8, 0.55, 11.73, 0.95), size=36, color="accent", bold=True, anchor="ctr"
+                    box=(0.8, 0.55, 9.7, 0.95), size=36, color="accent", bold=True, anchor="ctr"
                 ),
                 body=(0.8, 1.8, 11.73, 4.8),
+                body_size=28,
+                column_size=24,
                 footer=footer(0.8, 9.0),
                 number=footer(11.03, 1.5, align="r"),
+                logo=(10.63, 0.55, 1.9, 0.95),
+                logo_card=True,
             ),
             asset_side="alternate",
             image_card=True,
@@ -261,13 +317,15 @@ THEMES: dict[str, Theme] = {
             ),
             content=Content(
                 title=TextStyle(
-                    box=(0.6, 0.45, 12.13, 0.9), size=30, color="title", bold=True, anchor="ctr"
+                    box=(0.6, 0.45, 10.1, 0.9), size=30, color="title", bold=True, anchor="ctr"
                 ),
                 body=(0.6, 1.6, 12.13, 5.0),
-                body_size=22,
-                column_size=20,
+                body_size=26,
+                column_size=22,
                 footer=footer(0.6, 9.0),
                 number=footer(11.23, 1.5, align="r"),
+                logo=(10.93, 0.48, 1.8, 0.85),
+                logo_card=True,
             ),
             points="cards",
             asset_side="right",
@@ -291,13 +349,14 @@ THEMES: dict[str, Theme] = {
             ),
             content=Content(
                 title=TextStyle(
-                    box=(0.7, 0.45, 11.93, 1.2), size=44, color="title", bold=True, anchor="ctr"
+                    box=(0.7, 0.45, 9.8, 1.2), size=44, color="title", bold=True, anchor="ctr"
                 ),
                 body=(0.7, 2.0, 11.93, 4.6),
-                body_size=24,
-                column_size=18,
+                body_size=26,
+                column_size=20,
                 footer=footer(0.7, 9.0),
                 number=footer(11.13, 1.5, align="r"),
+                logo=(10.73, 0.6, 1.9, 0.9),
             ),
             asset_side="alternate",
             column_cards=True,
@@ -325,6 +384,7 @@ def resolve_theme(design: SlideDesign) -> ResolvedTheme:
         title=text if theme.dark else accent,
         accent=accent,
         on_accent=on_accent,
+        shade=mix(accent, "#000000", 0.28),
         muted=readable("#A9B4C9" if theme.dark else "#5C6577", background, 4.6),
     )
     return ResolvedTheme(**theme.model_dump(exclude={"colors"}), colors=colors)

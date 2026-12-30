@@ -138,6 +138,8 @@ export interface components {
             on_accent: string;
             /** Muted */
             muted: string;
+            /** Shade */
+            shade: string;
             /**
              * Paper
              * @default #FFFFFF
@@ -151,7 +153,7 @@ export interface components {
              * @default background
              * @enum {string}
              */
-            background: "background" | "surface" | "text" | "title" | "accent" | "on_accent" | "muted" | "paper";
+            background: "background" | "surface" | "text" | "title" | "accent" | "shade" | "on_accent" | "muted" | "paper";
             /**
              * Shapes
              * @default []
@@ -177,6 +179,24 @@ export interface components {
             column_size: number;
             footer: components["schemas"]["TextStyle"];
             number: components["schemas"]["TextStyle"];
+            /** Logo */
+            logo: [
+                number,
+                number,
+                number,
+                number
+            ];
+            /**
+             * Logo Align
+             * @default r
+             * @enum {string}
+             */
+            logo_align: "l" | "r";
+            /**
+             * Logo Card
+             * @default false
+             */
+            logo_card: boolean;
         };
         /** Cover */
         Cover: {
@@ -184,7 +204,7 @@ export interface components {
              * Background
              * @enum {string}
              */
-            background: "background" | "surface" | "text" | "title" | "accent" | "on_accent" | "muted" | "paper";
+            background: "background" | "surface" | "text" | "title" | "accent" | "shade" | "on_accent" | "muted" | "paper";
             /**
              * Shapes
              * @default []
@@ -213,6 +233,11 @@ export interface components {
             size: number;
             /** Bold */
             bold: boolean;
+            /**
+             * Italic
+             * @default false
+             */
+            italic: boolean;
         };
         /** DesignSample */
         DesignSample: {
@@ -273,15 +298,40 @@ export interface components {
              */
             abstract: string;
             /**
+             * Keywords
+             * @default
+             */
+            keywords: string;
+            /**
              * Abstract En
              * @default
              */
             abstract_en: string;
             /**
+             * Keywords En
+             * @default
+             */
+            keywords_en: string;
+            /**
              * Preface
              * @default
              */
             preface: string;
+            /**
+             * Thanks
+             * @default
+             */
+            thanks: string;
+            /**
+             * Contents
+             * @default true
+             */
+            contents: boolean;
+            /**
+             * Revisions
+             * @default []
+             */
+            revisions: components["schemas"]["Revision"][];
             /**
              * List Of Figures
              * @default false
@@ -315,7 +365,13 @@ export interface components {
              * @default praktikum
              * @enum {string}
              */
-            doc_type: "praktikum" | "makalah" | "tugas_besar" | "magang" | "ta";
+            doc_type: "praktikum" | "makalah" | "tugas_besar" | "capstone" | "magang" | "ta";
+            /**
+             * Capstone Doc
+             * @default CD-1
+             * @enum {string}
+             */
+            capstone_doc: "CD-1" | "CD-2" | "CD-3" | "CD-4" | "CD-5" | "buku";
             /**
              * Course
              * @default
@@ -410,6 +466,13 @@ export interface components {
             year?: number | null;
             /** Logo */
             logo?: string | null;
+            /** Footer Image */
+            footer_image?: string | null;
+            /**
+             * Approved On
+             * @default
+             */
+            approved_on: string;
         };
         /** ListBlock */
         ListBlock: {
@@ -514,8 +577,13 @@ export interface components {
              *       "approval": false,
              *       "originality": false,
              *       "abstract": "",
+             *       "keywords": "",
              *       "abstract_en": "",
+             *       "keywords_en": "",
              *       "preface": "",
+             *       "thanks": "",
+             *       "contents": true,
+             *       "revisions": [],
              *       "list_of_figures": false,
              *       "list_of_tables": false
              *     }
@@ -620,13 +688,13 @@ export interface components {
              * @default bab
              * @enum {string}
              */
-            chapter_style: "bab" | "angka";
+            chapter_style: "bab" | "bab_angka" | "angka";
             /**
              * Margin
              * @default 4-3-3-3
              * @enum {string}
              */
-            margin: "4-3-3-3" | "3-3-3-3";
+            margin: "4-3-3-3" | "3-3-3-3" | "2.54";
             /**
              * Font
              * @default times
@@ -681,7 +749,7 @@ export interface components {
              * @default list
              * @enum {string}
              */
-            points: "list" | "cards";
+            points: "list" | "cards" | "auto";
             /**
              * Asset Side
              * @default right
@@ -699,6 +767,34 @@ export interface components {
              */
             image_card: boolean;
         };
+        /** Revision */
+        Revision: {
+            /**
+             * Version
+             * @default
+             */
+            version: string;
+            /**
+             * Date
+             * @default
+             */
+            date: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Fix
+             * @default
+             */
+            fix: string;
+            /**
+             * Pages
+             * @default
+             */
+            pages: string;
+        };
         /** Section */
         Section: {
             /** Id */
@@ -708,6 +804,12 @@ export interface components {
              * @default
              */
             title: string;
+            /**
+             * Level
+             * @default 2
+             * @enum {integer}
+             */
+            level: 2 | 3;
             /**
              * Role
              * @default body
@@ -729,7 +831,7 @@ export interface components {
              * @default rect
              * @enum {string}
              */
-            kind: "rect" | "ellipse";
+            kind: "rect" | "ellipse" | "triangle";
             /** Box */
             box: [
                 number,
@@ -741,7 +843,7 @@ export interface components {
              * Color
              * @enum {string}
              */
-            color: "background" | "surface" | "text" | "title" | "accent" | "on_accent" | "muted" | "paper";
+            color: "background" | "surface" | "text" | "title" | "accent" | "shade" | "on_accent" | "muted" | "paper";
         };
         /** Slide */
         Slide: {
@@ -809,6 +911,12 @@ export interface components {
                 number,
                 number
             ][];
+            /**
+             * Card Rows
+             * @default false
+             */
+            card_rows: boolean;
+            table?: components["schemas"]["SlideTable"] | null;
         };
         /** SlideColumn */
         SlideColumn: {
@@ -856,6 +964,11 @@ export interface components {
              * @default 0
              */
             size: number;
+            /**
+             * Gap
+             * @default 10
+             */
+            gap: number;
         };
         /** SlideDesign */
         SlideDesign: {
@@ -864,7 +977,7 @@ export interface components {
              * @default akademik
              * @enum {string}
              */
-            theme: "akademik" | "panel" | "jurnal" | "malam" | "kartu" | "poster";
+            theme: "akademik" | "panel" | "jurnal" | "malam" | "kartu" | "poster" | "kampus";
             /** Accent */
             accent?: string | null;
         };
@@ -876,6 +989,28 @@ export interface components {
             block_id?: string | null;
             /** Sentence */
             sentence?: number | null;
+        };
+        /** SlideTable */
+        SlideTable: {
+            /** Cells */
+            cells: string[][];
+            /** Numeric */
+            numeric: boolean[];
+            /**
+             * Size
+             * @default 0
+             */
+            size: number;
+            /**
+             * Widths
+             * @default []
+             */
+            widths: number[];
+            /**
+             * Heights
+             * @default []
+             */
+            heights: number[];
         };
         /** Table */
         Table: {
@@ -922,7 +1057,7 @@ export interface components {
              * Color
              * @enum {string}
              */
-            color: "background" | "surface" | "text" | "title" | "accent" | "on_accent" | "muted" | "paper";
+            color: "background" | "surface" | "text" | "title" | "accent" | "shade" | "on_accent" | "muted" | "paper";
             /**
              * Bold
              * @default false

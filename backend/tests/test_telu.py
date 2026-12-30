@@ -137,9 +137,9 @@ def test_group_cover_lists_every_member_with_class():
     start = lines.index("Disusun oleh:")
     assert lines[start + 1 : start + 6] == [
         "Kelompok 3",
-        "Raka Pratama (1234567890)",
-        "Dina Ayu (222)",
-        "Fajar Nugraha (333)",
+        "Raka Pratama / 1234567890",
+        "Dina Ayu / 222",
+        "Fajar Nugraha / 333",
         "Kelas TT-46-01",
     ]
     assert lines[-3:] == ["UNIVERSITAS TELKOM", "BANDUNG", "2026"]
@@ -147,7 +147,7 @@ def test_group_cover_lists_every_member_with_class():
 
 def test_thesis_cover_follows_the_study_program_template():
     lines = cover_lines(telkom("ta", title_en="WiFi Signal Measurement"))
-    assert lines[:3] == ["PENGUKURAN SINYAL WIFI", "WIFI SIGNAL MEASUREMENT", "TUGAS AKHIR"]
+    assert lines[:3] == ["PENGUKURAN SINYAL WIFI", "(WIFI SIGNAL MEASUREMENT)", "TUGAS AKHIR"]
 
 
 def test_thesis_front_pages():
@@ -178,11 +178,11 @@ def test_numbered_headings_continue_on_the_same_page():
     payload.format.chapter_style = "angka"
     document = Document(io.BytesIO(render_docx(payload)))
     headings = [p.text for p in document.paragraphs if p.style.name == "Heading 1"]
-    assert headings[0] == "1.\tPendahuluan"
+    assert headings[0] == "1\tPendahuluan"
     assert headings[-1] == "Daftar Pustaka"
     assert document.styles["Heading 1"].paragraph_format.page_break_before is False
     toc = [p.text for p in document.paragraphs if p.style.name == "toc 1"]
-    assert toc[0].startswith("1. Pendahuluan")
+    assert toc[0].startswith("1 Pendahuluan")
 
 
 def test_large_group_cover_stays_on_one_page():
@@ -206,7 +206,11 @@ def test_slides_introduce_the_whole_group():
     payload = telkom("tugas_besar", members=MEMBERS, group_name="Kelompok 3")
     opening = build_slides(payload)[0]
     assert opening.info[0] == "Kelompok 3"
-    assert "Raka Pratama, Dina Ayu, Fajar Nugraha" in opening.info
+    assert opening.info[1:4] == [
+        "Raka Pratama / 1234567890",
+        "Dina Ayu / 222",
+        "Fajar Nugraha / 333",
+    ]
     assert build_slides(payload)[-1].info == ["Kelompok 3"]
 
 
@@ -233,4 +237,4 @@ def test_only_lab_reports_name_the_assistant():
 def test_thesis_cover_is_the_same_for_other_universities():
     payload = telkom("ta", title_en="English Title")
     payload.format.guideline = "umum"
-    assert "ENGLISH TITLE" in cover_lines(payload)
+    assert "(ENGLISH TITLE)" in cover_lines(payload)

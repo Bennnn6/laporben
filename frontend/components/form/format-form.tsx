@@ -1,16 +1,17 @@
 "use client";
 
-import { Choices, Field, TextArea } from "@/components/ui/controls";
+import { Button, Choices, Field, TextArea, TextInput } from "@/components/ui/controls";
 import type { Draft, ReportFormat } from "@/lib/types";
 import { useEditor } from "./context";
 
 type FrontMatter = Draft["front_matter"];
 
-type FrontPage = "approval" | "originality" | "list_of_figures" | "list_of_tables";
+type FrontPage = "approval" | "originality" | "contents" | "list_of_figures" | "list_of_tables";
 
 const FRONT_PAGES: [FrontPage, string][] = [
   ["approval", "Lembar pengesahan"],
   ["originality", "Pernyataan orisinalitas"],
+  ["contents", "Daftar isi"],
   ["list_of_figures", "Daftar gambar"],
   ["list_of_tables", "Daftar tabel"],
 ];
@@ -48,12 +49,25 @@ function FrontMatterFields() {
           onChange={(event) => set("abstract", event.target.value)}
         />
       </Field>
+      <Field label="Kata kunci" hint="Pisahkan dengan koma. Muncul di bawah abstrak.">
+        <TextInput
+          value={front.keywords}
+          onChange={(event) => set("keywords", event.target.value)}
+        />
+      </Field>
       <Field label="Abstract (bahasa Inggris)" hint="Kosongkan kalau tidak perlu.">
         <TextArea
           lang="en"
           className="min-h-24"
           value={front.abstract_en}
           onChange={(event) => set("abstract_en", event.target.value)}
+        />
+      </Field>
+      <Field label="Keywords">
+        <TextInput
+          lang="en"
+          value={front.keywords_en}
+          onChange={(event) => set("keywords_en", event.target.value)}
         />
       </Field>
       <Field label="Kata pengantar" hint="Kosongkan kalau tidak perlu. Nama penulis ditambahkan di akhir.">
@@ -63,13 +77,105 @@ function FrontMatterFields() {
           onChange={(event) => set("preface", event.target.value)}
         />
       </Field>
+      <Field label="Ucapan terima kasih" hint="Kosongkan kalau tidak perlu.">
+        <TextArea
+          className="min-h-24"
+          value={front.thanks}
+          onChange={(event) => set("thanks", event.target.value)}
+        />
+      </Field>
+    </fieldset>
+  );
+}
+
+type Revision = FrontMatter["revisions"][number];
+
+const REVISION_FIELDS: [keyof Revision, string, string][] = [
+  ["version", "Versi", "01"],
+  ["date", "Tanggal", "24/11/2026"],
+  ["note", "Masukan", "Bobot kriteria belum dijelaskan"],
+  ["fix", "Perbaikan yang dilakukan", "Menambah alasan pemilihan bobot"],
+  ["pages", "Halaman", "3, 4"],
+];
+
+/** Isi tabel Timeline Revisi Dokumen pada dokumen CD. */
+function Revisions() {
+  const { draft, update } = useEditor();
+  const { revisions } = draft.front_matter;
+
+  return (
+    <fieldset className="border-t border-desk-deep pt-6">
+      <legend className="float-left mb-1 text-lg font-bold">Pengesahan dan revisi</legend>
+      <Field label="Tanggal pengesahan" className="clear-both pt-3">
+        <TextInput
+          placeholder="Kosongkan untuk ditulis tangan"
+          value={draft.identity.approved_on}
+          onChange={({ target }) =>
+            update((next) => {
+              next.identity.approved_on = target.value;
+            })
+          }
+        />
+      </Field>
+      <ol className="mt-5 space-y-6">
+        {revisions.map((revision, index) => (
+          <li key={index}>
+            <div className="mb-2 flex items-center justify-between">
+              <p className="font-semibold">Revisi {index + 1}</p>
+              <Button
+                kind="danger"
+                aria-label={`Hapus revisi ${index + 1}`}
+                onClick={() =>
+                  update((next) => {
+                    next.front_matter.revisions.splice(index, 1);
+                  })
+                }
+              >
+                Hapus
+              </Button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {REVISION_FIELDS.map(([key, label, example]) => (
+                <Field
+                  key={key}
+                  label={label}
+                  className={key === "note" || key === "fix" ? "sm:col-span-2" : ""}
+                >
+                  <TextInput
+                    placeholder={example}
+                    value={revision[key]}
+                    onChange={({ target }) =>
+                      update((next) => {
+                        next.front_matter.revisions[index][key] = target.value;
+                      })
+                    }
+                  />
+                </Field>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ol>
+      <Button
+        className="mt-4"
+        disabled={revisions.length >= 20}
+        onClick={() =>
+          update((next) => {
+            const version = String(revisions.length + 1).padStart(2, "0");
+            next.front_matter.revisions.push({ version, date: "", note: "", fix: "", pages: "" });
+          })
+        }
+      >
+        Tambah revisi
+      </Button>
     </fieldset>
   );
 }
 
 export function FormatForm() {
   const { draft, update } = useEditor();
-  const { format } = draft;
+  const { format, identity } = draft;
+  const isCapstoneDocument = identity.doc_type === "capstone" && identity.capstone_doc !== "buku";
 
   function set<Key extends keyof ReportFormat>(key: Key) {
     return (value: ReportFormat[Key]) =>
@@ -88,6 +194,7 @@ export function FormatForm() {
         options={[
           { value: "4-3-3-3", label: "4-3-3-3 cm", hint: "Kiri 4 cm, untuk laporan yang dijilid" },
           { value: "3-3-3-3", label: "3-3-3-3 cm", hint: "Semua sisi sama" },
+          { value: "2.54", label: "2,54 cm", hint: "Semua sisi, seperti dokumen CD" },
         ]}
       />
       <Choices
@@ -117,7 +224,8 @@ export function FormatForm() {
         onChange={set("chapter_style")}
         options={[
           { value: "bab", label: "BAB I PENDAHULUAN", hint: "Tiap bab mulai di halaman baru" },
-          { value: "angka", label: "1. Pendahuluan", hint: "Bab bersambung di halaman yang sama" },
+          { value: "bab_angka", label: "BAB 1 PENDAHULUAN", hint: "Seperti buku Capstone" },
+          { value: "angka", label: "1  Pendahuluan", hint: "Bab bersambung di halaman yang sama" },
         ]}
       />
       <Choices
@@ -127,7 +235,14 @@ export function FormatForm() {
         onChange={set("page_number")}
         options={[
           { value: "bawah", label: "Tengah bawah" },
-          { value: "kanan_atas", label: "Kanan atas", hint: "Halaman judul bab tetap di bawah" },
+          {
+            value: "kanan_atas",
+            label: "Kanan atas",
+            hint:
+              format.chapter_style === "angka"
+                ? "Di semua halaman"
+                : "Halaman judul bab tetap di bawah",
+          },
         ]}
       />
       <Choices
@@ -140,6 +255,7 @@ export function FormatForm() {
           { value: "apa", label: "APA", hint: "(Wijaya, 2021), urut abjad" },
         ]}
       />
+      {isCapstoneDocument && <Revisions />}
       <FrontMatterFields />
     </div>
   );

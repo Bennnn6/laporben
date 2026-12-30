@@ -64,7 +64,9 @@ def test_committed_openapi_is_current():
     assert json.loads(path.read_text(encoding="utf-8")) == app.openapi()
 
 
-@pytest.mark.parametrize("name", ["contoh.json", "contoh-kp.json", "contoh-tubes.json"])
+@pytest.mark.parametrize(
+    "name", ["contoh.json", "contoh-kp.json", "contoh-tubes.json", "contoh-capstone.json"]
+)
 def test_bundled_sample_exports_cleanly(name):
     path = Path(__file__).parents[2] / "frontend" / "public" / name
     sample = json.loads(path.read_text(encoding="utf-8"))
@@ -74,7 +76,7 @@ def test_bundled_sample_exports_cleanly(name):
 
 def test_designs_show_the_users_own_slides_in_every_theme():
     samples = client.post("/api/designs", json=raw_payload()).json()
-    assert len({sample["theme"]["id"] for sample in samples}) == 6
+    assert len({sample["theme"]["id"] for sample in samples}) == 7
     for sample in samples:
         assert [slide["title"] for slide in sample["slides"]] == [
             "Pengukuran Sinyal WiFi",

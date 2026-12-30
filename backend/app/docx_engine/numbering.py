@@ -3,8 +3,13 @@
 from docx.enum.section import WD_SECTION
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml.ns import qn
+from docx.shared import Cm
 
-from app.docx_engine.oxml import add_field, element, insert_before
+from app.core.images import PreparedImage
+from app.docx_engine.oxml import add_field, anchor_picture, element, insert_before
+from app.docx_engine.styles import PAGE_HEIGHT, PAGE_WIDTH
+
+MAX_PICTURE_HEIGHT = 5.0
 
 
 def add_page_number(container, align) -> None:
@@ -20,7 +25,14 @@ class PageNumbers:
     dan halaman awal menjadi bagian (section) tersendiri.
     """
 
-    def __init__(self, document, separate_openings: bool, top_right: bool = False):
+    def __init__(
+        self,
+        document,
+        separate_openings: bool,
+        top_right: bool = False,
+        picture: PreparedImage | None = None,
+    ):
+        self.picture = picture
         self.document = document
         self.separate = separate_openings
         self.top_right = top_right
@@ -67,3 +79,19 @@ class PageNumbers:
             add_page_number(section.header, WD_ALIGN_PARAGRAPH.RIGHT)
         elif not self.separate:
             add_page_number(section.footer, WD_ALIGN_PARAGRAPH.CENTER)
+        if self.picture:
+            self._add_picture(section)
+
+    def _add_picture(self, section) -> None:
+        """Gambar kaki halaman menempel di tepi bawah kertas, di belakang nomor halaman."""
+        width, height = self.picture.fit(PAGE_WIDTH, MAX_PICTURE_HEIGHT)
+        numbered = self.separate or not self.top_right
+        if numbered:
+            section.footer_distance = Cm(height + 0.2)
+        margin = height + (1.2 if numbered else 0.4)
+        section.bottom_margin = max(section.bottom_margin, Cm(margin))
+        footers = [section.footer, *([section.first_page_footer] if self.separate else [])]
+        for footer in footers:
+            run = footer.paragraphs[0].add_run()
+            inline = run.add_picture(self.picture.stream(), width=Cm(width))._inline
+            anchor_picture(inline, Cm((PAGE_WIDTH - width) / 2), Cm(PAGE_HEIGHT - height))

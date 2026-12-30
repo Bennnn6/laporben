@@ -1,6 +1,6 @@
 "use client";
 
-import { get, set } from "idb-keyval";
+import { get, set, update as updateStored } from "idb-keyval";
 import { produce } from "immer";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchDesigns, fetchPreview } from "./api";
@@ -8,6 +8,28 @@ import { completeDraft, emptyDraft, hasContent } from "./draft";
 import type { DesignSample, Draft, Preview } from "./types";
 
 const STORAGE_KEY = "laporben-draf";
+const ASSETS_KEY = "laporben-kampus";
+
+type CampusAssets = Partial<Pick<Draft["identity"], "logo" | "footer_image">>;
+
+/** Logo dan kaki halaman cukup diunggah sekali, lalu dipakai lagi di draf berikutnya. */
+export async function rememberAsset(asset: CampusAssets): Promise<void> {
+  try {
+    await updateStored<CampusAssets>(ASSETS_KEY, (saved) => ({ ...saved, ...asset }));
+  } catch {
+    // Tanpa penyimpanan, pengguna hanya perlu mengunggahnya lagi nanti.
+  }
+}
+
+async function newDraft(): Promise<Draft> {
+  const draft = emptyDraft();
+  try {
+    Object.assign(draft.identity, await get<CampusAssets>(ASSETS_KEY));
+  } catch {
+    // Sama seperti di atas.
+  }
+  return draft;
+}
 
 export type Update = (recipe: (draft: Draft) => void) => void;
 export type Notice = { message: string; undo?: () => void };
@@ -23,6 +45,7 @@ async function readSaved(): Promise<Draft | undefined> {
 
 export const SAMPLES = {
   praktikum: { file: "/contoh.json", label: "Laporan praktikum" },
+  capstone: { file: "/contoh-capstone.json", label: "Capstone CD-3 Telkom" },
   tubes: { file: "/contoh-tubes.json", label: "Tugas besar kelompok Telkom" },
   kp: { file: "/contoh-kp.json", label: "Kerja praktik Telkom" },
 } as const;
@@ -31,7 +54,7 @@ export type SampleName = keyof typeof SAMPLES;
 async function readSample(name: SampleName): Promise<Draft> {
   const response = await fetch(SAMPLES[name].file);
   if (!response.ok) throw new Error("Contoh data gagal dimuat");
-  return response.json();
+  return completeDraft(await response.json());
 }
 
 export function useDraft() {
@@ -77,7 +100,7 @@ export function useDraft() {
         window.history.replaceState(null, "", window.location.pathname);
         await loadSample(existing ?? null, wanted in SAMPLES ? (wanted as SampleName) : "praktikum");
       } else {
-        setDraft(existing ?? emptyDraft());
+        setDraft(existing ?? (await newDraft()));
       }
     })();
   }, [loadSample]);
@@ -131,7 +154,7 @@ export function useDraft() {
     update,
     updateWithUndo,
     fillSample: (name: SampleName) => loadSample(draft, name),
-    reset: () => replace(emptyDraft(), draft, "Draf dikosongkan."),
+    reset: async () => replace(await newDraft(), draft, "Draf dikosongkan."),
   };
 }
 

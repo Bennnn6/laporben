@@ -10,9 +10,9 @@ from pptx.oxml.ns import nsdecls
 from pptx.util import Inches, Pt
 
 from app.core.document import PreparedDocument, prepare
-from app.core.layout import CARD_PADDING, LETTER_WIDTH, inset, lines_needed
-from app.core.runs import is_numeric_column
+from app.core.layout import CAPTION_HEIGHT, CARD_PADDING, NUMBER_WIDTH, inset
 from app.core.slides import Slide, SlideColumn, build_slides
+from app.core.tables import SlideTable
 from app.core.themes import Box, resolve_theme
 from app.pptx_engine.theme import (
     fill,
@@ -22,10 +22,8 @@ from app.pptx_engine.theme import (
     solid,
     text_defaults,
 )
-from app.schema import ProjectPayload, Table
+from app.schema import ProjectPayload
 
-MAX_TABLE_ROWS, MAX_TABLE_COLUMNS = 8, 6
-CAPTION_HEIGHT = 0.45
 IMAGE_PADDING = 0.12
 
 
@@ -51,13 +49,6 @@ class DeckWriter:
         self.identity = prepared.payload.identity
         self.theme = resolve_theme(prepared.payload.slides)
         self.deck, self.layouts = new_presentation(self.theme)
-        self.tables = {
-            block.id: block
-            for chapter in prepared.payload.chapters
-            for section in chapter.sections
-            for block in section.blocks
-            if isinstance(block, Table)
-        }
 
     def write(self) -> bytes:
         for plan in build_slides(self.prepared.payload):
@@ -79,6 +70,8 @@ class DeckWriter:
             frame.paragraphs[0].runs[0].font.size = Pt(plan.title_size)
         if layout_name != "title":
             self.add_footer(slide, layout)
+            content = self.theme.content
+            self.add_logo(slide, content.logo, content.logo_align, content.logo_card)
         return slide
 
     def add_footer(self, slide, layout) -> None:
@@ -106,6 +99,8 @@ class DeckWriter:
         for index, point in enumerate(column.points):
             paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
             set_text(paragraph, point.text, None if column.size == inherited else column.size)
+            if index and column.gap != 10:
+                paragraph.space_before = Pt(column.gap)
             if column.start:
                 numbering = parse_xml(
                     f'<a:buAutoNum {nsdecls("a")} type="arabicPeriod" startAt="{column.start}"/>'
@@ -127,24 +122,27 @@ class DeckWriter:
     def title_slide(self, plan: Slide):
         slide = self.add("title", plan)
         self.fill_info(slide, plan)
-        if self.prepared.logo:
-            self.add_logo(slide)
+        cover = self.theme.cover
+        centered = cover.title.align == "ctr" or cover.logo[0] > 9
+        self.add_logo(slide, cover.logo, "ctr" if centered else "l", cover.logo_card)
         return slide
 
-    def add_logo(self, slide) -> None:
-        cover = self.theme.cover
-        box = cover.logo
-        if cover.logo_card:
-            box = inset(box, 0.15)
+    def add_logo(self, slide, box: Box, align: str, card: bool) -> None:
+        if not self.prepared.logo:
+            return
+        if card:
+            box = inset(box, 0.12)
         width, height = self.prepared.logo.fit(box[2], box[3])
-        centered = cover.title.align == "ctr" or box[0] > 9
-        left = box[0] + (box[2] - width) / 2 if centered else box[0]
-        if cover.logo_card:
-            card = (left - 0.15, box[1] - 0.15, width + 0.3, height + 0.3)
-            self.add_box(slide, card, "paper", "Latar logo")
+        spare = {"l": 0, "ctr": 0.5, "r": 1}[align]
+        left = box[0] + (box[2] - width) * spare
+        top = box[1] + (box[3] - height) / 2
+        if card:
+            behind = (left - 0.12, top - 0.12, width + 0.24, height + 0.24)
+            self.add_box(slide, behind, "paper", "Latar logo")
         picture = slide.shapes.add_picture(
-            self.prepared.logo.stream(), *map(Inches, (left, box[1], width, height))
+            self.prepared.logo.stream(), *map(Inches, (left, top, width, height))
         )
+        picture.name = "Logo kampus"
         picture._element.nvPicPr.cNvPr.set("descr", "Logo kampus")
 
     def closing_slide(self, plan: Slide):
@@ -166,17 +164,29 @@ class DeckWriter:
             card = self.add_box(slide, box, "surface", f"Poin {index + 1}")
             frame = card.text_frame
             frame.word_wrap = True
-            frame.vertical_anchor = MSO_ANCHOR.TOP
-            for side in ("left", "right", "top", "bottom"):
-                setattr(frame, f"margin_{side}", Inches(CARD_PADDING))
+            frame.vertical_anchor = MSO_ANCHOR.MIDDLE if plan.card_rows else MSO_ANCHOR.TOP
+            above = 0.1 if plan.card_rows else CARD_PADDING
+            frame.margin_top = frame.margin_bottom = Inches(above)
+            frame.margin_left = frame.margin_right = Inches(CARD_PADDING)
             paragraph = frame.paragraphs[0]
-            if column.start:
+            if column.start and plan.card_rows:
+                frame.margin_left = Inches(CARD_PADDING + NUMBER_WIDTH)
+                self.row_number(slide, box, column.start + index)
+            elif column.start:
                 paragraph.alignment = PP_ALIGN.LEFT
                 paint(set_text(paragraph, str(column.start + index), 26, True), "accent")
                 paragraph = frame.add_paragraph()
             paragraph.alignment = PP_ALIGN.LEFT
             paint(set_text(paragraph, point.text, column.size), "text")
         return slide
+
+    def row_number(self, slide, card: Box, number: int) -> None:
+        left, top, _, height = card
+        place_at = (left + CARD_PADDING, top, NUMBER_WIDTH, height)
+        box = slide.shapes.add_textbox(*map(Inches, place_at))
+        box.name = f"Nomor {number}"
+        text_defaults(box, size=30, color="accent", bold=True, anchor="ctr")
+        box.text_frame.text = str(number)
 
     def columns_slide(self, plan: Slide):
         slide = self.add("columns", plan)
@@ -198,13 +208,12 @@ class DeckWriter:
             self.fill_points(body, plan.columns[0], self.theme.content.body_size)
         left, top, width, height = plan.asset_box
         room = (left, top, width, height - CAPTION_HEIGHT)
-        if plan.asset_id in self.tables:
-            bottom, note = self.table(slide, self.tables[plan.asset_id], room)
-            centered = False
+        if plan.table:
+            bottom, centered = self.table(slide, plan.table, room), False
         else:
-            left, bottom, note = *self.picture(slide, plan, room), ""
+            left, bottom = self.picture(slide, plan, room)
             centered = not plan.columns
-        self.caption(slide, f"{plan.caption}{note}", (left, bottom + 0.08, width), centered)
+        self.caption(slide, plan.caption, (left, bottom + 0.08, width), centered)
         return slide
 
     def picture(self, slide, plan: Slide, room: Box) -> tuple[float, float]:
@@ -223,68 +232,30 @@ class DeckWriter:
         picture._element.nvPicPr.cNvPr.set("descr", description)
         return left - padding if plan.columns else room[0], top + height + padding
 
-    def table(self, slide, block: Table, room: Box) -> tuple[float, str]:
-        clip = 60
-        left, top, width, height = room
-        letter = LETTER_WIDTH[self.theme.fonts.body] * 0.92
-        headers = block.headers[:MAX_TABLE_COLUMNS]
-        rows = [row[:MAX_TABLE_COLUMNS] for row in block.rows[:MAX_TABLE_ROWS]]
-        cells = [
-            [
-                text if len(text) <= clip else f"{text[: clip - 1].rstrip()}…"
-                for text in map(self.prepared.plain, row)
-            ]
-            for row in [headers, *rows]
-        ]
-        longest = [max(4, *(len(row[c]) for row in cells)) for c in range(len(headers))]
-        wanted = [min(28, n) for n in longest]
-        table_width = min(width, max(5.0, sum(wanted) * 0.17 + 0.4 * len(wanted)))
-        widths = [table_width * n / sum(wanted) for n in wanted]
-
-        def row_heights(size: int) -> list[float]:
-            return [
-                max(
-                    lines_needed(text, size, cell_width - 0.2, letter)
-                    for text, cell_width in zip(row, widths, strict=True)
-                )
-                * size
-                * 1.2
-                / 72
-                + 0.12
-                for row in cells
-            ]
-
-        size = next((s for s in range(18, 8, -1) if sum(row_heights(s)) <= height), 8)
-        heights = row_heights(size)
-        total = min(height, sum(heights))
+    def table(self, slide, table: SlideTable, room: Box) -> float:
+        left, top, _, _ = room
+        rows, columns = len(table.cells), len(table.widths)
+        total = sum(table.heights)
         frame = slide.shapes.add_table(
-            len(cells), len(headers), *map(Inches, (left, top, table_width, total))
+            rows, columns, *map(Inches, (left, top, sum(table.widths), total))
         )
         frame.name = "Tabel"
-        for column, column_width in zip(frame.table.columns, widths, strict=True):
-            column.width = Inches(column_width)
-        numeric = [is_numeric_column([row[c] for row in cells[1:]]) for c in range(len(headers))]
-        for r, row in enumerate(cells):
-            frame.table.rows[r].height = Inches(heights[r])
+        for column, width in zip(frame.table.columns, table.widths, strict=True):
+            column.width = Inches(width)
+        for r, row in enumerate(table.cells):
+            frame.table.rows[r].height = Inches(table.heights[r])
             for c, text in enumerate(row):
                 cell = frame.table.cell(r, c)
                 cell.vertical_anchor = MSO_ANCHOR.MIDDLE
                 cell.margin_top = cell.margin_bottom = Inches(0.04)
                 paragraph = cell.text_frame.paragraphs[0]
-                paragraph.alignment = PP_ALIGN.CENTER if numeric[c] else PP_ALIGN.LEFT
-                run = set_text(paragraph, text, size, bold=r == 0)
+                paragraph.alignment = PP_ALIGN.CENTER if table.numeric[c] else PP_ALIGN.LEFT
+                run = set_text(paragraph, text, table.size, bold=r == 0)
                 paint(run, "on_accent" if r == 0 else "text")
                 role = "accent" if r == 0 else ("surface" if r % 2 else "background")
                 properties = cell._tc.get_or_add_tcPr()
                 properties.append(parse_xml(solid(role).replace(">", f" {nsdecls('a')}>", 1)))
-
-        hidden = []
-        if len(block.rows) > MAX_TABLE_ROWS:
-            hidden.append(f"{MAX_TABLE_ROWS} dari {len(block.rows)} baris")
-        if len(block.headers) > MAX_TABLE_COLUMNS:
-            hidden.append(f"{MAX_TABLE_COLUMNS} dari {len(block.headers)} kolom")
-        note = f" ({' dan '.join(hidden)}, tabel lengkap ada di laporan)" if hidden else ""
-        return top + total, note
+        return top + total
 
     def caption(self, slide, text: str, place_at: tuple[float, float, float], centered: bool):
         left, top, width = place_at

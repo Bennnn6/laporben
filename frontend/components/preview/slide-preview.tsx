@@ -15,7 +15,6 @@ export function SlidePreview({
   onPick: Pick;
 }) {
   if (!preview) return <p className="py-6 text-soft">Menyusun slide…</p>;
-  const labels = { assets: preview.assets, citations: preview.citations };
   return (
     <ol className="space-y-4">
       {preview.slides.map((slide, index) => (
@@ -25,7 +24,6 @@ export function SlidePreview({
               slide={slide}
               number={index + 1}
               draft={draft}
-              labels={labels}
               theme={preview.theme}
               active={active}
               onPick={onPick}

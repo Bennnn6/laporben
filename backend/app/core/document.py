@@ -25,6 +25,7 @@ class PreparedDocument:
     bibliography: Bibliography
     images: dict[str, PreparedImage]
     logo: PreparedImage | None
+    footer: PreparedImage | None = None
 
     def runs(self, text: str) -> list[Run]:
         return parse_inline(text, self.labels, self.bibliography)
@@ -59,13 +60,17 @@ def prepare(payload: ProjectPayload) -> PreparedDocument:
     errors = missing_fields(payload)
     labels = number_assets(payload)
     images: dict[str, PreparedImage] = {}
-    logo = None
 
-    if payload.identity.logo:
+    def identity_image(field: str, label: str) -> PreparedImage | None:
         try:
-            logo = load_image(payload.identity.logo)
+            source = getattr(payload.identity, field)
+            return load_image(source) if source else None
         except InvalidImage as error:
-            errors.append(("identity.logo", f"Logo: {error}"))
+            errors.append((f"identity.{field}", f"{label}: {error}"))
+            return None
+
+    logo = identity_image("logo", "Logo")
+    footer = identity_image("footer_image", "Gambar kaki halaman")
     for chapter in payload.chapters:
         for section in chapter.sections:
             for block in section.blocks:
@@ -76,4 +81,4 @@ def prepare(payload: ProjectPayload) -> PreparedDocument:
                         errors.append((block.id, f"{labels[block.id].text}: {error}"))
     if errors:
         raise DraftError(errors)
-    return PreparedDocument(payload, labels, make_bibliography(payload), images, logo)
+    return PreparedDocument(payload, labels, make_bibliography(payload), images, logo, footer)

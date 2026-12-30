@@ -31,13 +31,13 @@ def heavy(theme):
     return ProjectPayload.model_validate(data)
 
 
-def test_there_are_six_distinct_designs():
-    assert len(THEMES) == 6
+def test_there_are_seven_distinct_designs():
+    assert len(THEMES) == 7
     looks = {
         (t.points, t.asset_side, str(t.content.title.box), str(t.cover.title.box))
         for t in THEMES.values()
     }
-    assert len(looks) == 6
+    assert len(looks) == 7
 
 
 @pytest.mark.parametrize("theme", THEMES)

@@ -51,7 +51,7 @@ export function SlidePoints({ section }: { section: Section }) {
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-soft">Belum ada teks yang bisa dijadikan poin.</p>
+              <p className="text-sm text-soft">Belum ada poin. Teks yang sudah ditulis masuk ke catatan pembicara.</p>
             )}
             <button
               type="button"

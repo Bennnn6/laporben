@@ -22,7 +22,7 @@ export function newSection(
   role: Section["role"] = "body",
   first: BlockType = "paragraph",
 ): Section {
-  return { id: newId("sub"), title, role, blocks: [newBlock(first)], slide_points: null };
+  return { id: newId("sub"), title, level: 2, role, blocks: [newBlock(first)], slide_points: null };
 }
 
 export function newChapter(
@@ -83,6 +83,7 @@ export function emptyDraft(): Draft {
       title: "",
       title_en: "",
       doc_type: "praktikum",
+      capstone_doc: "CD-1",
       course: "",
       author: "",
       student_id: "",
@@ -103,6 +104,8 @@ export function emptyDraft(): Draft {
       period: "",
       year: new Date().getFullYear(),
       logo: null,
+      footer_image: null,
+      approved_on: "",
     },
     format: {
       guideline: "umum",
@@ -117,8 +120,13 @@ export function emptyDraft(): Draft {
       approval: false,
       originality: false,
       abstract: "",
+      keywords: "",
       abstract_en: "",
+      keywords_en: "",
       preface: "",
+      thanks: "",
+      contents: true,
+      revisions: [],
       list_of_figures: false,
       list_of_tables: false,
     },
@@ -127,6 +135,11 @@ export function emptyDraft(): Draft {
     references: [],
   };
 }
+
+const withLevels = (chapter: Chapter): Chapter => ({
+  ...chapter,
+  sections: chapter.sections.map((section) => ({ ...section, level: section.level ?? 2 })),
+});
 
 /** Lengkapi draf yang disimpan sebelum ada kolom baru. */
 export function completeDraft(saved: Partial<Draft>): Draft {
@@ -142,7 +155,7 @@ export function completeDraft(saved: Partial<Draft>): Draft {
     format,
     front_matter: { ...empty.front_matter, ...saved.front_matter },
     slides: { ...empty.slides, ...saved.slides },
-    chapters: saved.chapters?.length ? saved.chapters : empty.chapters,
+    chapters: saved.chapters?.length ? saved.chapters.map(withLevels) : empty.chapters,
     references: saved.references ?? [],
   };
 }

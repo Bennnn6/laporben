@@ -1,16 +1,19 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Button, Choices, Field, TextInput } from "@/components/ui/controls";
+import { Button, Choices, Field, Select, TextInput } from "@/components/ui/controls";
 import { ImageInput } from "@/components/ui/image-input";
 import {
   applyTemplate,
+  CAPSTONE_DOCS,
   chaptersFor,
   REPORT_TYPES,
   templateFor,
   usesTemplateChapters,
+  type CapstoneDoc,
 } from "@/lib/templates";
 import type { Identity } from "@/lib/types";
+import { rememberAsset } from "@/lib/use-draft";
 import { useEditor } from "./context";
 
 type TextKey = {
@@ -45,7 +48,8 @@ function ReportTypePicker() {
   const { draft, update, updateWithUndo } = useEditor();
   const campus = draft.format.guideline;
   const type = draft.identity.doc_type;
-  const { label, note } = templateFor(campus, type);
+  const doc = draft.identity.capstone_doc;
+  const { label, note } = templateFor(campus, type, doc);
 
   return (
     <div className="space-y-5">
@@ -66,11 +70,30 @@ function ReportTypePicker() {
         options={REPORT_TYPES.map((value) => ({ value, ...templateFor(campus, value) }))}
         onChange={(value) => update((next) => applyTemplate(next, next.format.guideline, value))}
       />
+      {type === "capstone" && (
+        <Field label="Dokumen yang dibuat">
+          <Select
+            value={doc}
+            onChange={({ target }) =>
+              update((next) => {
+                next.identity.capstone_doc = target.value as CapstoneDoc;
+                applyTemplate(next, next.format.guideline, "capstone");
+              })
+            }
+          >
+            {CAPSTONE_DOCS.map(([value, name]) => (
+              <option key={value} value={value}>
+                {name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
       {note && <p className="rounded-md bg-tint px-4 py-3 text-sm">{note}</p>}
       {!usesTemplateChapters(draft) && (
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
           <p className="min-w-0 flex-1 basis-60">
-            Isi babmu tetap disimpan. Judul babnya berbeda dari susunan {label.toLowerCase()}.
+            Isi babmu tetap disimpan. Judul babnya berbeda dari susunan {doc !== "buku" && type === "capstone" ? doc : label.toLowerCase()}.
           </p>
           <Button
             onClick={() =>
@@ -154,7 +177,7 @@ function Members() {
           Tambah anggota
         </Button>
       )}
-      {members.length > 0 && (
+      {members.length > 0 && draft.identity.doc_type !== "capstone" && (
         <Field label="Nama kelompok (opsional)" className="mt-5">
           <TextInput
             placeholder="Kelompok 3"
@@ -174,7 +197,7 @@ function Members() {
 const SUPERVISORS = {
   coursework: ["Dosen pengampu", "NIP dosen"],
   magang: ["Pembimbing akademik", "NIP pembimbing akademik"],
-  ta: ["Pembimbing I", "NIP pembimbing I"],
+  book: ["Pembimbing I", "NIP pembimbing I"],
 };
 
 export function IdentityForm() {
@@ -183,10 +206,13 @@ export function IdentityForm() {
   const type = identity.doc_type;
   const isInternship = type === "magang";
   const isThesis = type === "ta";
-  const isCoursework = !isInternship && !isThesis;
-  const [supervisor, supervisorId] = SUPERVISORS[isCoursework ? "coursework" : type];
+  const isCapstone = type === "capstone";
+  const hasTwoSupervisors = isThesis || isCapstone;
+  const isCoursework = !isInternship && !hasTwoSupervisors;
+  const [supervisor, supervisorId] =
+    SUPERVISORS[isInternship ? "magang" : hasTwoSupervisors ? "book" : "coursework"];
 
-  const bind = (key: Exclude<TextKey, "doc_type">) => ({
+  const bind = (key: Exclude<TextKey, "doc_type" | "capstone_doc">) => ({
     value: identity[key],
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
       const { value } = event.target;
@@ -206,7 +232,7 @@ export function IdentityForm() {
           {...bind("title")}
         />
       </Field>
-      {isThesis && (
+      {(isThesis || (isCapstone && identity.capstone_doc === "buku")) && (
         <Field label="Judul dalam bahasa Inggris">
           <TextInput lang="en" {...bind("title_en")} />
         </Field>
@@ -269,7 +295,7 @@ export function IdentityForm() {
             </Field>
           </>
         )}
-        {isThesis && (
+        {hasTwoSupervisors && (
           <>
             <Field label="Pembimbing II">
               <TextInput {...bind("supervisor_2")} />
@@ -301,12 +327,33 @@ export function IdentityForm() {
           label="Pilih logo"
           maxSide={600}
           value={identity.logo}
-          onChange={(logo) =>
+          onChange={(logo) => {
+            void rememberAsset({ logo });
             update((next) => {
               next.identity.logo = logo;
-            })
-          }
+            });
+          }}
         />
+        <p className="mt-1 text-sm text-soft">
+          Muncul di sampul dan setiap slide. Cukup unggah sekali, draf berikutnya ikut memakainya.
+        </p>
+      </div>
+      <div>
+        <p className="mb-1.5 text-sm font-semibold">Gambar kaki halaman (opsional)</p>
+        <ImageInput
+          label="Pilih gambar"
+          maxSide={1800}
+          value={identity.footer_image}
+          onChange={(footer) => {
+            void rememberAsset({ footer_image: footer });
+            update((next) => {
+              next.identity.footer_image = footer;
+            });
+          }}
+        />
+        <p className="mt-1 text-sm text-soft">
+          Misalnya alamat kampus di bagian bawah dokumen CD. Tampil di semua halaman kecuali sampul.
+        </p>
       </div>
     </div>
   );

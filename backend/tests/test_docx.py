@@ -78,7 +78,7 @@ def test_caption_sits_above_table_and_below_figure():
 def test_toc_field_is_updated_on_open():
     document = open_docx()
     instructions = [node.text for node in document.element.iter(qn("w:instrText"))]
-    assert any('TOC \\o "1-2"' in text for text in instructions)
+    assert any('TOC \\o "1-3"' in text for text in instructions)
     assert document.settings.element.find(qn("w:updateFields")) is not None
     toc = [p.text for p in document.paragraphs if p.style.name.startswith("toc")]
     assert toc[0].startswith("BAB I PENDAHULUAN")

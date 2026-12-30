@@ -32,6 +32,7 @@ function forPreview(draft: Draft): Draft {
       title: draft.identity.title.trim() || "Judul laporan",
       author: draft.identity.author.trim() || "Nama",
       logo: draft.identity.logo ? "ada" : null,
+      footer_image: null,
     },
     chapters: draft.chapters.map((chapter) => ({
       ...chapter,

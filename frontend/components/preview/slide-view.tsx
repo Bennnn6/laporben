@@ -1,7 +1,5 @@
 import type { CSSProperties } from "react";
-import { numericColumns } from "@/lib/table";
-import { plain, type Labels } from "@/lib/text";
-import type { Active, Block, Draft, Slide, SlideColumn, Theme } from "@/lib/types";
+import type { Active, Draft, Slide, SlideColumn, Theme } from "@/lib/types";
 
 type Box = Slide["asset_box"];
 type Style = Theme["content"]["title"];
@@ -67,6 +65,7 @@ function Shapes({ shapes, theme }: { shapes: Theme["content"]["shapes"]; theme: 
         ...place(shape.box),
         background: theme.colors[shape.color],
         borderRadius: shape.kind === "ellipse" ? "50%" : 0,
+        clipPath: shape.kind === "triangle" ? "polygon(100% 0, 100% 100%, 0 100%)" : undefined,
       }}
     />
   ));
@@ -114,7 +113,7 @@ function Points({ column, theme, active, onPick }: { column: SlideColumn } & Sha
       }}
     >
       {column.points.map((point, index) => (
-        <li key={index} style={{ marginTop: index ? pt(10) : 0 }}>
+        <li key={index} style={{ marginTop: index ? pt(column.gap) : 0 }}>
           <PointText point={point} active={active} onPick={onPick} />
         </li>
       ))}
@@ -122,22 +121,33 @@ function Points({ column, theme, active, onPick }: { column: SlideColumn } & Sha
   );
 }
 
+const NUMBER_WIDTH = 0.75;
+
 function Cards({ slide, theme, active, onPick }: { slide: Slide } & Shared) {
   const [column] = slide.columns;
+  const rows = slide.card_rows;
   return column.points.map((point, index) => (
     <div
       key={index}
+      className={rows ? "flex items-center" : ""}
       style={{
         ...place(slide.cards[index]),
         background: theme.colors.surface,
         color: theme.colors.text,
-        padding: inch(CARD_PADDING),
+        padding: rows ? `${inch(0.1)} ${inch(CARD_PADDING)}` : inch(CARD_PADDING),
         fontSize: pt(column.size),
         lineHeight: 1.2,
       }}
     >
       {column.start && (
-        <p className="font-bold" style={{ fontSize: pt(26), color: theme.colors.accent }}>
+        <p
+          className="shrink-0 font-bold"
+          style={{
+            width: rows ? inch(NUMBER_WIDTH) : undefined,
+            fontSize: pt(rows ? 30 : 26),
+            color: theme.colors.accent,
+          }}
+        >
           {column.start + index}
         </p>
       )}
@@ -146,40 +156,37 @@ function Cards({ slide, theme, active, onPick }: { slide: Slide } & Shared) {
   ));
 }
 
-function AssetTable({
-  block,
-  labels,
-  theme,
-  height,
-}: {
-  block: Extract<Block, { type: "table" }>;
-  labels: Labels;
-  theme: Theme;
-  height: number;
-}) {
-  const rows = block.rows.slice(0, 8);
-  const numeric = numericColumns(rows);
-  const size = Math.min(18, ((height - 0.5) * 72) / ((rows.length + 1) * 1.7));
-  const padding = `${pt(size * 0.22)} ${pt(9)}`;
+function AssetTable({ table, theme }: { table: NonNullable<Slide["table"]>; theme: Theme }) {
   const { colors } = theme;
-  const cells = (row: string[], header = false) =>
-    row.slice(0, 6).map((cell, column) => {
-      const Cell = header ? "th" : "td";
-      return (
-        <Cell key={column} style={{ padding, textAlign: numeric[column] ? "center" : "left" }}>
-          {plain(cell, labels)}
-        </Cell>
-      );
-    });
+  const total = table.widths.reduce((sum, width) => sum + width, 0);
   return (
-    <table className="border-collapse" style={{ fontSize: pt(size), lineHeight: 1.2 }}>
-      <thead style={{ background: colors.accent, color: colors.on_accent }}>
-        <tr>{cells(block.headers, true)}</tr>
-      </thead>
-      <tbody style={{ color: colors.text }}>
-        {rows.map((row, index) => (
-          <tr key={index} style={{ background: index % 2 ? colors.background : colors.surface }}>
-            {cells(row)}
+    <table
+      className="table-fixed border-collapse"
+      style={{ width: inch(total), fontSize: pt(table.size), lineHeight: 1.2 }}
+    >
+      <tbody>
+        {table.cells.map((row, r) => (
+          <tr
+            key={r}
+            className={r ? "" : "font-bold"}
+            style={{
+              height: inch(table.heights[r]),
+              color: r ? colors.text : colors.on_accent,
+              background: r === 0 ? colors.accent : r % 2 ? colors.surface : colors.background,
+            }}
+          >
+            {row.map((cell, c) => (
+              <td
+                key={c}
+                style={{
+                  width: inch(table.widths[c]),
+                  padding: `0 ${inch(0.1)}`,
+                  textAlign: table.numeric[c] ? "center" : "left",
+                }}
+              >
+                {cell}
+              </td>
+            ))}
           </tr>
         ))}
       </tbody>
@@ -190,39 +197,36 @@ function AssetTable({
 function Asset({
   slide,
   draft,
-  labels,
   theme,
   active,
 }: {
   slide: Slide;
   draft: Draft;
-  labels: Labels;
   theme: Theme;
   active: Active;
 }) {
   const block = draft.chapters
     .flatMap((chapter) => chapter.sections.flatMap((section) => section.blocks))
     .find((item) => item.id === slide.asset_id);
-  const alone = !slide.columns?.length;
+  const image = block?.type === "figure" ? block.image : null;
+  const centered = Boolean(image) && !slide.columns?.length;
   return (
     <div
       data-active={active?.blockId === slide.asset_id || undefined}
       className="flex flex-col"
       style={{ ...place(slide.asset_box), gap: inch(0.08) }}
     >
-      <div className={`flex min-h-0 shrink items-start ${alone && block?.type === "figure" ? "justify-center" : ""}`}>
-        {block?.type === "figure" && block.image && (
+      <div className={`flex min-h-0 shrink items-start ${centered ? "justify-center" : ""}`}>
+        {image && (
           // eslint-disable-next-line @next/next/no-img-element -- data URL dari pengguna
           <img
-            src={block.image}
+            src={image}
             alt=""
             className="max-h-full max-w-full object-contain"
             style={theme.image_card ? { background: "#fff", padding: inch(0.12) } : undefined}
           />
         )}
-        {block?.type === "table" && (
-          <AssetTable block={block} labels={labels} theme={theme} height={slide.asset_box[3]} />
-        )}
+        {slide.table && <AssetTable table={slide.table} theme={theme} />}
       </div>
       <p
         className="shrink-0"
@@ -230,11 +234,37 @@ function Asset({
           fontSize: pt(13),
           lineHeight: 1.2,
           color: theme.colors.muted,
-          textAlign: alone && block?.type === "figure" ? "center" : "left",
+          textAlign: centered ? "center" : "left",
         }}
       >
         {slide.caption}
       </p>
+    </div>
+  );
+}
+
+function Logo({
+  image,
+  box,
+  align,
+  card,
+}: {
+  image: string | null;
+  box: Box;
+  align: "left" | "center" | "right";
+  card?: boolean;
+}) {
+  if (!image) return null;
+  const justify = { left: "flex-start", center: "center", right: "flex-end" }[align];
+  return (
+    <div className="flex items-center" style={{ ...place(box), justifyContent: justify }}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- data URL dari pengguna */}
+      <img
+        src={image}
+        alt=""
+        className="max-h-full max-w-full object-contain"
+        style={card ? { background: "#fff", padding: inch(0.12) } : undefined}
+      />
     </div>
   );
 }
@@ -256,19 +286,13 @@ function CoverView({ slide, draft, theme }: { slide: Slide; draft: Draft; theme:
           </p>
         ))}
       </Styled>
-      {slide.kind === "title" && identity.logo && (
-        <div
-          className={`flex ${centered ? "justify-center" : ""}`}
-          style={place(cover.logo)}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element -- data URL dari pengguna */}
-          <img
-            src={identity.logo}
-            alt=""
-            className="h-full max-w-full object-contain"
-            style={cover.logo_card ? { background: "#fff", padding: inch(0.15) } : undefined}
-          />
-        </div>
+      {slide.kind === "title" && (
+        <Logo
+          image={identity.logo}
+          box={cover.logo}
+          align={centered ? "center" : "left"}
+          card={cover.logo_card}
+        />
       )}
     </>
   );
@@ -279,7 +303,6 @@ export function SlideView({
   slide,
   number,
   draft,
-  labels,
   theme,
   active = null,
   onPick,
@@ -287,7 +310,6 @@ export function SlideView({
   slide: Slide;
   number: number;
   draft: Draft;
-  labels: Labels;
   theme: Theme;
   active?: Active;
   onPick?: Pick;
@@ -343,10 +365,16 @@ export function SlideView({
           )}
           {slide.kind === "asset" && (
             <>
-              <Asset slide={slide} draft={draft} labels={labels} theme={theme} active={active} />
+              <Asset slide={slide} draft={draft} theme={theme} active={active} />
               {slide.columns.length > 0 && <Points column={slide.columns[0]} {...shared} />}
             </>
           )}
+          <Logo
+            image={draft.identity.logo}
+            box={content.logo}
+            align={content.logo_align === "l" ? "left" : "right"}
+            card={content.logo_card}
+          />
           <Styled style={content.footer} theme={theme}>
             <span className="truncate">{draft.identity.title}</span>
           </Styled>

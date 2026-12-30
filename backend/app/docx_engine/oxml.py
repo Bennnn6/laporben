@@ -1,7 +1,7 @@
 """Potongan OOXML yang belum disediakan python-docx."""
 
-from docx.oxml import OxmlElement
-from docx.oxml.ns import qn
+from docx.oxml import OxmlElement, parse_xml
+from docx.oxml.ns import nsdecls, qn
 
 
 def element(tag: str, **attributes: str):
@@ -49,6 +49,24 @@ def add_bookmark(paragraph, name: str, id_: int) -> None:
     first_run = paragraph._p.find(qn("w:r"))
     first_run.addprevious(start)
     paragraph._p.append(element("w:bookmarkEnd", id=str(id_)))
+
+
+def anchor_picture(inline, left: int, top: int) -> None:
+    """Ubah gambar sebaris menjadi gambar di belakang teks, diukur dari pojok kertas."""
+    anchor = parse_xml(
+        f'<wp:anchor {nsdecls("wp")} distT="0" distB="0" distL="0" distR="0" simplePos="0" '
+        'relativeHeight="1" behindDoc="1" locked="0" layoutInCell="1" allowOverlap="1">'
+        '<wp:simplePos x="0" y="0"/>'
+        f'<wp:positionH relativeFrom="page"><wp:posOffset>{int(left)}</wp:posOffset></wp:positionH>'
+        f'<wp:positionV relativeFrom="page"><wp:posOffset>{int(top)}</wp:posOffset></wp:positionV>'
+        "</wp:anchor>"
+    )
+    for child in list(inline):
+        anchor.append(child)
+        if child.tag == qn("wp:extent"):
+            anchor.append(parse_xml(f'<wp:effectExtent {nsdecls("wp")} l="0" t="0" r="0" b="0"/>'))
+            anchor.append(OxmlElement("wp:wrapNone"))
+    inline.getparent().replace(inline, anchor)
 
 
 class ListNumbering:

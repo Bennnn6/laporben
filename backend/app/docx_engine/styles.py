@@ -10,22 +10,26 @@ from app.schema import ReportFormat
 
 FONTS = {"times": ("Times New Roman", 12), "arial": ("Arial", 11)}
 PAGE_WIDTH, PAGE_HEIGHT = 21.0, 29.7
-OTHER_MARGIN = 3.0
 BLACK = RGBColor(0, 0, 0)
 
 
-def left_margin(report_format: ReportFormat) -> float:
-    return float(report_format.margin.split("-")[0])
+def page_margins(report_format: ReportFormat) -> tuple[float, float, float, float]:
+    """Atas, kanan, bawah, kiri dalam cm."""
+    left, *rest = map(float, report_format.margin.split("-"))
+    top, right, bottom = rest or (left, left, left)
+    return top, right, bottom, left
 
 
 def text_width(report_format: ReportFormat) -> float:
-    return PAGE_WIDTH - left_margin(report_format) - OTHER_MARGIN
+    _, right, _, left = page_margins(report_format)
+    return PAGE_WIDTH - left - right
 
 
 def setup_page(section, report_format: ReportFormat) -> None:
     section.page_width, section.page_height = Cm(PAGE_WIDTH), Cm(PAGE_HEIGHT)
-    section.left_margin = Cm(left_margin(report_format))
-    section.top_margin = section.right_margin = section.bottom_margin = Cm(OTHER_MARGIN)
+    top, right, bottom, left = map(Cm, page_margins(report_format))
+    section.top_margin, section.right_margin = top, right
+    section.bottom_margin, section.left_margin = bottom, left
 
 
 def set_font(style, name: str, size: float, bold: bool = False) -> None:
@@ -94,7 +98,7 @@ def setup_styles(document, report_format: ReportFormat) -> None:
     chapter.paragraph_format.page_break_before = True
     if report_format.chapter_style == "angka":
         chapter = shape(
-            "Heading 1", bold=True, before=14, after=6, indent=-1.0, left=1.0, keep=True
+            "Heading 1", size=14, bold=True, before=18, after=6, indent=-1.0, left=1.0, keep=True
         )
         chapter.paragraph_format.page_break_before = False
         chapter.paragraph_format.tab_stops.add_tab_stop(Cm(1.0))
@@ -106,7 +110,11 @@ def setup_styles(document, report_format: ReportFormat) -> None:
     )
     heading = shape("Heading 2", bold=True, before=12, after=6, indent=-1.0, left=1.0, keep=True)
     heading.paragraph_format.tab_stops.add_tab_stop(Cm(1.0))
-    shape("Caption", size=size - 1, align=center, line=1.0, before=6, after=12)
+    third = shape("Heading 3", before=8, after=4, indent=-1.25, left=1.25, keep=True)
+    third.paragraph_format.tab_stops.add_tab_stop(Cm(1.25))
+    telkom = report_format.guideline == "telkom"
+    caption_size = size if telkom else size - 1
+    shape("Caption", size=caption_size, bold=telkom, align=center, line=1.0, before=6, after=12)
     shape("Sampul", align=center, line=1.15)
     shape("Isi Tabel", size=size - 1, line=1.0, before=2, after=2)
     shape("Pustaka", line=1.0, after=8, indent=-1.0, left=1.0)
@@ -117,7 +125,7 @@ def setup_styles(document, report_format: ReportFormat) -> None:
     listing.paragraph_format.tab_stops.add_tab_stop(
         right, WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS
     )
-    for level, bold in ((1, True), (2, False)):
+    for level, bold in ((1, True), (2, False), (3, False)):
         toc = shape(
             f"toc {level}",
             bold=bold,
@@ -126,6 +134,6 @@ def setup_styles(document, report_format: ReportFormat) -> None:
             left=0.75 * (level - 1),
         )
         stops = toc.paragraph_format.tab_stops
-        if level == 2:
-            stops.add_tab_stop(Cm(1.75))
+        if level > 1:
+            stops.add_tab_stop(Cm(1.75 if level == 2 else 2.85))
         stops.add_tab_stop(right, WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS)

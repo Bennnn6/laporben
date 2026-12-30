@@ -1,6 +1,8 @@
 "use client";
 
 import { Fragment, type CSSProperties, type ReactNode } from "react";
+import { chapterHeading, sectionNumbers } from "@/lib/headings";
+import { CAPSTONE_DOCS } from "@/lib/templates";
 import { numericColumns } from "@/lib/table";
 import { plain, roman, sentenceSpans, upper, type Labels } from "@/lib/text";
 import type { Active, Block, Chapter, Draft, Preview } from "@/lib/types";
@@ -26,35 +28,45 @@ function Page({
   draft,
   showMargins,
   number,
+  opening = false,
+  plainFooter = false,
   children,
   className = "",
 }: {
   draft: Draft;
   showMargins: boolean;
   number?: string;
+  /** Halaman berjudul bab memakai nomor di bawah walau pilihannya kanan atas. */
+  opening?: boolean;
+  plainFooter?: boolean;
   children: ReactNode;
   className?: string;
 }) {
-  const left = Number(draft.format.margin[0]);
+  const [left, right = left] = draft.format.margin.split("-").map(Number);
+  const footer = plainFooter ? null : draft.identity.footer_image;
+  const isTopRight = draft.format.page_number === "kanan_atas" && !opening;
   const font = FONTS[draft.format.font];
   const style: CSSProperties = {
     paddingLeft: cm(left),
-    paddingRight: cm(3),
-    paddingTop: cm(3),
-    paddingBottom: cm(3),
+    paddingRight: cm(right),
+    paddingTop: cm(right),
+    paddingBottom: cm(footer ? Math.max(right, 4) : right),
     fontFamily: font.family,
     fontSize: pt(font.size),
     lineHeight: draft.format.spacing * 1.15,
   };
   return (
     <div className="sheet">
-      <div className={`sheet-page sheet-body ${className}`} style={style}>
+      <div
+        className={`sheet-page sheet-body ${draft.format.guideline === "telkom" ? "[&_figcaption]:font-bold" : ""} ${className}`}
+        style={style}
+      >
         {children}
         {showMargins && (
           <div
             aria-hidden
             className="margin-guide pointer-events-none absolute border border-dashed border-cover/60"
-            style={{ top: cm(3), right: cm(3), bottom: cm(3), left: cm(left) }}
+            style={{ top: cm(right), right: cm(right), bottom: cm(right), left: cm(left) }}
           >
             <span
               className="absolute top-1/3 right-full bg-cover px-1 whitespace-nowrap text-white"
@@ -64,10 +76,18 @@ function Page({
             </span>
           </div>
         )}
+        {footer && (
+          // eslint-disable-next-line @next/next/no-img-element -- data URL dari pengguna
+          <img src={footer} alt="" className="absolute inset-x-0 bottom-0 w-full" />
+        )}
         {number && (
           <span
-            className="absolute inset-x-0 text-center"
-            style={{ bottom: cm(1.4), paddingLeft: cm(left - 3) }}
+            className={`absolute ${isTopRight ? "" : "inset-x-0 text-center"}`}
+            style={
+              isTopRight
+                ? { top: cm(1.3), right: cm(right) }
+                : { bottom: cm(footer ? 3 : 1.4), paddingLeft: cm(left - right) }
+            }
           >
             {number}
           </span>
@@ -91,7 +111,7 @@ function Lines({ lines }: { lines: Line[] }) {
 
 /** Isi sampul disusun server, jadi sama dengan file Word. Kelompok kosong adalah tempat logo. */
 function Cover({ draft, preview }: { draft: Draft; preview: Preview | null }) {
-  const { logo, title_en: titleEn } = draft.identity;
+  const { logo } = draft.identity;
   return (
     <div
       className="flex flex-col items-center justify-between text-center leading-tight"
@@ -106,17 +126,20 @@ function Cover({ draft, preview }: { draft: Draft; preview: Preview | null }) {
               src={logo}
               alt="Logo kampus"
               className="object-contain"
-              style={{ width: cm(3.5), height: cm(3.5) }}
+              style={{ maxWidth: cm(9), height: cm(3.6) }}
             />
           )
         ) : (
           <div key={index}>
-            {group.map(({ text, size, bold }, row) => (
+            {group.map(({ text, size, bold, italic }, row) => (
               <p
                 key={row}
-                className={`${bold ? "font-bold" : ""} ${titleEn && text === upper(titleEn) ? "italic" : ""}`}
-                // Judul 16 pt diberi jarak dari nama jenis laporan di atasnya.
-                style={{ fontSize: pt(size), marginTop: row && size === 16 ? pt(12) : 0 }}
+                className={`${bold ? "font-bold" : ""} ${italic ? "italic" : ""}`}
+                // Judul diberi jarak dari nama jenis laporan di atasnya.
+                style={{
+                  fontSize: pt(size),
+                  marginTop: row && (size > group[row - 1].size || group[1].italic) ? pt(12) : 0,
+                }}
               >
                 {text}
               </p>
@@ -160,42 +183,39 @@ function Signatures({ signers }: { signers: Signer[] }) {
   );
 }
 
-function ThesisApproval({ identity }: { identity: Draft["identity"] }) {
+const dots = "....................";
+
+/** Lembar pengesahan buku TA dan buku Capstone. */
+function BookApproval({ identity }: { identity: Draft["identity"] }) {
+  const thesis = identity.doc_type === "ta";
   return (
     <div className="space-y-[1.5em] text-center leading-tight">
       <Heading>
         LEMBAR PENGESAHAN
         <br />
-        TUGAS AKHIR
+        {thesis ? "TUGAS AKHIR" : "BUKU CAPSTONE DESIGN"}
       </Heading>
+      <Lines lines={[[upper(identity.title), 14, true]]} />
+      {identity.title_en && <p className="font-bold italic">({upper(identity.title_en)})</p>}
       <div>
         <Lines
           lines={[
-            [upper(identity.title), 12, true],
-            [upper(identity.title_en), 12, true],
+            [
+              `Telah disetujui dan disahkan sebagai ${thesis ? "Buku Tugas Akhir" : "bagian dari Capstone Design"}`,
+              12,
+              true,
+            ],
+            [identity.study_program && `Program Studi ${identity.study_program}`, 12, true],
+            [identity.faculty, 12, true],
+            [identity.university, 12, true],
           ]}
         />
       </div>
       <div>
-        <Lines
-          lines={[
-            ["Telah disetujui dan disahkan sebagai Tugas Akhir"],
-            [identity.study_program],
-            [identity.faculty],
-            [identity.university],
-          ]}
-        />
+        <Lines lines={[["Disusun oleh:", 12, true], ...authorLines(identity)]} />
       </div>
       <div>
-        <Lines lines={[["Disusun oleh:"], ...authorLines(identity)]} />
-      </div>
-      <div>
-        <Lines
-          lines={[
-            [`${identity.city || "...................."}, ....................`],
-            ["Menyetujui,"],
-          ]}
-        />
+        <Lines lines={[[`${identity.city || dots}, ${dots}`], ["Menyetujui,"]]} />
       </div>
       <Signatures
         signers={[
@@ -207,8 +227,124 @@ function ThesisApproval({ identity }: { identity: Draft["identity"] }) {
   );
 }
 
+const CELL = "border border-black px-[0.4em] py-[0.15em] align-top";
+
+function DocumentApproval({ draft }: { draft: Draft }) {
+  const { identity, front_matter: front } = draft;
+  const doc = identity.capstone_doc;
+  const revisions = front.revisions.filter((revision) => revision.version.trim());
+  const details = [
+    ["Judul Capstone Design", identity.title],
+    ["Jenis Dokumen", CAPSTONE_DOCS.find(([id]) => id === doc)?.[1].replace(`${doc}: `, "")],
+    ["Nomor Dokumen", `FTE-${doc}`],
+    ["Nomor Revisi", revisions.at(-1)?.version ?? "...."],
+    ["Tanggal Pengesahan", identity.approved_on || dots],
+    ["Fakultas", identity.faculty],
+    ["Program Studi", identity.study_program],
+    ["Jumlah Halaman", "diisi Word"],
+  ];
+  const people = [
+    ...authorsOf(identity).map((member) => ({
+      lines: [`Nama: ${member.name}`, `NIM: ${member.student_id}`],
+      role: "Mahasiswa",
+    })),
+    ...[identity.supervisor, identity.supervisor_2].map((name, index) => ({
+      lines: [`Nama: ${name}`, `Tanggal: ${dots}`],
+      role: `Pembimbing ${index + 1}`,
+    })),
+  ];
+  const students = people.length - 2;
+  return (
+    <div className="leading-tight">
+      <Heading>Lembar Pengesahan Dokumen</Heading>
+      <dl style={{ marginBottom: pt(14) }}>
+        {details.map(([label, value]) => (
+          <div key={label} className="flex" style={{ marginBottom: pt(4) }}>
+            <dt className="shrink-0" style={{ width: cm(5.2) }}>
+              {label}
+            </dt>
+            <dd className="flex gap-[0.6em]">
+              <span>:</span>
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <table className="w-full table-fixed border-collapse" style={{ fontSize: pt(10) }}>
+        <tbody>
+          <tr>
+            <td colSpan={5} className={CELL}>
+              Data Pemeriksaan dan Persetujuan
+            </td>
+          </tr>
+          {people.map(({ lines, role }, index) => (
+            <tr key={index} style={{ height: cm(Math.min(2.1, 13 / people.length)) }}>
+              {index === 0 && (
+                <td rowSpan={students} className={CELL}>
+                  Ditulis Oleh
+                </td>
+              )}
+              {index === students && (
+                <td rowSpan={2} className={CELL}>
+                  Disetujui Oleh
+                </td>
+              )}
+              <td colSpan={2} className={CELL}>
+                {lines.map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+              </td>
+              <td colSpan={2} className={CELL}>
+                <p>Jabatan: {role}</p>
+                <p>Tanda Tangan:</p>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function RevisionTimeline({ revisions }: { revisions: Draft["front_matter"]["revisions"] }) {
+  const rows = revisions.map((revision) => [
+    [revision.version, revision.date].filter(Boolean).join(", "),
+    revision.note,
+    revision.fix,
+    revision.pages,
+  ]);
+  while (rows.length < 4) rows.push(["", "", "", ""]);
+  return (
+    <>
+      <Heading>Timeline Revisi Dokumen</Heading>
+      <table className="w-full border-collapse leading-tight" style={{ fontSize: pt(11) }}>
+        <thead>
+          <tr>
+            {["Versi, Tanggal", "Revisi", "Perbaikan yang dilakukan", "Halaman Revisi"].map((name) => (
+              <th key={name} className={CELL}>
+                {name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={index} style={{ height: pt(18) }}>
+              {row.map((cell, column) => (
+                <td key={column} className={CELL}>
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
+}
+
 function Approval({ identity }: { identity: Draft["identity"] }) {
-  if (identity.doc_type === "ta") return <ThesisApproval identity={identity} />;
+  if (["ta", "capstone"].includes(identity.doc_type)) return <BookApproval identity={identity} />;
   const internship = identity.doc_type === "magang";
   const signers: Signer[] = [
     [
@@ -246,6 +382,7 @@ function Approval({ identity }: { identity: Draft["identity"] }) {
 const STATEMENT_SUBJECT: Partial<Record<Draft["identity"]["doc_type"], string>> = {
   ta: "Tugas Akhir",
   makalah: "makalah",
+  capstone: "buku Capstone Design",
 };
 
 function Originality({ identity }: { identity: Draft["identity"] }) {
@@ -279,7 +416,7 @@ function Originality({ identity }: { identity: Draft["identity"] }) {
         <Lines
           lines={[
             [upper(identity.title), 12, true],
-            [upper(identity.title_en), 12, true],
+            [identity.title_en && `(${upper(identity.title_en)})`, 12, true],
           ]}
         />
       </div>
@@ -297,7 +434,17 @@ function Originality({ identity }: { identity: Draft["identity"] }) {
   );
 }
 
-function Prose({ title, text, labels }: { title: string; text: string; labels: Labels }) {
+function Prose({
+  title,
+  text,
+  labels,
+  keywords,
+}: {
+  title: string;
+  text: string;
+  labels: Labels;
+  keywords?: [label: string, words: string];
+}) {
   return (
     <>
       <Heading>{title}</Heading>
@@ -309,6 +456,11 @@ function Prose({ title, text, labels }: { title: string; text: string; labels: L
             <Inline text={line} labels={labels} />
           </p>
         ))}
+      {keywords?.[1].trim() && (
+        <p style={{ marginTop: pt(12) }}>
+          <b>{keywords[0]}:</b> <i>{keywords[1]}</i>
+        </p>
+      )}
     </>
   );
 }
@@ -329,23 +481,45 @@ function Listing({ title, rows }: { title: string; rows: string[] }) {
   );
 }
 
+const isCapstoneDocument = ({ doc_type, capstone_doc }: Draft["identity"]) =>
+  doc_type === "capstone" && capstone_doc !== "buku";
+
 /** Urutannya sama dengan backend/app/docx_engine/front.py. */
 function frontPages(draft: Draft, labels: Labels): { key: string; content: ReactNode }[] {
   const { front_matter: front, identity } = draft;
   const pages: { key: string; content: ReactNode }[] = [];
   const isGroup = authorsOf(identity).length > 1;
-  if (front.approval) pages.push({ key: "pengesahan", content: <Approval identity={identity} /> });
+  if (front.approval && isCapstoneDocument(identity)) {
+    pages.push({ key: "pengesahan", content: <DocumentApproval draft={draft} /> });
+    pages.push({ key: "revisi", content: <RevisionTimeline revisions={front.revisions} /> });
+  } else if (front.approval) {
+    pages.push({ key: "pengesahan", content: <Approval identity={identity} /> });
+  }
   if (front.originality)
     pages.push({ key: "orisinalitas", content: <Originality identity={identity} /> });
   if (front.abstract.trim())
     pages.push({
       key: "abstrak",
-      content: <Prose title="ABSTRAK" text={front.abstract} labels={labels} />,
+      content: (
+        <Prose
+          title="ABSTRAK"
+          text={front.abstract}
+          labels={labels}
+          keywords={["Kata Kunci", front.keywords]}
+        />
+      ),
     });
   if (front.abstract_en.trim())
     pages.push({
       key: "abstract",
-      content: <Prose title="ABSTRACT" text={front.abstract_en} labels={labels} />,
+      content: (
+        <Prose
+          title="ABSTRACT"
+          text={front.abstract_en}
+          labels={labels}
+          keywords={["Keywords", front.keywords_en]}
+        />
+      ),
     });
   if (front.preface.trim())
     pages.push({
@@ -364,7 +538,12 @@ function frontPages(draft: Draft, labels: Labels): { key: string; content: React
         </>
       ),
     });
-  pages.push({ key: "isi", content: <Contents draft={draft} /> });
+  if (front.thanks.trim())
+    pages.push({
+      key: "terima-kasih",
+      content: <Prose title="UCAPAN TERIMA KASIH" text={front.thanks} labels={labels} />,
+    });
+  if (front.contents) pages.push({ key: "isi", content: <Contents draft={draft} /> });
 
   const blocks = draft.chapters.flatMap((chapter) => chapter.sections.flatMap((s) => s.blocks));
   for (const [wanted, type, title] of [
@@ -388,7 +567,7 @@ function Contents({ draft }: { draft: Draft }) {
     <li
       key={key}
       className={`flex gap-1 ${level === 1 ? "font-bold" : ""}`}
-      style={{ paddingLeft: cm(level === 1 ? 0 : 0.75), marginTop: level === 1 ? pt(6) : 0 }}
+      style={{ paddingLeft: cm(0.75 * (level - 1)), marginTop: level === 1 ? pt(6) : 0 }}
     >
       <span>{text}</span>
       <span aria-hidden className="mb-[0.3em] grow border-b-2 border-dotted border-black/60" />
@@ -398,23 +577,23 @@ function Contents({ draft }: { draft: Draft }) {
     <>
       <Heading>DAFTAR ISI</Heading>
       <ul className="leading-snug">
-        {front.approval && line("LEMBAR PENGESAHAN", 1, "pengesahan")}
+        {front.approval &&
+          line(
+            `LEMBAR PENGESAHAN${isCapstoneDocument(draft.identity) ? " DOKUMEN" : ""}`,
+            1,
+            "pengesahan",
+          )}
         {front.originality && line("LEMBAR PERNYATAAN ORISINALITAS", 1, "orisinalitas")}
         {front.abstract.trim() && line("ABSTRAK", 1, "abstrak")}
         {front.abstract_en.trim() && line("ABSTRACT", 1, "abstract")}
         {front.preface.trim() && line("KATA PENGANTAR", 1, "pengantar")}
+        {front.thanks.trim() && line("UCAPAN TERIMA KASIH", 1, "terima-kasih")}
         {draft.chapters.map((chapter, index) => (
           <Fragment key={chapter.id}>
-            {line(
-              numbered
-                ? `${index + 1}. ${chapter.title}`
-                : `BAB ${roman(index + 1)} ${upper(chapter.title)}`,
-              1,
-              chapter.id,
+            {line(chapterHeading(draft.format, index + 1, chapter.title).join(" "), 1, chapter.id)}
+            {Object.entries(sectionNumbers(chapter, index + 1)).map(([id, { level, number }]) =>
+              line(`${number} ${chapter.sections.find((s) => s.id === id)?.title}`, level, id),
             )}
-            {chapter.sections
-              .filter((section) => section.title)
-              .map((section, n) => line(`${index + 1}.${n + 1} ${section.title}`, 2, section.id))}
           </Fragment>
         ))}
         {draft.references.length > 0 && line(numbered ? "Daftar Pustaka" : "DAFTAR PUSTAKA", 1, "pustaka")}
@@ -576,10 +755,13 @@ function BlockView({
 
 function NumberedHeading({ number, children }: { number?: number; children: ReactNode }) {
   return (
-    <h3 className="flex font-bold" style={{ marginTop: pt(12), marginBottom: pt(6) }}>
+    <h3
+      className="flex font-bold"
+      style={{ fontSize: pt(14), marginTop: pt(18), marginBottom: pt(6) }}
+    >
       {number && (
         <span className="shrink-0" style={{ width: cm(1) }}>
-          {number}.
+          {number}
         </span>
       )}
       {children}
@@ -590,13 +772,19 @@ function NumberedHeading({ number, children }: { number?: number; children: Reac
 type Shared = { labels: Labels; active: Active; onPick: Props["onPick"] };
 
 function ChapterBody({ chapter, number, ...shared }: { chapter: Chapter; number: number } & Shared) {
-  const titled = chapter.sections.filter((section) => section.title);
+  const numbers = sectionNumbers(chapter, number);
   return chapter.sections.map((section) => (
     <section key={section.id}>
-      {section.title && (
-        <h4 className="flex font-bold" style={{ marginTop: pt(12), marginBottom: pt(6) }}>
-          <span className="shrink-0" style={{ width: cm(1) }}>
-            {number}.{titled.indexOf(section) + 1}
+      {numbers[section.id] && (
+        <h4
+          className={`flex ${numbers[section.id].level === 2 ? "font-bold" : ""}`}
+          style={{ marginTop: pt(12), marginBottom: pt(6) }}
+        >
+          <span
+            className="shrink-0"
+            style={{ width: cm(numbers[section.id].level === 2 ? 1 : 1.25) }}
+          >
+            {numbers[section.id].number}
           </span>
           {section.title}
         </h4>
@@ -648,11 +836,16 @@ export function ReportPreview({ draft, preview, active, showMargins, onPick }: P
   const cited = preview && preview.bibliography.length > 0;
   return (
     <div className="space-y-5">
-      <Page {...page}>
+      <Page {...page} plainFooter>
         <Cover draft={draft} preview={preview} />
       </Page>
       {frontPages(draft, labels).map(({ key, content }, index) => (
-        <Page key={key} {...page} number={roman(index + 1).toLowerCase()}>
+        <Page
+          key={key}
+          {...page}
+          number={roman(index + 1).toLowerCase()}
+          opening={draft.format.chapter_style !== "angka"}
+        >
           {content}
         </Page>
       ))}
@@ -676,7 +869,7 @@ export function ReportPreview({ draft, preview, active, showMargins, onPick }: P
           {draft.chapters.map((chapter, index) => (
             <Page key={chapter.id} {...page}>
               <Heading>
-                BAB {roman(index + 1)}
+                {chapterHeading(draft.format, index + 1, chapter.title)[0]}
                 <br />
                 {upper(chapter.title)}
               </Heading>

@@ -97,7 +97,7 @@ test("mengganti desain mengubah pratinjau slide dan file PowerPoint", async ({ p
   await page.goto("/editor?contoh=1");
   const steps = page.getByRole("navigation", { name: "Langkah" }).getByRole("button");
   await steps.nth(4).click();
-  await expect(page.getByRole("radio")).toHaveCount(6);
+  await expect(page.getByRole("radio")).toHaveCount(7);
   await page.getByRole("radio", { name: /Malam/ }).check();
   await expect(page.locator(".sheet .slide-page").nth(1)).toHaveCSS(
     "background-color",
@@ -112,7 +112,7 @@ test("mengganti desain mengubah pratinjau slide dan file PowerPoint", async ({ p
 test("acak desain selalu memberi desain lain", async ({ page }) => {
   await page.goto("/editor?contoh=1");
   await page.getByRole("navigation", { name: "Langkah" }).getByRole("button").nth(4).click();
-  await expect(page.getByRole("radio")).toHaveCount(6);
+  await expect(page.getByRole("radio")).toHaveCount(7);
   let previous = "Akademik";
   for (let turn = 0; turn < 5; turn += 1) {
     await page.getByRole("button", { name: "Acak desain" }).click();
@@ -140,7 +140,7 @@ test("draf kelompok Telkom memuat semua anggota di sampul", async ({ page, isMob
   await page.getByLabel("NIM anggota 2").fill("222");
   if (isMobile) await page.getByRole("button", { name: "Laporan", exact: true }).click();
   await expect(page.getByText("LAPORAN TUGAS BESAR", { exact: true })).toBeVisible();
-  await expect(page.getByText("Mahasiswa Dua (222)")).toBeVisible();
+  await expect(page.locator(".sheet-page").getByText("Mahasiswa Dua / 222")).toBeVisible();
 });
 
 test("tugas akhir meminta dua pembimbing dan tidak punya anggota kelompok", async ({ page, isMobile }) => {
@@ -163,7 +163,7 @@ test("ganti jenis laporan tidak menghapus isi, dan bab baru bisa diurungkan", as
   await expect(page.getByRole("button", { name: "Ganti dengan bab kosong" })).toBeVisible();
 });
 
-for (const type of ["Tugas besar", "Makalah atau tugas", "Laporan praktikum", "Kerja praktik", "Tugas akhir"]) {
+for (const type of ["Tugas besar", "Makalah atau tugas", "Laporan praktikum", "Capstone Design", "Kerja praktik", "Tugas akhir"]) {
   test(`${type} Telkom bisa diunduh`, async ({ page }) => {
     await page.goto("/editor?contoh=tubes");
     await expect(page.getByText("Contoh data dimuat")).toBeVisible();
@@ -182,4 +182,38 @@ test("pratinjau laporan bisa digulir dengan keyboard", async ({ page, isMobile }
   await pane.focus();
   await page.keyboard.press("End");
   await expect.poll(() => pane.evaluate((node) => node.scrollTop)).toBeGreaterThan(500);
+});
+
+test("dokumen CD menampilkan tabel pengesahan, revisi, dan sub-subbab", async ({ page, isMobile }) => {
+  await page.goto("/editor?contoh=capstone");
+  await page.getByRole("navigation", { name: "Langkah" }).getByRole("button").nth(1).click();
+  await page.getByRole("button", { name: "Tambah revisi" }).click();
+  await page.getByLabel("Masukan").last().fill("Diagram blok kurang jelas");
+  if (isMobile) await page.getByRole("button", { name: "Laporan", exact: true }).click();
+  const report = page.locator(".sheet-page");
+  await expect(report.getByText("DOKUMEN CD-3")).toBeVisible();
+  await expect(report.getByRole("heading", { name: "Lembar Pengesahan Dokumen" })).toBeVisible();
+  await expect(report.getByText("Diagram blok kurang jelas")).toBeVisible();
+  await expect(report.getByRole("heading", { name: "3.2.1 Perangkat Keras" })).toBeVisible();
+});
+
+test("ganti dokumen CD mengganti susunan bab yang masih kosong", async ({ page }) => {
+  await page.goto("/editor");
+  await page.getByRole("radio", { name: "Telkom University" }).check();
+  await page.getByRole("radio", { name: /Capstone Design/ }).check();
+  await page.getByLabel("Dokumen yang dibuat").selectOption("CD-5");
+  await page.getByRole("navigation", { name: "Langkah" }).getByRole("button").nth(2).click();
+  await expect(page.getByLabel("Judul Bagian 1")).toHaveValue("Skema Pengujian Sistem");
+});
+
+test("logo yang diunggah dipakai lagi setelah draf dikosongkan", async ({ page }) => {
+  await page.goto("/editor");
+  await page.getByLabel("Pilih logo").setInputFiles("public/contoh-grafik.png");
+  await expect(page.getByLabel("Ganti gambar")).toHaveCount(1);
+  await page.locator("#judul").fill("Draf pertama");
+  await page.getByRole("navigation", { name: "Langkah" }).getByRole("button").nth(5).click();
+  await page.getByRole("button", { name: "Kosongkan draf" }).click();
+  await page.getByRole("navigation", { name: "Langkah" }).getByRole("button").first().click();
+  await expect(page.locator("#judul")).toHaveValue("");
+  await expect(page.getByLabel("Ganti gambar")).toHaveCount(1);
 });

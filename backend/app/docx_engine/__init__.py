@@ -32,8 +32,10 @@ def render_docx(payload: ProjectPayload) -> bytes:
 
     # Nomor di kanan atas pindah ke tengah bawah pada halaman judul bab.
     top_right = payload.format.page_number == "kanan_atas"
-    separate = top_right and payload.format.chapter_style == "bab"
-    pages = PageNumbers(document, separate_openings=separate, top_right=top_right)
+    separate = top_right and payload.format.chapter_style != "angka"
+    pages = PageNumbers(
+        document, separate_openings=separate, top_right=top_right, picture=prepared.footer
+    )
     has_references = bool(prepared.bibliography.entries)
     add_cover(document, prepared)
     pages.start("lowerRoman")

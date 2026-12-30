@@ -3,8 +3,8 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Cm, Pt
 
 from app.core.document import PreparedDocument
-from app.core.numbering import roman
-from app.core.runs import is_numeric_column, upper
+from app.core.numbering import chapter_heading, number_sections
+from app.core.runs import is_numeric_column
 from app.docx_engine.oxml import ListNumbering, add_bookmark, add_field, element, insert_before
 from app.docx_engine.styles import text_width
 from app.schema import Figure, ListBlock, Paragraph, Table
@@ -37,18 +37,19 @@ class BodyWriter:
         for number, chapter in enumerate(self.prepared.payload.chapters, start=1):
             self.open_part()
             heading = self.document.add_paragraph(style="Heading 1")
+            label, title = chapter_heading(self.prepared.payload.format, number, chapter.title)
             if self.numbered_headings:
-                heading.add_run(f"{number}.\t{chapter.title}")
+                heading.add_run(f"{label}\t{title}")
             else:
-                heading.add_run(f"BAB {roman(number)}").add_break()
-                heading.add_run(upper(chapter.title))
+                heading.add_run(label).add_break()
+                heading.add_run(title)
             self.bookmark(heading)
-            position = 0
+            numbers = number_sections(chapter, number)
             for section in chapter.sections:
-                if section.title:
-                    position += 1
-                    heading = self.document.add_paragraph(style="Heading 2")
-                    heading.add_run(f"{number}.{position}\t{section.title}")
+                if section.id in numbers:
+                    level, position = numbers[section.id]
+                    heading = self.document.add_paragraph(style=f"Heading {level}")
+                    heading.add_run(f"{position}\t{section.title}")
                     self.bookmark(heading)
                 for block in section.blocks:
                     self.block(block)
@@ -88,6 +89,9 @@ class BodyWriter:
         if block.caption:
             paragraph.add_run(" ")
             add_runs(paragraph, self.prepared.runs(block.caption))
+        if self.prepared.payload.format.guideline == "telkom":
+            for run in paragraph.runs:
+                run.bold = True
         self.captions += 1
         add_bookmark(paragraph, f"_Cap{block.id}", 10_000 + self.captions)
         if above:

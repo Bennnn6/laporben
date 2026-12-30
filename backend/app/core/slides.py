@@ -1,5 +1,6 @@
 """Menyusun alur slide. Dipakai oleh pratinjau dan generator PowerPoint."""
 
+import itertools
 import math
 from typing import Literal
 
@@ -10,12 +11,14 @@ from app.core.inline import ASSET, plain_text
 from app.core.layout import lay_out
 from app.core.numbering import number_assets
 from app.core.points import Point, pick_points
+from app.core.tables import SlideTable, make_table
 from app.core.themes import Box, resolve_theme
 from app.schema import Figure, ListBlock, Paragraph, ProjectPayload, Section, Table
 
 POINTS_PER_SLIDE = 5
 MAX_AUTO_POINTS = 15
 ASSET_POINTS = 3
+MAX_AGENDA = 7
 NO_BOX: Box = (0, 0, 0, 0)
 PAIRS = {"problem": "objective", "conclusion": "suggestion"}
 
@@ -34,6 +37,8 @@ class SlideColumn(BaseModel):
     box: Box = NO_BOX
     heading_box: Box = NO_BOX
     size: int = 0
+    gap: int = 10
+    """Jarak antarpoin dalam pt."""
 
 
 class Slide(BaseModel):
@@ -49,6 +54,9 @@ class Slide(BaseModel):
     info_size: int = 0
     asset_box: Box = NO_BOX
     cards: list[Box] = []
+    card_rows: bool = False
+    """Kartu ditumpuk selebar slide, nomornya di sebelah kiri."""
+    table: SlideTable | None = None
 
 
 def even_chunks(items: list, size: int) -> list[list]:
@@ -174,14 +182,19 @@ class SlideBuilder:
                     section.model_copy(update={"blocks": nearby}), ASSET_POINTS, beside_asset=True
                 )
             caption = f"{self.labels[block.id].text} {self.plain(block.caption)}".strip()
+            table = None
+            if isinstance(block, Table):
+                table, note = make_table(block, self.plain)
+                caption += note
             slides.append(
                 Slide(
                     kind="asset",
+                    table=table,
                     title=title,
                     columns=[SlideColumn(points=points)] if points else [],
                     asset_id=block.id,
                     caption=caption,
-                    notes="\n\n".join(self.block_text(b) for b in nearby) or f"Jelaskan {caption}.",
+                    notes="\n\n".join(self.block_text(b) for b in nearby) or f"Jelaskan {title}.",
                 )
             )
         return slides
@@ -210,11 +223,49 @@ class SlideBuilder:
             assets += self.asset_slides(section, section.title, context)
         return [combined, *assets]
 
+    @staticmethod
+    def children(sections: list[Section], index: int) -> list[Section]:
+        """Sub-subbab yang langsung mengikuti subbab ini."""
+        if sections[index].level == 3:
+            return []
+        following = itertools.takewhile(lambda s: s.level == 3, sections[index + 1 :])
+        return list(following)
+
+    def family_slide(self, parent: Section, children: list[Section]) -> Slide | None:
+        """Subbab dengan dua sub-subbab pendek cukup satu slide dua kolom."""
+        family = [parent, *children]
+        has_picture = any(self.has_picture(b) for s in family for b in s.blocks)
+        if len(children) != 2 or has_picture or parent.slide_points is not None:
+            return None
+        if len(self.points(parent, POINTS_PER_SLIDE)) > 1:
+            return None
+        columns = [self.points(s, self.limit(s)) for s in children]
+        if not all(0 < len(points) <= POINTS_PER_SLIDE for points in columns):
+            return None
+        return Slide(
+            kind="columns",
+            title=parent.title,
+            columns=[
+                SlideColumn(heading=s.title, points=points, start=self.first_number(s, points))
+                for s, points in zip(children, columns, strict=True)
+            ],
+            notes="\n\n".join(
+                "\n\n".join(filter(None, [s.title, *map(self.block_text, s.blocks)]))
+                for s in family
+            ),
+        )
+
     def chapter_slides(self, chapter) -> list[Slide]:
         slides: list[Slide] = []
         used: set[str] = set()
-        for section in chapter.sections:
+        for index, section in enumerate(chapter.sections):
             if section.id in used:
+                continue
+            children = self.children(chapter.sections, index)
+            family = self.family_slide(section, children)
+            if family:
+                used.update(child.id for child in children)
+                slides.append(family)
                 continue
             partner = next(
                 (
@@ -232,18 +283,24 @@ class SlideBuilder:
                 slides += self.section_slides(section, chapter.title)
         return slides
 
-    def introduction(self) -> list[str]:
+    def people(self) -> list[str]:
+        """Nama kelompok dan anggotanya. Lebih dari empat orang digabung dalam satu baris."""
         identity = self.payload.identity
         authors = identity.authors()
-        if len(authors) > 1:
-            names = ", ".join(member.name for member in authors)
-            people = [identity.group_name, names, identity.class_label()]
-        else:
-            people = [" / ".join(filter(None, [identity.author, identity.student_id]))]
+        names = [" / ".join(filter(None, [m.name, m.student_id])) for m in authors]
+        if len(names) > 4:
+            names = [", ".join(member.name for member in authors)]
+        group = identity.group_name if len(authors) > 1 else ""
+        label = identity.class_label()
+        opening = f"{group}, {label}" if group and label else group or label
+        return ([opening] if opening and len(authors) > 1 else []) + names
+
+    def introduction(self) -> list[str]:
+        identity = self.payload.identity
         place = [identity.study_program, identity.faculty, identity.university]
-        if len(authors) > 1:
-            place[1:] = [", ".join(filter(None, place[1:]))]
-        return [line for line in [*people, *place, str(identity.year or "")] if line]
+        if len(identity.authors()) > 1:
+            place = [place[0], ", ".join(filter(None, place[1:]))]
+        return [line for line in [*self.people(), *place, str(identity.year or "")] if line]
 
     def build(self) -> list[Slide]:
         title = self.payload.identity.title or "Judul belum diisi"
@@ -253,16 +310,29 @@ class SlideBuilder:
             info=self.introduction(),
             notes=f"Buka dengan salam dan perkenalan singkat, lalu sebutkan judul: {title}.",
         )
-        content = [
-            slide
+        chapters = [
+            (chapter.title, self.chapter_slides(chapter))
             for chapter in self.payload.chapters
             if chapter.in_slides
-            for slide in self.chapter_slides(chapter)
         ]
+        chapters = [(name, slides) for name, slides in chapters if slides]
+        agenda = []
+        if 3 <= len(chapters) <= MAX_AGENDA:
+            points = [SlidePoint(text=name) for name, _ in chapters]
+            agenda.append(
+                Slide(
+                    kind="points",
+                    title="Isi Presentasi",
+                    columns=[SlideColumn(points=points, start=1)],
+                    notes="Sebutkan urutan pembahasan secara singkat.",
+                )
+            )
+        content = [*agenda, *(slide for _, slides in chapters for slide in slides)]
+        people = self.people()
         closing = Slide(
             kind="closing",
             title="Terima kasih",
-            info=self.introduction()[:1],
+            info=people[:1] if self.payload.identity.group_name else people,
             notes="Ucapkan terima kasih kepada dosen dan audiens, lalu buka sesi tanya jawab.",
         )
         return [opening, *content, closing]

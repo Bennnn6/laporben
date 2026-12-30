@@ -16,11 +16,10 @@ const ACCENTS: [string, string][] = [
 ];
 
 export function DesignForm() {
-  const { draft, preview, update } = useEditor();
+  const { draft, update } = useEditor();
   const samples = useDesigns(draft);
   const { theme: selected, accent } = draft.slides;
   const current = samples.find((sample) => sample.theme.id === selected);
-  const labels = { assets: preview?.assets ?? {}, citations: preview?.citations ?? {} };
 
   const set = (design: Partial<SlideDesign>) =>
     update((next) => {
@@ -63,7 +62,6 @@ export function DesignForm() {
                       slide={slide}
                       number={index + 1}
                       draft={draft}
-                      labels={labels}
                       theme={theme}
                     />
                   </div>

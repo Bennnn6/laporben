@@ -38,18 +38,22 @@ Sumber: Buku Panduan Kerja Praktik FTE Universitas Telkom 2022, https://bpe.telk
 | Tugas besar | Lima bab, sampul kelompok dengan kelas | Pola umum laporan mahasiswa, bukan aturan resmi |
 | Makalah atau tugas | Tiga bab | Pola umum, bukan aturan resmi |
 | Praktikum | Tujuan, alat dan bahan, dasar teori, pengolahan data, analisis, kesimpulan; judul bernomor `1.` tanpa ganti halaman | Tata tertib praktikum Fisika Dasar, https://www.scribd.com/document/423946361/Cover-jurnal-telkom-university |
-| Tugas akhir | Lima bab; pengesahan, orisinalitas, abstrak, abstract, kata pengantar, daftar | Formulir pengesahan FTE, https://see.telkomuniversity.ac.id/wp-content/uploads/2016/12/Form-lembar-pengesahan-TA_update.doc, dan template LaTeX S1 Teknik Telekomunikasi buatan komunitas, https://github.com/haidlir/Latex_TA_S1TT_TelU |
+| Capstone CD-1 sampai CD-5 | Judul bernomor `1`, margin 2,54 cm, nomor kanan atas, tabel pengesahan, timeline revisi | Template dokumen FTE-CD dan pedoman, https://see.telkomuniversity.ac.id/wp-content/uploads/2022/08/Buku-pedoman-TA-Capstone_FTE_2022.pdf |
+| Buku Capstone | `BAB 1` sampai `BAB 5`, satu bab per dokumen CD | Format Buku TA Capstone di https://see.telkomuniversity.ac.id/kelengkapan-ta |
+| Tugas akhir | Lima bab; pengesahan, orisinalitas, abstrak, abstract, kata pengantar, daftar | Format Buku Tugas Akhir FTE, https://see.telkomuniversity.ac.id/wp-content/uploads/2022/01/Format-Buku-Tugas-Akhir.docx |
 
 - Ganti jenis laporan mengatur ulang halaman awal, letak nomor, dan gaya judul bab. Bab yang sudah ditulis tidak pernah dibuang; susunan kosong hanya ditawarkan lewat tombol dan bisa diurungkan.
 - Isian yang tidak dipakai jenis laporan itu (misalnya anggota kelompok di tugas akhir) tetap tersimpan, tetapi tidak dicetak.
 - Alamat, telepon, dan email di pernyataan orisinalitas dibiarkan titik-titik untuk ditulis tangan.
 
 ## Aturan slide
-- Enam desain. Desain hanya mengubah tampilan, tidak pernah mengubah kata.
-- 16:9. Urutan: judul, latar belakang, rumusan dan tujuan, metodologi, hasil dan pembahasan, kesimpulan dan saran, terima kasih.
+- Tujuh desain. Desain hanya mengubah tampilan, tidak pernah mengubah kata.
+- 16:9. Urutan: judul, isi presentasi (kalau ada tiga bab atau lebih), latar belakang, rumusan dan tujuan, metodologi, hasil dan pembahasan, kesimpulan dan saran, terima kasih.
 - Bab II tidak masuk slide kecuali dinyalakan.
 - Paling banyak 5 poin per slide. Kalimat dipilih dan dipendekkan, tidak ditulis ulang. Pengguna boleh mengganti poin.
 - Pemendekan tidak boleh membuang syarat atau pengecualian ("jika", "kecuali", "tetapi").
+- Logo ada di setiap slide kecuali penutup. Poin yang sedikit direnggangkan atau dijadikan kartu, dan tabel dengan sedikit penjelasan memakai lebar penuh, supaya slide tidak kosong.
+- Subbab dengan tepat dua sub-subbab pendek menjadi satu slide dua kolom.
 - Speaker notes berisi teks lengkap.
 
 ## Penanda di dalam teks

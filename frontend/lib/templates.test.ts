@@ -12,7 +12,7 @@ function write(draft: Draft) {
   if (block.type === "paragraph") block.text = "Sudah ditulis.";
 }
 
-test("setiap kampus punya susunan bab untuk kelima jenis laporan", () => {
+test("setiap kampus punya susunan bab untuk setiap jenis laporan", () => {
   for (const campus of CAMPUSES) {
     for (const type of REPORT_TYPES) {
       const draft = emptyDraft();
@@ -99,8 +99,50 @@ test("draf KP dari versi lama tetap memakai aturan Telkom", () => {
   assert.deepEqual(draft.identity.members, []);
 });
 
+test("tiap dokumen CD punya susunan bab dan format template FTE", () => {
+  const seen = new Set<string>();
+  for (const doc of ["CD-1", "CD-2", "CD-3", "CD-4", "CD-5"] as const) {
+    const draft = emptyDraft();
+    draft.identity.capstone_doc = doc;
+    applyTemplate(draft, "telkom", "capstone");
+    seen.add(titles(draft).join());
+    assert.equal(draft.format.margin, "2.54");
+    assert.equal(draft.format.chapter_style, "angka");
+    assert.equal(draft.front_matter.approval, true);
+    assert.equal(draft.front_matter.contents, false);
+  }
+  assert.equal(seen.size, 5);
+});
+
+test("buku Capstone memakai BAB 1 dan daftar isi", () => {
+  const draft = emptyDraft();
+  draft.identity.capstone_doc = "buku";
+  applyTemplate(draft, "telkom", "capstone");
+  assert.equal(draft.format.chapter_style, "bab_angka");
+  assert.equal(draft.format.margin, "4-3-3-3");
+  assert.equal(draft.front_matter.contents, true);
+  assert.equal(titles(draft)[0], "Usulan Gagasan");
+});
+
+test("pindah dari Capstone mengembalikan margin dan daftar isi", () => {
+  const draft = emptyDraft();
+  applyTemplate(draft, "telkom", "capstone");
+  applyTemplate(draft, "telkom", "tugas_besar");
+  assert.equal(draft.format.margin, "4-3-3-3");
+  assert.equal(draft.front_matter.contents, true);
+});
+
+test("Telkom University memakai desain Kampus selama desainnya belum dipilih", () => {
+  const draft = emptyDraft();
+  applyTemplate(draft, "telkom", "makalah");
+  assert.equal(draft.slides.theme, "kampus");
+  draft.slides.theme = "malam";
+  applyTemplate(draft, "telkom", "ta");
+  assert.equal(draft.slides.theme, "malam");
+});
+
 test("contoh data memakai susunan bab jenis laporannya", () => {
-  for (const name of ["contoh", "contoh-tubes", "contoh-kp"]) {
+  for (const name of ["contoh", "contoh-tubes", "contoh-kp", "contoh-capstone"]) {
     const file = new URL(`../public/${name}.json`, import.meta.url);
     assert.ok(usesTemplateChapters(JSON.parse(readFileSync(file, "utf8"))), name);
   }

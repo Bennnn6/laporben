@@ -2,7 +2,7 @@
 
 import { Button, Field, TextInput } from "@/components/ui/controls";
 import { isFilled, newBlock, newChapter, newSection } from "@/lib/draft";
-import { roman } from "@/lib/text";
+import { chapterHeading, sectionNumbers } from "@/lib/headings";
 import type { BlockType, Chapter, Section } from "@/lib/types";
 import { BlockEditor } from "./block-editor";
 import { findSection, move, useEditor } from "./context";
@@ -25,6 +25,7 @@ function SectionEditor({
   number: string;
 }) {
   const { update, updateWithUndo } = useEditor();
+  const isFirst = chapter.sections[0]?.id === section.id;
 
   function remove() {
     const drop = (draft: { chapters: Chapter[] }) => {
@@ -42,7 +43,7 @@ function SectionEditor({
       className="space-y-5 border-t border-desk-deep pt-6"
     >
       <div className="flex items-end gap-2">
-        <Field label={`Subbab ${number}`} className="grow">
+        <Field label={`${section.level === 3 && !isFirst ? "Sub-subbab" : "Subbab"} ${number}`} className="grow">
           <TextInput
             className="font-semibold"
             value={section.title}
@@ -59,6 +60,22 @@ function SectionEditor({
           Hapus subbab
         </Button>
       </div>
+      {!isFirst && (
+        <label className="-mt-2 flex w-fit cursor-pointer items-center gap-2 py-1 text-sm">
+          <input
+            type="checkbox"
+            className="accent-cover"
+            checked={section.level === 3}
+            onChange={(event) =>
+              update((draft) => {
+                const target = findSection(draft, section.id);
+                if (target) target.level = event.target.checked ? 3 : 2;
+              })
+            }
+          />
+          Jadikan bagian dari subbab di atasnya
+        </label>
+      )}
       {section.blocks.map((block, index) => (
         <BlockEditor
           key={block.id}
@@ -101,6 +118,11 @@ export function ChaptersForm({
     draft.chapters.findIndex((chapter) => chapter.id === selected),
   );
   const chapter = draft.chapters[index];
+  const numbers = sectionNumbers(chapter, index + 1);
+  const label = (position: number) => {
+    const [shown] = chapterHeading(draft.format, position + 1, "");
+    return draft.format.chapter_style === "angka" ? `Bagian ${shown}` : shown.replace("BAB", "Bab");
+  };
 
   const edit = (recipe: (target: Chapter) => void) =>
     update((next) => {
@@ -127,7 +149,7 @@ export function ChaptersForm({
             className="min-h-10 rounded-md border border-desk-deep bg-paper px-3 text-sm font-semibold hover:border-soft aria-pressed:border-cover aria-pressed:bg-cover aria-pressed:text-white"
             onClick={() => onSelect(item.id)}
           >
-            Bab {roman(position + 1)}
+            {label(position)}
           </button>
         ))}
         <Button kind="quiet" disabled={draft.chapters.length >= 12} onClick={addChapter}>
@@ -136,7 +158,7 @@ export function ChaptersForm({
       </div>
 
       <div className="space-y-3">
-        <Field label={`Judul Bab ${roman(index + 1)}`}>
+        <Field label={`Judul ${label(index)}`}>
           <TextInput
             id={chapter.id}
             className="text-lg font-semibold"
@@ -181,7 +203,7 @@ export function ChaptersForm({
               kind="danger"
               disabled={draft.chapters.length === 1}
               onClick={() =>
-                updateWithUndo(`Bab ${roman(index + 1)} dihapus.`, (next) => {
+                updateWithUndo(`${label(index)} dihapus.`, (next) => {
                   next.chapters.splice(index, 1);
                 })
               }
@@ -192,12 +214,12 @@ export function ChaptersForm({
         </div>
       </div>
 
-      {chapter.sections.map((section, position) => (
+      {chapter.sections.map((section) => (
         <SectionEditor
           key={section.id}
           section={section}
           chapter={chapter}
-          number={`${index + 1}.${position + 1}`}
+          number={numbers[section.id]?.number ?? ""}
         />
       ))}
       <Button

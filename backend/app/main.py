@@ -46,6 +46,7 @@ class CoverLine(BaseModel):
     text: str
     size: int
     bold: bool
+    italic: bool = False
 
 
 class Preview(BaseModel):
@@ -115,9 +116,7 @@ def preview(payload: ProjectPayload) -> Preview:
     bibliography = make_bibliography(payload)
     return Preview(
         cover=[
-            []
-            if group == "logo"
-            else [CoverLine(text=text, size=size, bold=bold) for text, size, bold in group]
+            [] if group == "logo" else [CoverLine(**line._asdict()) for line in group]
             for group in cover_groups(payload, bool(payload.identity.logo))
         ],
         assets={id_: label.text for id_, label in number_assets(payload).items()},
@@ -141,7 +140,9 @@ def designs(payload: ProjectPayload) -> list[DesignSample]:
     for name in THEMES:
         design = SlideDesign(theme=name, accent=payload.slides.accent)
         slides = build_slides(payload.model_copy(update={"slides": design}))
-        content = next((s for s in slides if s.kind in ("points", "columns")), None)
+        content = next(
+            (s for s in slides if any(p.block_id for c in s.columns for p in c.points)), None
+        )
         shown = [slides[0], *([content] if content else [])]
         samples.append(DesignSample(theme=resolve_theme(design), slides=shown))
     return samples

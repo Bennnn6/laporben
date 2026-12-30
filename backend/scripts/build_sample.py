@@ -774,7 +774,7 @@ group["identity"].update(
     university="Universitas Telkom",
     supervisor="Nama Dosen, S.T., M.T.",
     city="Bandung",
-    logo=None,
+    logo=sample["identity"]["logo"],
 )
 group["format"]["guideline"] = "telkom"
 group["chapters"][2]["title"] = "Perancangan"
@@ -784,7 +784,197 @@ group["front_matter"].update(
     "ini selesai tepat waktu.\nKami berterima kasih kepada dosen pengampu dan semua pihak yang "
     "membantu. Kritik dan saran kami terima untuk perbaikan laporan ini."
 )
-group["slides"] = {"theme": "kartu", "accent": "#B3261E"}
+group["slides"] = {"theme": "kampus", "accent": None}
+
+
+# Dokumen CD-3 fiktif. Susunannya mengikuti template FTE Telkom University.
+capstone = {
+    "identity": {
+        **group["identity"],
+        "title": "Sistem Pemantauan Kualitas Air Kolam Ikan Berbasis IoT",
+        "doc_type": "capstone",
+        "capstone_doc": "CD-3",
+        "course": "",
+        "group_name": "",
+        "class_name": "",
+        "members": group["identity"]["members"][:2],
+        "supervisor": "Nama Pembimbing Satu, S.T., M.T.",
+        "supervisor_id": "",
+        "supervisor_2": "Nama Pembimbing Dua, S.T., M.T.",
+        "approved_on": "",
+    },
+    "format": {
+        **group["format"],
+        "margin": "2.54",
+        "page_number": "kanan_atas",
+        "chapter_style": "angka",
+    },
+    "front_matter": {
+        "approval": True,
+        "contents": False,
+        "revisions": [
+            {
+                "version": "01",
+                "date": "10/11/2026",
+                "note": "Draf awal",
+                "fix": "Menulis tiga alternatif solusi",
+                "pages": "Semua",
+            },
+            {
+                "version": "02",
+                "date": "24/11/2026",
+                "note": "Bobot kriteria belum dijelaskan",
+                "fix": "Menambah alasan pemilihan bobot",
+                "pages": "2",
+            },
+        ],
+    },
+    "slides": {"theme": "kampus", "accent": None},
+    "chapters": [
+        chapter(
+            "alternatif",
+            "method",
+            "Alternatif Usulan Solusi",
+            section(
+                "opsi-a",
+                "Solusi A: WiFi dan Server Lokal",
+                text(
+                    "opsi-a-1",
+                    "Sensor mengirim data lewat WiFi ke komputer di dekat kolam. "
+                    "Biayanya paling rendah, tetapi jangkauannya hanya sekitar 50 meter.",
+                ),
+            ),
+            section(
+                "opsi-b",
+                "Solusi B: LoRa dan Gateway",
+                text(
+                    "opsi-b-1",
+                    "Setiap kolam memakai simpul LoRa yang mengirim data ke satu gateway. "
+                    "Satu gateway dapat melayani banyak kolam dalam satu area [@lora].",
+                ),
+            ),
+            section(
+                "opsi-c",
+                "Solusi C: Modem Seluler",
+                text(
+                    "opsi-c-1",
+                    "Setiap simpul memakai modem seluler sendiri. Pemasangannya mudah, "
+                    "tetapi setiap kolam membutuhkan paket data.",
+                ),
+            ),
+        ),
+        chapter(
+            "pemilihan",
+            "result",
+            "Analisis dan Pemilihan Solusi",
+            section(
+                "matriks",
+                "Matriks Keputusan",
+                text(
+                    "matriks-1",
+                    "Penilaian pada [#tabel-matriks] memakai skala 1 sampai 5. "
+                    "Solusi B memperoleh nilai tertinggi, yaitu 4,10.",
+                ),
+                {
+                    "type": "table",
+                    "id": "tabel-matriks",
+                    "caption": "Matriks keputusan pemilihan solusi",
+                    "headers": ["Kriteria", "Bobot", "Solusi A", "Solusi B", "Solusi C"],
+                    "rows": [
+                        ["Biaya perangkat", "30%", "5", "4", "3"],
+                        ["Jangkauan", "30%", "2", "5", "5"],
+                        ["Biaya bulanan", "20%", "5", "4", "1"],
+                        ["Kemudahan pemasangan", "20%", "3", "3", "4"],
+                        ["Nilai akhir", "100%", "3,70", "4,10", "3,40"],
+                    ],
+                },
+            ),
+        ),
+        chapter(
+            "desain",
+            "method",
+            "Desain Solusi Terpilih",
+            section(
+                "umum",
+                "Desain Umum",
+                text(
+                    "umum-1",
+                    "Sistem terdiri atas simpul sensor, gateway, server, dan halaman web. "
+                    "Simpul membaca suhu, pH, dan kekeruhan setiap 10 menit. "
+                    "Peternak menerima pemberitahuan ketika nilai keluar dari batas.",
+                ),
+            ),
+            section(
+                "detail",
+                "Desain Detail",
+                text(
+                    "detail-1", "Desain detail dibagi menjadi perangkat keras dan perangkat lunak."
+                ),
+            ),
+            {
+                **section(
+                    "keras",
+                    "Perangkat Keras",
+                    items(
+                        "keras-1",
+                        "Mikrokontroler membaca tiga sensor secara bergantian.",
+                        "Modul LoRa mengirim data ke gateway.",
+                        "Panel surya kecil mengisi baterai pada siang hari.",
+                    ),
+                ),
+                "level": 3,
+            },
+            {
+                **section(
+                    "lunak",
+                    "Perangkat Lunak",
+                    items(
+                        "lunak-1",
+                        "Server menyimpan data setiap simpul.",
+                        "Halaman web menampilkan grafik harian.",
+                        "Pemberitahuan dikirim lewat aplikasi pesan.",
+                    ),
+                ),
+                "level": 3,
+            },
+        ),
+        chapter(
+            "jadwal",
+            "closing",
+            "Jadwal dan Anggaran",
+            section(
+                "jadwal-kerja",
+                "Jadwal Pengerjaan",
+                text(
+                    "jadwal-1", "Pengerjaan berlangsung empat bulan seperti pada [#tabel-jadwal]."
+                ),
+                {
+                    "type": "table",
+                    "id": "tabel-jadwal",
+                    "caption": "Jadwal pengerjaan",
+                    "headers": ["Bulan", "Kegiatan"],
+                    "rows": [
+                        ["1", "Pembelian komponen dan perakitan simpul"],
+                        ["2", "Pembuatan server dan halaman web"],
+                        ["3", "Integrasi dan pengujian di kolam"],
+                        ["4", "Perbaikan dan penulisan laporan"],
+                    ],
+                },
+            ),
+        ),
+    ],
+    "references": [
+        reference(
+            "lora",
+            "website",
+            [],
+            "2020",
+            "LoRaWAN L2 1.0.4 Specification",
+            "",
+            organization="LoRa Alliance",
+        ),
+    ],
+}
 
 
 def save(name: str, content: dict) -> None:
@@ -799,4 +989,5 @@ TARGET.with_name("contoh-grafik.png").write_bytes(base64.b64decode(rssi_chart.sp
 save("contoh.json", sample)
 save("contoh-kp.json", internship)
 save("contoh-tubes.json", group)
+save("contoh-capstone.json", capstone)
 print(f"Eksponen {exponent}, throughput turun {loss}%")

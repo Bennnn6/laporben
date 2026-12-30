@@ -29,7 +29,10 @@ class Member(Model):
 class Identity(Model):
     title: Line = ""
     title_en: Line = ""
-    doc_type: Literal["praktikum", "makalah", "tugas_besar", "magang", "ta"] = "praktikum"
+    doc_type: Literal["praktikum", "makalah", "tugas_besar", "capstone", "magang", "ta"] = (
+        "praktikum"
+    )
+    capstone_doc: Literal["CD-1", "CD-2", "CD-3", "CD-4", "CD-5", "buku"] = "CD-1"
     course: Line = ""
     author: Line = ""
     student_id: Line = ""
@@ -51,6 +54,9 @@ class Identity(Model):
     period: Line = ""
     year: int | None = Field(default=None, ge=1990, le=2100)
     logo: DataUrl | None = None
+    footer_image: DataUrl | None = None
+    """Gambar selebar halaman di bagian bawah, misalnya kaki surat kampus."""
+    approved_on: Line = ""
 
     def authors(self) -> list[Member]:
         """Penulis pertama dan anggota kelompok yang namanya terisi. TA selalu satu orang."""
@@ -58,6 +64,13 @@ class Identity(Model):
         if self.doc_type == "ta":
             return [first] if first.name else []
         return [member for member in [first, *self.members] if member.name]
+
+    def is_capstone_document(self) -> bool:
+        """Dokumen CD-1 sampai CD-5. Buku Capstone disusun seperti buku TA."""
+        return self.doc_type == "capstone" and self.capstone_doc != "buku"
+
+    def is_thesis_book(self) -> bool:
+        return self.doc_type == "ta" or self.doc_type == "capstone" and self.capstone_doc == "buku"
 
     def class_label(self) -> str:
         """Kelas hanya dicetak untuk tugas kuliah."""
@@ -68,11 +81,20 @@ class Identity(Model):
 class ReportFormat(Model):
     guideline: Literal["umum", "telkom"] = "umum"
     page_number: Literal["bawah", "kanan_atas"] = "bawah"
-    chapter_style: Literal["bab", "angka"] = "bab"
-    margin: Literal["4-3-3-3", "3-3-3-3"] = "4-3-3-3"
+    chapter_style: Literal["bab", "bab_angka", "angka"] = "bab"
+    """BAB I, BAB 1, atau 1 tanpa ganti halaman."""
+    margin: Literal["4-3-3-3", "3-3-3-3", "2.54"] = "4-3-3-3"
     font: Literal["times", "arial"] = "times"
     spacing: Literal[1.15, 1.5] = 1.5
     citation_style: Literal["ieee", "apa"] = "ieee"
+
+
+class Revision(Model):
+    version: Line = ""
+    date: Line = ""
+    note: Line = ""
+    fix: Line = ""
+    pages: Line = ""
 
 
 class FrontMatter(Model):
@@ -81,14 +103,19 @@ class FrontMatter(Model):
     approval: bool = False
     originality: bool = False
     abstract: LongText = ""
+    keywords: Line = ""
     abstract_en: LongText = ""
+    keywords_en: Line = ""
     preface: LongText = ""
+    thanks: LongText = ""
+    contents: bool = True
+    revisions: list[Revision] = Field(default=[], max_length=20)
     list_of_figures: bool = False
     list_of_tables: bool = False
 
 
 class SlideDesign(Model):
-    theme: Literal["akademik", "panel", "jurnal", "malam", "kartu", "poster"] = "akademik"
+    theme: Literal["akademik", "panel", "jurnal", "malam", "kartu", "poster", "kampus"] = "akademik"
     accent: Annotated[str, StringConstraints(pattern=r"^#[0-9A-Fa-f]{6}$")] | None = None
 
 
@@ -133,6 +160,7 @@ Block = Annotated[Paragraph | ListBlock | Figure | Table, Field(discriminator="t
 class Section(Model):
     id: Id
     title: Line = ""
+    level: Literal[2, 3] = 2
     role: Literal["background", "problem", "objective", "conclusion", "suggestion", "body"] = "body"
     blocks: list[Block] = Field(default=[], max_length=100)
     slide_points: list[Line] | None = Field(default=None, max_length=30)

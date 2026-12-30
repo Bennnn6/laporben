@@ -3,19 +3,20 @@ import Link from "next/link";
 import { LinkedDemo } from "@/components/landing/linked-demo";
 
 const RULES: [string, string][] = [
-  ["Kertas dan margin", "A4 dengan margin 4-3-3-3 cm atau 3-3-3-3 cm"],
+  ["Kertas dan margin", "A4 dengan margin 4-3-3-3 cm, 3-3-3-3 cm, atau 2,54 cm di semua sisi"],
   ["Huruf dan spasi", "Times New Roman 12 atau Arial 11, spasi 1,15 atau 1,5, rata kanan-kiri"],
   ["Nomor halaman", "Sampul tanpa nomor, daftar isi memakai i, isi dimulai dari 1"],
   ["Gambar dan tabel", "Nomor mengikuti bab, misalnya Gambar 4.1. Keterangan tabel di atas, gambar di bawah"],
   ["Daftar pustaka", "IEEE urut kemunculan di teks, APA urut abjad"],
   [
     "Jenis laporan",
-    "Tugas besar kelompok, makalah, praktikum, kerja praktik, dan tugas akhir. Ada susunan khusus Telkom University",
+    "Tugas besar, makalah, praktikum, Capstone Design, kerja praktik, dan tugas akhir. Susunan Telkom University mengikuti template fakultas",
   ],
   ["Slide", "Rasio 16:9, paling banyak lima poin per slide, teks lengkapnya masuk catatan pembicara"],
 ];
 
 const DESIGNS: [string, string][] = [
+  ["kampus", "Kampus"],
   ["akademik", "Akademik"],
   ["panel", "Panel"],
   ["jurnal", "Jurnal"],
@@ -66,12 +67,12 @@ export default function Home() {
         </section>
 
         <section className="mx-auto max-w-7xl px-5 pb-20 sm:px-8">
-          <h2 className="text-3xl font-bold tracking-tight">Enam desain slide</h2>
+          <h2 className="text-3xl font-bold tracking-tight">Tujuh desain slide</h2>
           <p className="mt-3 max-w-[56ch] text-lg">
             Isinya tetap sama, tampilannya bisa kamu ganti kapan saja. Warna utamanya bisa
             disesuaikan dengan warna kampus.
           </p>
-          <ul className="mt-8 grid gap-x-6 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-8 grid gap-x-6 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
             {DESIGNS.map(([id, name]) => (
               <li key={id}>
                 <Image
