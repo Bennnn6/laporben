@@ -24,6 +24,8 @@ Butuh Python 3.11+ dan Node.js 22+.
 1. Klik dua kali `pasang.bat` (sekali saja). Cache disimpan di `.cache` dalam folder ini, bukan di drive C, dan boleh dihapus setelah selesai.
 2. Klik dua kali `mulai.bat`. Browser membuka http://localhost:3000.
 
+Klik dua kali `unggah.bat` untuk menyimpan perubahan dan mengirimnya ke GitHub.
+
 ## Menjalankan di macOS atau Linux
 ```bash
 cd backend
