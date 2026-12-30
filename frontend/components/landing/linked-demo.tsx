@@ -82,7 +82,10 @@ export function LinkedDemo() {
         </div>
       </div>
       <div className="sheet mt-5 lg:absolute lg:right-0 lg:bottom-0 lg:mt-0 lg:w-[62%]">
-        <div className="slide-page bg-white">
+        <div
+          className="slide-page bg-white"
+          style={{ fontFamily: "Carlito, Calibri, sans-serif" }}
+        >
           <p
             className="absolute font-bold text-cover"
             style={{ left: "6%", top: "9%", fontSize: pt(34) }}

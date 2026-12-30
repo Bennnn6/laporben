@@ -25,7 +25,15 @@ Di luar cakupan: akun, database, kolaborasi, AI, editor rumus, laporan kelompok.
 - Caption gambar di bawah gambar, caption tabel di atas tabel, nomor `bab.urutan`.
 - Daftar isi berupa field Word. Nomor halamannya dihitung Word saat file dibuka.
 
+## Pedoman KP FTE Telkom University
+Sumber: Buku Panduan Kerja Praktik FTE Universitas Telkom 2022, https://bpe.telkomuniversity.ac.id/wp-content/uploads/2022/03/Buku-Panduan-KP-2022.pdf
+- Times New Roman 12, spasi 1,5, margin kiri 4 cm dan sisi lain 3 cm, sitasi bernomor.
+- Nomor halaman di kanan atas; halaman yang memuat judul bab memakai tengah bawah.
+- Empat bab: Pendahuluan, Profil Institusi, Kegiatan dan Pembahasan Kritis, Simpulan dan Saran.
+- Urutan halaman awal: pengesahan, abstrak, kata pengantar, daftar isi, daftar gambar, daftar tabel. Panduan menaruh kata pengantar setelah daftar isi; urutan ini mengikuti laporan mahasiswa yang dijadikan contoh.
+
 ## Aturan slide
+- Enam desain. Desain hanya mengubah tampilan, tidak pernah mengubah kata.
 - 16:9. Urutan: judul, latar belakang, rumusan dan tujuan, metodologi, hasil dan pembahasan, kesimpulan dan saran, terima kasih.
 - Bab II tidak masuk slide kecuali dinyalakan.
 - Paling banyak 5 poin per slide. Kalimat dipilih dan dipendekkan, tidak ditulis ulang. Pengguna boleh mengganti poin.

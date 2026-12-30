@@ -69,9 +69,20 @@ export function IdentityForm() {
           {...bind("title")}
         />
       </Field>
-      <Field label={isInternship ? "Tempat magang" : "Mata kuliah"}>
-        <TextInput {...bind("course")} />
-      </Field>
+      {isInternship ? (
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label="Tempat magang atau KP">
+            <TextInput placeholder="PT Contoh Nusantara" {...bind("course")} />
+          </Field>
+          <Field label="Periode">
+            <TextInput placeholder="1 Juli - 14 Agustus 2026" {...bind("period")} />
+          </Field>
+        </div>
+      ) : (
+        <Field label="Mata kuliah">
+          <TextInput {...bind("course")} />
+        </Field>
+      )}
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Nama">
           <TextInput id="nama" autoComplete="name" {...bind("author")} />
@@ -88,9 +99,22 @@ export function IdentityForm() {
         <Field label="Universitas" className="sm:col-span-2">
           <TextInput {...bind("university")} />
         </Field>
-        <Field label={isInternship ? "Dosen pembimbing" : "Dosen pengampu"}>
+        <Field label={isInternship ? "Pembimbing akademik" : "Dosen pengampu"}>
           <TextInput placeholder="Lengkap dengan gelar" {...bind("supervisor")} />
         </Field>
+        <Field label={isInternship ? "NIP pembimbing akademik" : "NIP dosen"}>
+          <TextInput inputMode="numeric" {...bind("supervisor_id")} />
+        </Field>
+        {isInternship && (
+          <>
+            <Field label="Pembimbing lapangan">
+              <TextInput {...bind("field_supervisor")} />
+            </Field>
+            <Field label="NIP pembimbing lapangan">
+              <TextInput inputMode="numeric" {...bind("field_supervisor_id")} />
+            </Field>
+          </>
+        )}
         <Field label="Tahun">
           <YearInput
             year={identity.year}

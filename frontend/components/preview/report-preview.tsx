@@ -3,7 +3,7 @@
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { DOC_TYPES } from "@/lib/draft";
 import { numericColumns } from "@/lib/table";
-import { roman, sentenceSpans, upper, type Labels } from "@/lib/text";
+import { plain, roman, sentenceSpans, upper, type Labels } from "@/lib/text";
 import type { Active, Block, Draft, Preview } from "@/lib/types";
 import { Inline } from "./inline";
 
@@ -78,56 +78,233 @@ function Page({
   );
 }
 
+type Line = [text: string, size?: number, bold?: boolean];
+
+function institution({ study_program, faculty, university, year }: Draft["identity"]): Line[] {
+  return [
+    [study_program.toUpperCase(), 14, true],
+    [faculty.toUpperCase(), 14, true],
+    [university.toUpperCase(), 14, true],
+    [String(year ?? ""), 14, true],
+  ];
+}
+
+function purpose({ course, doc_type }: Draft["identity"]): string {
+  if (!course) return "";
+  return doc_type === "magang"
+    ? `Dilaksanakan di ${course}`
+    : `Disusun untuk memenuhi tugas mata kuliah ${course}`;
+}
+
+function coverGroups({ identity, format }: Draft): (Line[] | "logo")[] {
+  const internship = identity.doc_type === "magang";
+  const title: Line = [upper(identity.title) || "JUDUL", 16, true];
+  const author = identity.author || "Nama";
+  if (format.guideline === "telu_fte") {
+    return [
+      "logo",
+      [[internship ? "LAPORAN KERJA PRAKTIK" : upper(DOC_TYPES[identity.doc_type]), 14, true], title],
+      internship
+        ? [
+            [identity.course.toUpperCase(), 14, true],
+            [identity.period && `Periode ${identity.period}`],
+          ]
+        : [[purpose(identity)]],
+      [["Oleh:"], [author, 12, true], [identity.student_id && `NIM ${identity.student_id}`, 12, true]],
+      identity.supervisor
+        ? [
+            [internship ? "Pembimbing Akademik:" : "Dosen Pengampu:"],
+            [identity.supervisor, 12, true],
+            [identity.supervisor_id && `NIP ${identity.supervisor_id}`],
+          ]
+        : [],
+      institution(identity),
+    ];
+  }
+  return [
+    [[upper(DOC_TYPES[identity.doc_type]), 14, true], title],
+    [[purpose(identity)]],
+    "logo",
+    [["Disusun oleh:"], [author, 12, true], [identity.student_id, 12, true]],
+    identity.supervisor
+      ? [
+          [internship ? "Dosen Pembimbing:" : "Dosen Pengampu:"],
+          [identity.supervisor, 12, true],
+        ]
+      : [],
+    institution(identity),
+  ];
+}
+
+function Lines({ lines }: { lines: Line[] }) {
+  return lines
+    .filter(([text]) => text)
+    .map(([text, size = 12, bold], index) => (
+      <p key={index} className={bold ? "font-bold" : ""} style={{ fontSize: pt(size) }}>
+        {text}
+      </p>
+    ));
+}
+
 function Cover({ draft }: { draft: Draft }) {
-  const { identity } = draft;
-  const purpose =
-    identity.course &&
-    (identity.doc_type === "magang"
-      ? `Dilaksanakan di ${identity.course}`
-      : `Disusun untuk memenuhi tugas mata kuliah ${identity.course}`);
+  const { logo } = draft.identity;
+  const groups = coverGroups(draft).filter((group) =>
+    group === "logo" ? logo : group.some(([text]) => text),
+  );
   return (
     <div
       className="flex flex-col items-center justify-between text-center leading-tight"
       style={{ minHeight: cm(23.7) }}
     >
-      <div className="font-bold">
-        <p style={{ fontSize: pt(14), marginBottom: pt(12) }}>
-          {upper(DOC_TYPES[identity.doc_type])}
-        </p>
-        <p style={{ fontSize: pt(16) }}>{upper(identity.title) || "JUDUL"}</p>
-      </div>
-      {purpose && <p>{purpose}</p>}
-      {identity.logo && (
-        // eslint-disable-next-line @next/next/no-img-element -- data URL dari pengguna
-        <img
-          src={identity.logo}
-          alt="Logo kampus"
-          className="object-contain"
-          style={{ width: cm(4), height: cm(4) }}
-        />
+      {groups.map((group, index) =>
+        group === "logo" ? (
+          // eslint-disable-next-line @next/next/no-img-element -- data URL dari pengguna
+          <img
+            key={index}
+            src={logo ?? ""}
+            alt="Logo kampus"
+            className="object-contain"
+            style={{ width: cm(4), height: cm(4) }}
+          />
+        ) : (
+          <div key={index}>
+            <Lines lines={group} />
+          </div>
+        ),
       )}
-      <div>
-        <p>Disusun oleh:</p>
-        <p className="font-bold">{identity.author || "Nama"}</p>
-        <p className="font-bold">{identity.student_id}</p>
-      </div>
-      {identity.supervisor && (
-        <div>
-          <p>{identity.doc_type === "magang" ? "Dosen Pembimbing:" : "Dosen Pengampu:"}</p>
-          <p className="font-bold">{identity.supervisor}</p>
-        </div>
-      )}
-      <div className="font-bold" style={{ fontSize: pt(14) }}>
-        <p>{identity.study_program.toUpperCase()}</p>
-        <p>{identity.faculty.toUpperCase()}</p>
-        <p>{identity.university.toUpperCase()}</p>
-        <p>{identity.year}</p>
-      </div>
     </div>
   );
 }
 
+function Approval({ draft }: { draft: Draft }) {
+  const { identity } = draft;
+  const internship = identity.doc_type === "magang";
+  const signers = [
+    [
+      internship ? "Pembimbing Akademik" : "Dosen Pengampu",
+      identity.supervisor,
+      identity.supervisor_id,
+    ],
+    ...(internship
+      ? [["Pembimbing Lapangan", identity.field_supervisor, identity.field_supervisor_id]]
+      : []),
+  ];
+  return (
+    <div className="space-y-[1.6em] text-center leading-tight">
+      <Heading>LEMBAR PENGESAHAN</Heading>
+      <Lines lines={[[upper(identity.title), 14, true]]} />
+      {internship && (
+        <div>
+          <Lines
+            lines={[
+              [identity.course.toUpperCase(), 12, true],
+              [identity.period && `Periode ${identity.period}`],
+            ]}
+          />
+        </div>
+      )}
+      <div>
+        <Lines
+          lines={[
+            ["Oleh:"],
+            [identity.author || "Nama", 12, true],
+            [identity.student_id && `NIM ${identity.student_id}`, 12, true],
+          ]}
+        />
+      </div>
+      <p>Mengetahui,</p>
+      <div className="flex justify-evenly">
+        {signers.map(([role, name, number]) => (
+          <div key={role}>
+            <p>{role}</p>
+            <p className={name ? "font-bold underline" : ""} style={{ marginTop: "4.5em" }}>
+              {name || "(...............................)"}
+            </p>
+            <p>NIP {number}</p>
+          </div>
+        ))}
+      </div>
+      {internship && <p style={{ paddingTop: "2em" }}>Tanda tangan dan stempel perusahaan</p>}
+    </div>
+  );
+}
+
+function Prose({ title, text, labels }: { title: string; text: string; labels: Labels }) {
+  return (
+    <>
+      <Heading>{title}</Heading>
+      {text
+        .split("\n")
+        .filter((line) => line.trim())
+        .map((line, index) => (
+          <p key={index} className="text-justify" style={{ textIndent: cm(1) }}>
+            <Inline text={line} labels={labels} />
+          </p>
+        ))}
+    </>
+  );
+}
+
+function Listing({ title, rows }: { title: string; rows: string[] }) {
+  return (
+    <>
+      <Heading>{title}</Heading>
+      <ul className="leading-snug">
+        {rows.map((row, index) => (
+          <li key={index} className="flex gap-1">
+            <span>{row}</span>
+            <span aria-hidden className="mb-[0.3em] grow border-b-2 border-dotted border-black/60" />
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** Urutannya sama dengan backend/app/docx_engine/front.py. */
+function frontPages(draft: Draft, labels: Labels): { key: string; content: ReactNode }[] {
+  const { front_matter: front, identity } = draft;
+  const pages: { key: string; content: ReactNode }[] = [];
+  if (front.approval) pages.push({ key: "pengesahan", content: <Approval draft={draft} /> });
+  if (front.abstract.trim())
+    pages.push({
+      key: "abstrak",
+      content: <Prose title="ABSTRAK" text={front.abstract} labels={labels} />,
+    });
+  if (front.preface.trim())
+    pages.push({
+      key: "pengantar",
+      content: (
+        <>
+          <Prose title="KATA PENGANTAR" text={front.preface} labels={labels} />
+          <p className="text-right" style={{ marginTop: pt(24) }}>
+            Penulis
+          </p>
+          <p className="text-right" style={{ marginTop: pt(42) }}>
+            {identity.author}
+          </p>
+        </>
+      ),
+    });
+  pages.push({ key: "isi", content: <Contents draft={draft} /> });
+
+  const blocks = draft.chapters.flatMap((chapter) => chapter.sections.flatMap((s) => s.blocks));
+  for (const [wanted, type, title] of [
+    [front.list_of_figures, "figure", "DAFTAR GAMBAR"],
+    [front.list_of_tables, "table", "DAFTAR TABEL"],
+  ] as const) {
+    const rows = blocks.flatMap((block) =>
+      block.type === type
+        ? [`${labels.assets[block.id] ?? ""} ${plain(block.caption, labels)}`]
+        : [],
+    );
+    if (wanted && rows.length) pages.push({ key: type, content: <Listing title={title} rows={rows} /> });
+  }
+  return pages;
+}
+
 function Contents({ draft }: { draft: Draft }) {
+  const { front_matter: front } = draft;
   const line = (text: string, level: number, key: string) => (
     <li
       key={key}
@@ -142,6 +319,9 @@ function Contents({ draft }: { draft: Draft }) {
     <>
       <Heading>DAFTAR ISI</Heading>
       <ul className="leading-snug">
+        {front.approval && line("LEMBAR PENGESAHAN", 1, "pengesahan")}
+        {front.abstract.trim() && line("ABSTRAK", 1, "abstrak")}
+        {front.preface.trim() && line("KATA PENGANTAR", 1, "pengantar")}
         {draft.chapters.map((chapter, index) => (
           <Fragment key={chapter.id}>
             {line(`BAB ${roman(index + 1)} ${upper(chapter.title)}`, 1, chapter.id)}
@@ -319,9 +499,11 @@ export function ReportPreview({ draft, preview, active, showMargins, onPick }: P
       <Page {...page}>
         <Cover draft={draft} />
       </Page>
-      <Page {...page} number="i">
-        <Contents draft={draft} />
-      </Page>
+      {frontPages(draft, labels).map(({ key, content }, index) => (
+        <Page key={key} {...page} number={roman(index + 1).toLowerCase()}>
+          {content}
+        </Page>
+      ))}
       {draft.chapters.map((chapter, index) => {
         const titled = chapter.sections.filter((section) => section.title);
         return (

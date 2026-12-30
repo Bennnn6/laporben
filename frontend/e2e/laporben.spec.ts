@@ -33,7 +33,10 @@ test("draf tetap ada setelah halaman dimuat ulang", async ({ page }) => {
 test("contoh data yang menimpa draf bisa diurungkan", async ({ page }) => {
   await page.goto("/editor");
   await page.locator("#judul").fill("Draf milik saya");
-  await page.getByRole("button", { name: "Isi contoh data" }).click();
+  await page.getByText("Isi contoh data").click();
+  const option = page.getByRole("button", { name: "Laporan praktikum" });
+  expect((await option.boundingBox())!.x).toBeGreaterThanOrEqual(0);
+  await option.click();
   await expect(page.locator("#judul")).toHaveValue(/Pengaruh Jarak/);
   await page.getByRole("button", { name: "Urungkan" }).click();
   await expect(page.locator("#judul")).toHaveValue("Draf milik saya");
@@ -72,7 +75,7 @@ test("memilih kalimat di slide membuka isiannya tanpa menggeser halaman", async 
 test("isi panel form tidak keluar dari layar", async ({ page }) => {
   await page.goto("/editor?contoh=1");
   const steps = page.getByRole("navigation", { name: "Langkah" }).getByRole("button");
-  for (let index = 0; index < 5; index += 1) {
+  for (let index = 0; index < 6; index += 1) {
     await steps.nth(index).click();
     const extra = await page
       .getByTestId("panel-form")
@@ -84,5 +87,43 @@ test("isi panel form tidak keluar dari layar", async ({ page }) => {
 test("teks slide judul berwarna putih", async ({ page, isMobile }) => {
   await page.goto("/editor?contoh=1");
   if (isMobile) await page.getByRole("button", { name: "Slide", exact: true }).click();
-  await expect(page.locator(".slide-page").first()).toHaveCSS("color", "rgb(255, 255, 255)");
+  await expect(page.locator(".slide-page").first().getByText(/^Pengaruh Jarak/)).toHaveCSS(
+    "color",
+    "rgb(255, 255, 255)",
+  );
+});
+
+test("mengganti desain mengubah pratinjau slide dan file PowerPoint", async ({ page }) => {
+  await page.goto("/editor?contoh=1");
+  const steps = page.getByRole("navigation", { name: "Langkah" }).getByRole("button");
+  await steps.nth(4).click();
+  await expect(page.getByRole("radio")).toHaveCount(6);
+  await page.getByRole("radio", { name: /Malam/ }).check();
+  await expect(page.locator(".sheet .slide-page").nth(1)).toHaveCSS(
+    "background-color",
+    "rgb(16, 24, 43)",
+  );
+  await page.getByRole("button", { name: "Hijau" }).click();
+  const request = page.waitForRequest("**/api/export/pptx");
+  await page.getByRole("button", { name: "Unduh keduanya" }).click();
+  expect((await request).postDataJSON().slides).toEqual({ theme: "malam", accent: "#1F6B4F" });
+});
+
+test("acak desain selalu memberi desain lain", async ({ page }) => {
+  await page.goto("/editor?contoh=1");
+  await page.getByRole("navigation", { name: "Langkah" }).getByRole("button").nth(4).click();
+  await expect(page.getByRole("radio")).toHaveCount(6);
+  let previous = "Akademik";
+  for (let turn = 0; turn < 5; turn += 1) {
+    await page.getByRole("button", { name: "Acak desain" }).click();
+    await expect(page.getByRole("radio", { name: new RegExp(previous) })).not.toBeChecked();
+    previous = (await page.locator("label:has(input[name=desain]:checked) .font-semibold").innerText()).trim();
+  }
+});
+
+test("contoh KP Telkom University menampilkan lembar pengesahan", async ({ page, isMobile }) => {
+  await page.goto("/editor?contoh=kp");
+  if (isMobile) await page.getByRole("button", { name: "Laporan", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "LEMBAR PENGESAHAN" })).toBeVisible();
+  await expect(page.getByText("LAPORAN KERJA PRAKTIK", { exact: true })).toBeVisible();
 });

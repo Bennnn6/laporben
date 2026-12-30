@@ -3,9 +3,9 @@
 import { get, set } from "idb-keyval";
 import { produce } from "immer";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchPreview } from "./api";
-import { emptyDraft, hasContent } from "./draft";
-import type { Draft, Preview } from "./types";
+import { fetchDesigns, fetchPreview } from "./api";
+import { completeDraft, emptyDraft, hasContent } from "./draft";
+import type { DesignSample, Draft, Preview } from "./types";
 
 const STORAGE_KEY = "laporben-draf";
 
@@ -14,14 +14,21 @@ export type Notice = { message: string; undo?: () => void };
 
 async function readSaved(): Promise<Draft | undefined> {
   try {
-    return await get<Draft>(STORAGE_KEY);
+    const saved = await get<Partial<Draft>>(STORAGE_KEY);
+    return saved && completeDraft(saved);
   } catch {
     return undefined;
   }
 }
 
-async function readSample(): Promise<Draft> {
-  const response = await fetch("/contoh.json");
+export const SAMPLES = {
+  praktikum: { file: "/contoh.json", label: "Laporan praktikum" },
+  kp: { file: "/contoh-kp.json", label: "Laporan KP Telkom University" },
+} as const;
+export type SampleName = keyof typeof SAMPLES;
+
+async function readSample(name: SampleName): Promise<Draft> {
+  const response = await fetch(SAMPLES[name].file);
   if (!response.ok) throw new Error("Contoh data gagal dimuat");
   return response.json();
 }
@@ -46,10 +53,10 @@ export function useDraft() {
   }, []);
 
   const loadSample = useCallback(
-    async (previous: Draft | null) => {
+    async (previous: Draft | null, name: SampleName) => {
       try {
-        const sample = await readSample();
-        replace(sample, previous, "Contoh data dimuat. Angka pengukurannya hanya ilustrasi.");
+        const sample = await readSample(name);
+        replace(sample, previous, "Contoh data dimuat. Nama dan angkanya hanya ilustrasi.");
       } catch {
         setDraft((current) => current ?? emptyDraft());
         setNotice({ message: "Contoh data gagal dimuat. Periksa koneksi, lalu coba lagi." });
@@ -64,9 +71,10 @@ export function useDraft() {
     started.current = true;
     void (async () => {
       const existing = await readSaved();
-      if (new URLSearchParams(window.location.search).has("contoh")) {
+      const wanted = new URLSearchParams(window.location.search).get("contoh");
+      if (wanted) {
         window.history.replaceState(null, "", window.location.pathname);
-        await loadSample(existing ?? null);
+        await loadSample(existing ?? null, wanted === "kp" ? "kp" : "praktikum");
       } else {
         setDraft(existing ?? emptyDraft());
       }
@@ -121,7 +129,7 @@ export function useDraft() {
     dismissNotice: () => setNotice(null),
     update,
     updateWithUndo,
-    fillSample: () => loadSample(draft),
+    fillSample: (name: SampleName) => loadSample(draft, name),
     reset: () => replace(emptyDraft(), draft, "Draf dikosongkan."),
   };
 }
@@ -149,4 +157,26 @@ export function usePreview(draft: Draft | null) {
   }, [draft, attempt]);
 
   return { preview, failed, retry: () => setAttempt((count) => count + 1) };
+}
+
+/** Contoh slide pengguna dalam semua desain. Hanya diminta saat langkah desain terbuka. */
+export function useDesigns(draft: Draft): DesignSample[] {
+  const [samples, setSamples] = useState<DesignSample[]>([]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        setSamples(await fetchDesigns(draft, controller.signal));
+      } catch {
+        // Pemberitahuan server mati sudah ditampilkan oleh pratinjau.
+      }
+    }, 150);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [draft]);
+
+  return samples;
 }

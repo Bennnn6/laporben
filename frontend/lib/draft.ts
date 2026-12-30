@@ -80,10 +80,28 @@ export function emptyDraft(): Draft {
       faculty: "",
       university: "",
       supervisor: "",
+      supervisor_id: "",
+      field_supervisor: "",
+      field_supervisor_id: "",
+      period: "",
       year: new Date().getFullYear(),
       logo: null,
     },
-    format: { margin: "4-3-3-3", font: "times", spacing: 1.5, citation_style: "ieee" },
+    format: {
+      guideline: "umum",
+      margin: "4-3-3-3",
+      font: "times",
+      spacing: 1.5,
+      citation_style: "ieee",
+    },
+    front_matter: {
+      approval: false,
+      abstract: "",
+      preface: "",
+      list_of_figures: false,
+      list_of_tables: false,
+    },
+    slides: { theme: "akademik", accent: null },
     chapters: [
       newChapter("Pendahuluan", "intro", [
         newSection("Latar Belakang", "background"),
@@ -106,6 +124,73 @@ export function emptyDraft(): Draft {
     ],
     references: [],
   };
+}
+
+/** Lengkapi draf yang disimpan sebelum ada kolom baru. */
+export function completeDraft(saved: Partial<Draft>): Draft {
+  const empty = emptyDraft();
+  return {
+    identity: { ...empty.identity, ...saved.identity },
+    format: { ...empty.format, ...saved.format },
+    front_matter: { ...empty.front_matter, ...saved.front_matter },
+    slides: { ...empty.slides, ...saved.slides },
+    chapters: saved.chapters?.length ? saved.chapters : empty.chapters,
+    references: saved.references ?? [],
+  };
+}
+
+/** Susunan bab dari Buku Panduan Kerja Praktik FTE Universitas Telkom 2022. */
+export function internshipChapters(): Chapter[] {
+  return [
+    newChapter("Pendahuluan", "intro", [
+      newSection("Latar Belakang Penugasan", "background"),
+      newSection("Lingkup Penugasan"),
+      newSection("Target Pemecahan Masalah", "body", "list"),
+      newSection("Metode Pelaksanaan"),
+      newSection("Rencana dan Penjadwalan Kerja", "body", "table"),
+      newSection("Ringkasan Sistematika Laporan"),
+    ]),
+    {
+      ...newChapter("Profil Institusi Kerja Praktik", "other", [
+        newSection("Profil Perusahaan"),
+        newSection("Struktur Organisasi", "body", "figure"),
+        newSection("Lokasi dan Unit Pelaksanaan Kerja"),
+      ]),
+      in_slides: false,
+    },
+    newChapter("Kegiatan Kerja Praktik dan Pembahasan Kritis", "result", [
+      newSection("Skematik Umum Sistem"),
+      newSection("Kegiatan dan Hasil"),
+      newSection("Pembahasan Kritis"),
+    ]),
+    newChapter("Simpulan dan Saran", "closing", [
+      newSection("Simpulan", "conclusion", "list"),
+      newSection("Saran", "suggestion", "list"),
+    ]),
+  ];
+}
+
+export function hasWriting(draft: Draft): boolean {
+  return draft.chapters.some((chapter) => chapter.sections.some((s) => s.blocks.some(isFilled)));
+}
+
+/** Pedoman KP ikut mengatur format, halaman awal, dan bab selama babnya masih kosong. */
+export function applyGuideline(draft: Draft, guideline: Draft["format"]["guideline"]): void {
+  draft.format.guideline = guideline;
+  if (guideline !== "telu_fte") return;
+  changeDocType(draft, "magang");
+  Object.assign(draft.format, {
+    margin: "4-3-3-3",
+    font: "times",
+    spacing: 1.5,
+    citation_style: "ieee",
+  });
+  Object.assign(draft.front_matter, {
+    approval: true,
+    list_of_figures: true,
+    list_of_tables: true,
+  });
+  if (!hasWriting(draft)) draft.chapters = internshipChapters();
 }
 
 /** Ganti jenis dokumen. Judul bab bawaan ikut menyesuaikan, judul buatan pengguna tidak. */
@@ -135,6 +220,6 @@ export function hasContent(draft: Draft): boolean {
   return (
     Boolean(draft.identity.title.trim() || draft.identity.author.trim()) ||
     draft.references.length > 0 ||
-    draft.chapters.some((chapter) => chapter.sections.some((s) => s.blocks.some(isFilled)))
+    hasWriting(draft)
   );
 }

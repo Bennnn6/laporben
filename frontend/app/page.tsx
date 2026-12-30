@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { LinkedDemo } from "@/components/landing/linked-demo";
 
@@ -7,7 +8,20 @@ const RULES: [string, string][] = [
   ["Nomor halaman", "Sampul tanpa nomor, daftar isi memakai i, isi dimulai dari 1"],
   ["Gambar dan tabel", "Nomor mengikuti bab, misalnya Gambar 4.1. Keterangan tabel di atas, gambar di bawah"],
   ["Daftar pustaka", "IEEE urut kemunculan di teks, APA urut abjad"],
+  [
+    "Kerja praktik",
+    "Tersedia format KP FTE Telkom University, lengkap dengan lembar pengesahan dan daftar gambar",
+  ],
   ["Slide", "Rasio 16:9, paling banyak lima poin per slide, teks lengkapnya masuk catatan pembicara"],
+];
+
+const DESIGNS: [string, string][] = [
+  ["akademik", "Akademik"],
+  ["panel", "Panel"],
+  ["jurnal", "Jurnal"],
+  ["malam", "Malam"],
+  ["kartu", "Kartu"],
+  ["poster", "Poster"],
 ];
 
 const LINK = "inline-flex min-h-12 items-center rounded-md px-5 font-semibold";
@@ -49,6 +63,28 @@ export default function Home() {
               Klik salah satu kalimat untuk melihat pasangannya di file lain.
             </p>
           </div>
+        </section>
+
+        <section className="mx-auto max-w-7xl px-5 pb-20 sm:px-8">
+          <h2 className="text-3xl font-bold tracking-tight">Enam desain slide</h2>
+          <p className="mt-3 max-w-[56ch] text-lg">
+            Isinya tetap sama, tampilannya bisa kamu ganti kapan saja. Warna utamanya bisa
+            disesuaikan dengan warna kampus.
+          </p>
+          <ul className="mt-8 grid gap-x-6 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+            {DESIGNS.map(([id, name]) => (
+              <li key={id}>
+                <Image
+                  src={`/desain/${id}.webp`}
+                  alt={`Contoh slide dengan desain ${name}`}
+                  width={800}
+                  height={450}
+                  className="h-auto w-full shadow-sheet"
+                />
+                <p className="mt-2.5 font-semibold">{name}</p>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section className="bg-paper">

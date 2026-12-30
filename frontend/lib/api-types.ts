@@ -38,6 +38,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/designs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Designs
+         * @description Slide judul dan satu slide isi dalam semua desain, untuk dipilih pengguna.
+         */
+        post: operations["designs_api_designs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export/docx": {
         parameters: {
             query?: never;
@@ -102,6 +122,95 @@ export interface components {
              */
             sections: components["schemas"]["Section"][];
         };
+        /** Colors */
+        Colors: {
+            /** Background */
+            background: string;
+            /** Surface */
+            surface: string;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+            /** Accent */
+            accent: string;
+            /** On Accent */
+            on_accent: string;
+            /** Muted */
+            muted: string;
+            /**
+             * Paper
+             * @default #FFFFFF
+             */
+            paper: string;
+        };
+        /** Content */
+        Content: {
+            /**
+             * Background
+             * @default background
+             * @enum {string}
+             */
+            background: "background" | "surface" | "text" | "title" | "accent" | "on_accent" | "muted" | "paper";
+            /**
+             * Shapes
+             * @default []
+             */
+            shapes: components["schemas"]["Shape"][];
+            title: components["schemas"]["TextStyle"];
+            /** Body */
+            body: [
+                number,
+                number,
+                number,
+                number
+            ];
+            /**
+             * Body Size
+             * @default 24
+             */
+            body_size: number;
+            /**
+             * Column Size
+             * @default 20
+             */
+            column_size: number;
+            footer: components["schemas"]["TextStyle"];
+            number: components["schemas"]["TextStyle"];
+        };
+        /** Cover */
+        Cover: {
+            /**
+             * Background
+             * @enum {string}
+             */
+            background: "background" | "surface" | "text" | "title" | "accent" | "on_accent" | "muted" | "paper";
+            /**
+             * Shapes
+             * @default []
+             */
+            shapes: components["schemas"]["Shape"][];
+            title: components["schemas"]["TextStyle"];
+            info: components["schemas"]["TextStyle"];
+            /** Logo */
+            logo: [
+                number,
+                number,
+                number,
+                number
+            ];
+            /**
+             * Logo Card
+             * @default false
+             */
+            logo_card: boolean;
+        };
+        /** DesignSample */
+        DesignSample: {
+            theme: components["schemas"]["ResolvedTheme"];
+            /** Slides */
+            slides: components["schemas"]["Slide"][];
+        };
         /** Figure */
         Figure: {
             /**
@@ -118,6 +227,52 @@ export interface components {
             caption: string;
             /** Image */
             image?: string | null;
+        };
+        /** Fonts */
+        Fonts: {
+            /**
+             * Heading
+             * @default Calibri
+             * @enum {string}
+             */
+            heading: "Calibri" | "Cambria" | "Arial";
+            /**
+             * Body
+             * @default Calibri
+             * @enum {string}
+             */
+            body: "Calibri" | "Cambria" | "Arial";
+        };
+        /**
+         * FrontMatter
+         * @description Halaman sebelum Bab I. Teks kosong berarti halamannya tidak dibuat.
+         */
+        FrontMatter: {
+            /**
+             * Approval
+             * @default false
+             */
+            approval: boolean;
+            /**
+             * Abstract
+             * @default
+             */
+            abstract: string;
+            /**
+             * Preface
+             * @default
+             */
+            preface: string;
+            /**
+             * List Of Figures
+             * @default false
+             */
+            list_of_figures: boolean;
+            /**
+             * List Of Tables
+             * @default false
+             */
+            list_of_tables: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -172,6 +327,26 @@ export interface components {
              * @default
              */
             supervisor: string;
+            /**
+             * Supervisor Id
+             * @default
+             */
+            supervisor_id: string;
+            /**
+             * Field Supervisor
+             * @default
+             */
+            field_supervisor: string;
+            /**
+             * Field Supervisor Id
+             * @default
+             */
+            field_supervisor_id: string;
+            /**
+             * Period
+             * @default
+             */
+            period: string;
             /** Year */
             year?: number | null;
             /** Logo */
@@ -226,6 +401,7 @@ export interface components {
             bibliography: components["schemas"]["PreviewEntry"][];
             /** Slides */
             slides: components["schemas"]["Slide"][];
+            theme: components["schemas"]["ResolvedTheme"];
         };
         /** PreviewEntry */
         PreviewEntry: {
@@ -249,6 +425,7 @@ export interface components {
             identity: components["schemas"]["Identity"];
             /**
              * @default {
+             *       "guideline": "umum",
              *       "margin": "4-3-3-3",
              *       "font": "times",
              *       "spacing": 1.5,
@@ -256,6 +433,22 @@ export interface components {
              *     }
              */
             format: components["schemas"]["ReportFormat"];
+            /**
+             * @default {
+             *       "approval": false,
+             *       "abstract": "",
+             *       "preface": "",
+             *       "list_of_figures": false,
+             *       "list_of_tables": false
+             *     }
+             */
+            front_matter: components["schemas"]["FrontMatter"];
+            /**
+             * @default {
+             *       "theme": "akademik"
+             *     }
+             */
+            slides: components["schemas"]["SlideDesign"];
             /** Chapters */
             chapters: components["schemas"]["Chapter"][];
             /**
@@ -333,6 +526,12 @@ export interface components {
         /** ReportFormat */
         ReportFormat: {
             /**
+             * Guideline
+             * @default umum
+             * @enum {string}
+             */
+            guideline: "umum" | "telu_fte";
+            /**
              * Margin
              * @default 4-3-3-3
              * @enum {string}
@@ -357,6 +556,59 @@ export interface components {
              */
             citation_style: "ieee" | "apa";
         };
+        /** ResolvedTheme */
+        ResolvedTheme: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Accent */
+            accent: string;
+            /**
+             * Dark
+             * @default false
+             */
+            dark: boolean;
+            /**
+             * Tinted
+             * @default false
+             */
+            tinted: boolean;
+            /**
+             * @default {
+             *       "heading": "Calibri",
+             *       "body": "Calibri"
+             *     }
+             */
+            fonts: components["schemas"]["Fonts"];
+            colors: components["schemas"]["Colors"];
+            cover: components["schemas"]["Cover"];
+            content: components["schemas"]["Content"];
+            /**
+             * Points
+             * @default list
+             * @enum {string}
+             */
+            points: "list" | "cards";
+            /**
+             * Asset Side
+             * @default right
+             * @enum {string}
+             */
+            asset_side: "right" | "left" | "alternate" | "below";
+            /**
+             * Column Cards
+             * @default false
+             */
+            column_cards: boolean;
+            /**
+             * Image Card
+             * @default false
+             */
+            image_card: boolean;
+        };
         /** Section */
         Section: {
             /** Id */
@@ -379,6 +631,27 @@ export interface components {
             blocks: (components["schemas"]["Paragraph"] | components["schemas"]["ListBlock"] | components["schemas"]["Figure"] | components["schemas"]["Table"])[];
             /** Slide Points */
             slide_points?: string[] | null;
+        };
+        /** Shape */
+        Shape: {
+            /**
+             * Kind
+             * @default rect
+             * @enum {string}
+             */
+            kind: "rect" | "ellipse";
+            /** Box */
+            box: [
+                number,
+                number,
+                number,
+                number
+            ];
+            /**
+             * Color
+             * @enum {string}
+             */
+            color: "background" | "surface" | "text" | "title" | "accent" | "on_accent" | "muted" | "paper";
         };
         /** Slide */
         Slide: {
@@ -406,6 +679,36 @@ export interface components {
              * @default
              */
             notes: string;
+            /**
+             * Title Size
+             * @default 0
+             */
+            title_size: number;
+            /**
+             * Asset Box
+             * @default [
+             *       0,
+             *       0,
+             *       0,
+             *       0
+             *     ]
+             */
+            asset_box: [
+                number,
+                number,
+                number,
+                number
+            ];
+            /**
+             * Cards
+             * @default []
+             */
+            cards: [
+                number,
+                number,
+                number,
+                number
+            ][];
         };
         /** SlideColumn */
         SlideColumn: {
@@ -418,6 +721,52 @@ export interface components {
             points: components["schemas"]["SlidePoint"][];
             /** Start */
             start?: number | null;
+            /**
+             * Box
+             * @default [
+             *       0,
+             *       0,
+             *       0,
+             *       0
+             *     ]
+             */
+            box: [
+                number,
+                number,
+                number,
+                number
+            ];
+            /**
+             * Heading Box
+             * @default [
+             *       0,
+             *       0,
+             *       0,
+             *       0
+             *     ]
+             */
+            heading_box: [
+                number,
+                number,
+                number,
+                number
+            ];
+            /**
+             * Size
+             * @default 0
+             */
+            size: number;
+        };
+        /** SlideDesign */
+        SlideDesign: {
+            /**
+             * Theme
+             * @default akademik
+             * @enum {string}
+             */
+            theme: "akademik" | "panel" | "jurnal" | "malam" | "kartu" | "poster";
+            /** Accent */
+            accent?: string | null;
         };
         /** SlidePoint */
         SlidePoint: {
@@ -452,6 +801,45 @@ export interface components {
              * @default []
              */
             rows: string[][];
+        };
+        /** TextStyle */
+        TextStyle: {
+            /** Box */
+            box: [
+                number,
+                number,
+                number,
+                number
+            ];
+            /** Size */
+            size: number;
+            /**
+             * Smallest
+             * @default 20
+             */
+            smallest: number;
+            /**
+             * Color
+             * @enum {string}
+             */
+            color: "background" | "surface" | "text" | "title" | "accent" | "on_accent" | "muted" | "paper";
+            /**
+             * Bold
+             * @default false
+             */
+            bold: boolean;
+            /**
+             * Align
+             * @default l
+             * @enum {string}
+             */
+            align: "l" | "ctr" | "r";
+            /**
+             * Anchor
+             * @default t
+             * @enum {string}
+             */
+            anchor: "t" | "ctr" | "b";
         };
         /** ValidationError */
         ValidationError: {
@@ -517,6 +905,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Preview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    designs_api_designs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectPayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DesignSample"][];
                 };
             };
             /** @description Validation Error */

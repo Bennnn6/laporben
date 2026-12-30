@@ -20,6 +20,9 @@ export type BlockOf<Type extends BlockType> = Extract<Block, { type: Type }>;
 export type Reference = Draft["references"][number];
 export type Preview = Schemas["Preview"];
 export type Slide = Preview["slides"][number];
+export type Theme = Preview["theme"];
+export type DesignSample = Schemas["DesignSample"];
+export type SlideDesign = Draft["slides"];
 export type SlideColumn = Slide["columns"][number];
 
 /** Kalimat yang sedang diedit, disorot di laporan dan slide. */

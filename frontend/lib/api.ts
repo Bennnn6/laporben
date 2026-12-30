@@ -1,4 +1,4 @@
-import type { Draft, Preview } from "./types.ts";
+import type { DesignSample, Draft, Preview } from "./types.ts";
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
@@ -43,6 +43,12 @@ function withoutImages(draft: Draft): Draft {
 export async function fetchPreview(draft: Draft, signal: AbortSignal): Promise<Preview> {
   const response = await post("preview", JSON.stringify(withoutImages(draft)), signal);
   if (!response.ok) throw new Error(`Pratinjau gagal: ${response.status}`);
+  return response.json();
+}
+
+export async function fetchDesigns(draft: Draft, signal: AbortSignal): Promise<DesignSample[]> {
+  const response = await post("designs", JSON.stringify(withoutImages(draft)), signal);
+  if (!response.ok) throw new Error(`Desain gagal dimuat: ${response.status}`);
   return response.json();
 }
 

@@ -5,9 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import { downloadFile, ExportError, type FileKind } from "@/lib/api";
 import { findIssues, type Issue, type Step } from "@/lib/checks";
 import { sentenceSpans } from "@/lib/text";
-import { useDraft, usePreview } from "@/lib/use-draft";
+import { SAMPLES, useDraft, usePreview, type SampleName } from "@/lib/use-draft";
 import type { Active, Draft } from "@/lib/types";
 import { ChaptersForm } from "./form/chapters-form";
+import { DesignForm } from "./form/design-form";
 import { EditorProvider, findBlock } from "./form/context";
 import { FormatForm } from "./form/format-form";
 import { IdentityForm } from "./form/identity-form";
@@ -21,7 +22,8 @@ const STEPS: { id: Step; label: string; short: string }[] = [
   { id: "format", label: "Format", short: "Format" },
   { id: "isi", label: "Isi bab", short: "Isi" },
   { id: "pustaka", label: "Pustaka", short: "Pustaka" },
-  { id: "unduh", label: "Cek dan unduh", short: "Unduh" },
+  { id: "desain", label: "Desain slide", short: "Desain" },
+  { id: "unduh", label: "Unduh", short: "Unduh" },
 ];
 
 type View = "form" | "laporan" | "slide";
@@ -78,6 +80,41 @@ function IssueList({ issues, onOpen }: { issues: Issue[]; onOpen: (issue: Issue)
         </ul>
       </div>
     ));
+}
+
+function SampleMenu({ onPick }: { onPick: (name: SampleName) => void }) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  return (
+    <details
+      ref={menu}
+      className="relative"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") event.currentTarget.open = false;
+      }}
+    >
+      <summary className="flex min-h-10 list-none items-center rounded-md border border-white/40 px-3.5 py-2 text-sm font-semibold whitespace-nowrap hover:bg-white/10 max-sm:px-2.5 [&::-webkit-details-marker]:hidden">
+        Isi contoh data
+      </summary>
+      <div className="absolute top-full right-0 z-20 mt-1.5 w-max max-sm:fixed max-sm:top-15 max-sm:right-4 max-sm:mt-0 rounded-lg bg-paper p-1.5 text-ink shadow-sheet">
+        {Object.entries(SAMPLES).map(([name, { label }]) => (
+          <button
+            key={name}
+            type="button"
+            className="block min-h-11 w-full rounded-md px-3 text-left font-medium hover:bg-tint"
+            onClick={() => {
+              if (menu.current) menu.current.open = false;
+              onPick(name as SampleName);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </details>
+  );
 }
 
 export function Editor() {
@@ -180,9 +217,7 @@ export function Editor() {
             {draft.identity.title || "Draf tanpa judul"}
           </p>
           <div className="ml-auto flex gap-2">
-            <Button kind="onCover" className="max-sm:px-2.5" onClick={editor.fillSample}>
-              Isi contoh data
-            </Button>
+            <SampleMenu onPick={editor.fillSample} />
             <Button
               kind="marker"
               className="max-sm:px-2.5"
@@ -235,6 +270,7 @@ export function Editor() {
               {step === "format" && <FormatForm />}
               {step === "isi" && <ChaptersForm selected={chapterId} onSelect={setChapterId} />}
               {step === "pustaka" && <ReferencesForm />}
+              {step === "desain" && <DesignForm />}
               {step === "unduh" && (
                 <div className="space-y-7">
                   <IssueList issues={issues} onOpen={(issue) => open(issue.target, issue.step)} />
