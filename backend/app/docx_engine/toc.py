@@ -23,20 +23,25 @@ def front_entries(payload: ProjectPayload) -> list[str]:
     front = payload.front_matter
     pages = [
         ("LEMBAR PENGESAHAN", front.approval),
+        ("LEMBAR PERNYATAAN ORISINALITAS", front.originality),
         ("ABSTRAK", front.abstract.strip()),
+        ("ABSTRACT", front.abstract_en.strip()),
         ("KATA PENGANTAR", front.preface.strip()),
     ]
     return [title for title, present in pages if present]
 
 
 def toc_entries(payload: ProjectPayload, has_references: bool) -> list[tuple[int, str]]:
+    plain = payload.format.chapter_style == "angka"
     entries = []
     for number, chapter in enumerate(payload.chapters, start=1):
-        entries.append((1, f"BAB {roman(number)} {upper(chapter.title)}"))
+        numbered = f"{number}. {chapter.title}"
+        with_word = f"BAB {roman(number)} {upper(chapter.title)}"
+        entries.append((1, numbered if plain else with_word))
         titled = [section for section in chapter.sections if section.title]
         entries += [(2, f"{number}.{i}\t{s.title}") for i, s in enumerate(titled, start=1)]
     if has_references:
-        entries.append((1, "DAFTAR PUSTAKA"))
+        entries.append((1, "Daftar Pustaka" if plain else "DAFTAR PUSTAKA"))
     return entries
 
 

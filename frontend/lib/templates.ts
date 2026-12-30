@@ -1,0 +1,211 @@
+import { generalChapters, hasWriting, newChapter, newSection, openingChapter } from "./draft.ts";
+import type { Chapter, Draft, Identity } from "./types.ts";
+
+export type Campus = Draft["format"]["guideline"];
+export type ReportType = Identity["doc_type"];
+
+type Template = {
+  label: string;
+  hint: string;
+  /** Dari mana susunannya, supaya pengguna tahu kapan harus mengecek lagi. */
+  note?: string;
+  format?: Partial<Draft["format"]>;
+  front?: Partial<Draft["front_matter"]>;
+  chapters: () => Chapter[];
+};
+
+export const CAMPUSES: Campus[] = ["telkom", "umum"];
+export const REPORT_TYPES: ReportType[] = ["tugas_besar", "makalah", "praktikum", "magang", "ta"];
+
+const TELKOM = { university: "Universitas Telkom", city: "Bandung" };
+
+const closing = (title = "Penutup", conclusion = "Kesimpulan") =>
+  newChapter(title, "closing", [
+    newSection(conclusion, "conclusion", "list"),
+    newSection("Saran", "suggestion", "list"),
+  ]);
+
+const projectChapters = () => [
+  openingChapter(),
+  newChapter("Dasar Teori", "theory"),
+  newChapter("Perancangan", "method", [
+    newSection("Alur Pengerjaan", "body", "list"),
+    newSection("Rancangan Sistem"),
+  ]),
+  newChapter("Hasil dan Analisis", "result", [newSection("Hasil"), newSection("Analisis")]),
+  closing(),
+];
+
+const paperChapters = () => [
+  openingChapter(),
+  newChapter("Pembahasan", "result", [newSection("Pokok Bahasan"), newSection("Analisis")]),
+  closing(),
+];
+
+/** Urutan bagian laporan praktikum Fisika Dasar Telkom University. */
+const labChapters = () => [
+  newChapter("Tujuan Praktikum", "intro", [newSection("", "objective", "list")]),
+  newChapter("Alat dan Bahan", "method", [newSection("", "body", "list")]),
+  newChapter("Dasar Teori", "theory"),
+  newChapter("Pengolahan Data", "result", [newSection("", "body", "table")]),
+  newChapter("Analisis", "result"),
+  newChapter("Kesimpulan", "closing", [newSection("", "conclusion", "list")]),
+];
+
+/** Empat bab dari Buku Panduan Kerja Praktik FTE Universitas Telkom 2022. */
+const internshipChapters = () => [
+  newChapter("Pendahuluan", "intro", [
+    newSection("Latar Belakang Penugasan", "background"),
+    newSection("Lingkup Penugasan"),
+    newSection("Target Pemecahan Masalah", "body", "list"),
+    newSection("Metode Pelaksanaan"),
+    newSection("Rencana dan Penjadwalan Kerja", "body", "table"),
+    newSection("Ringkasan Sistematika Laporan"),
+  ]),
+  {
+    ...newChapter("Profil Institusi Kerja Praktik", "other", [
+      newSection("Profil Perusahaan"),
+      newSection("Struktur Organisasi", "body", "figure"),
+      newSection("Lokasi dan Unit Pelaksanaan Kerja"),
+    ]),
+    in_slides: false,
+  },
+  newChapter("Kegiatan Kerja Praktik dan Pembahasan Kritis", "result", [
+    newSection("Skematik Umum Sistem"),
+    newSection("Kegiatan dan Hasil"),
+    newSection("Pembahasan Kritis"),
+  ]),
+  closing("Simpulan dan Saran", "Simpulan"),
+];
+
+const thesisChapters = () => [
+  newChapter("Pendahuluan", "intro", [
+    newSection("Latar Belakang", "background"),
+    newSection("Rumusan Masalah", "problem", "list"),
+    newSection("Tujuan dan Manfaat", "objective", "list"),
+    newSection("Batasan Masalah", "body", "list"),
+    newSection("Metode Penelitian"),
+    newSection("Sistematika Penulisan"),
+  ]),
+  newChapter("Tinjauan Pustaka", "theory"),
+  newChapter("Perancangan Sistem", "method", [
+    newSection("Desain Sistem"),
+    newSection("Skenario Pengujian", "body", "list"),
+  ]),
+  newChapter("Hasil dan Analisis", "result", [newSection("Hasil Pengujian"), newSection("Analisis")]),
+  closing("Kesimpulan dan Saran"),
+];
+
+/** Aturan tertulis di panduan KP dan template TA. */
+const BOOK_FORMAT: Template["format"] = {
+  margin: "4-3-3-3",
+  font: "times",
+  spacing: 1.5,
+  citation_style: "ieee",
+};
+const LISTS = { list_of_figures: true, list_of_tables: true };
+const COMMON_PRACTICE =
+  "Susunan ini mengikuti yang umum dipakai mahasiswa, bukan aturan resmi kampus. Kalau dosen minta format lain, ikuti dosen.";
+
+const TEMPLATES: Record<Campus, Record<ReportType, Template>> = {
+  telkom: {
+    tugas_besar: {
+      label: "Tugas besar",
+      hint: "Kelompok, lima bab",
+      note: COMMON_PRACTICE,
+      chapters: projectChapters,
+    },
+    makalah: {
+      label: "Makalah atau tugas",
+      hint: "Sendiri atau kelompok, tiga bab",
+      note: COMMON_PRACTICE,
+      chapters: paperChapters,
+    },
+    praktikum: {
+      label: "Laporan praktikum",
+      hint: "Enam bagian bernomor, tanpa bab",
+      note: "Urutan bagiannya dari praktikum Fisika Dasar. Kalau labmu punya modul sendiri, ikuti modul itu.",
+      format: { chapter_style: "angka" },
+      chapters: labChapters,
+    },
+    magang: {
+      label: "Kerja praktik (KP)",
+      hint: "Empat bab dan lembar pengesahan",
+      note: "Dari Buku Panduan KP Fakultas Teknik Elektro 2022. Cek panduan terbaru di fakultasmu.",
+      format: { ...BOOK_FORMAT, page_number: "kanan_atas" },
+      front: { approval: true, ...LISTS },
+      chapters: internshipChapters,
+    },
+    ta: {
+      label: "Tugas akhir",
+      hint: "Dua pembimbing, orisinalitas, abstract",
+      note: "Dari formulir pengesahan Teknik Elektro dan template TA Teknik Telekomunikasi. Fakultas lain bisa berbeda, jadi cek panduan terbaru.",
+      format: { ...BOOK_FORMAT, page_number: "kanan_atas" },
+      front: { approval: true, originality: true, ...LISTS },
+      chapters: thesisChapters,
+    },
+  },
+  umum: {
+    tugas_besar: { label: "Tugas besar", hint: "Kelompok, lima bab", chapters: projectChapters },
+    makalah: {
+      label: "Makalah",
+      hint: "Lima bab dengan tinjauan pustaka",
+      chapters: () => generalChapters("Tinjauan Pustaka", "Metodologi"),
+    },
+    praktikum: {
+      label: "Laporan praktikum",
+      hint: "Lima bab",
+      chapters: () => generalChapters("Dasar Teori", "Metodologi"),
+    },
+    magang: {
+      label: "Laporan magang",
+      hint: "Lima bab, tempat magang di sampul",
+      chapters: () => generalChapters("Tinjauan Pustaka", "Metodologi Pelaksanaan"),
+    },
+    ta: {
+      label: "Tugas akhir",
+      hint: "Dua pembimbing, orisinalitas, abstract",
+      note: "Aturan tugas akhir berbeda di tiap kampus. Cocokkan dengan panduanmu.",
+      front: { approval: true, originality: true, ...LISTS },
+      chapters: thesisChapters,
+    },
+  },
+};
+
+export function templateFor(campus: Campus, type: ReportType): Template {
+  return TEMPLATES[campus][type];
+}
+
+const current = (draft: Draft) => templateFor(draft.format.guideline, draft.identity.doc_type);
+
+/** Susunan bab kosong untuk jenis laporan draf ini. */
+export function chaptersFor(draft: Draft): Chapter[] {
+  return current(draft).chapters();
+}
+
+export function usesTemplateChapters(draft: Draft): boolean {
+  const titles = (chapters: Chapter[]) => chapters.map((chapter) => chapter.title).join("\n");
+  return titles(draft.chapters) === titles(chaptersFor(draft));
+}
+
+/** Ganti kampus atau jenis laporan. Bab hanya diganti selama belum ada yang ditulis. */
+export function applyTemplate(draft: Draft, campus: Campus, type: ReportType): void {
+  const { identity } = draft;
+  draft.format.guideline = campus;
+  identity.doc_type = type;
+  const template = current(draft);
+  Object.assign(draft.format, { page_number: "bawah", chapter_style: "bab" }, template.format);
+  Object.assign(
+    draft.front_matter,
+    { approval: false, originality: false, list_of_figures: false, list_of_tables: false },
+    template.front,
+  );
+  if (campus === "telkom" && !identity.university.trim()) {
+    identity.university = TELKOM.university;
+    identity.city ||= TELKOM.city;
+  } else if (campus === "umum" && identity.university === TELKOM.university) {
+    identity.university = "";
+    if (identity.city === TELKOM.city) identity.city = "";
+  }
+  if (!hasWriting(draft)) draft.chapters = template.chapters();
+}

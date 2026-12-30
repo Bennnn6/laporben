@@ -1,0 +1,453 @@
+{
+ "identity": {
+  "title": "Pengaruh Jarak terhadap Kuat Sinyal dan Throughput WiFi 2,4 GHz di Dalam Ruangan",
+  "doc_type": "tugas_besar",
+  "city": "Bandung",
+  "title_en": "",
+  "members": [
+   {
+    "name": "Mahasiswa Dua",
+    "student_id": "0000000002"
+   },
+   {
+    "name": "Mahasiswa Tiga",
+    "student_id": "0000000003"
+   },
+   {
+    "name": "Mahasiswa Empat",
+    "student_id": "0000000004"
+   }
+  ],
+  "group_name": "Kelompok 1",
+  "class_name": "TT-00-01",
+  "supervisor_2": "",
+  "supervisor_2_id": "",
+  "assistant": "",
+  "course": "Komunikasi Nirkabel",
+  "author": "Mahasiswa Satu",
+  "student_id": "0000000001",
+  "study_program": "S1 Teknik Telekomunikasi",
+  "faculty": "Fakultas Teknik Elektro",
+  "university": "Universitas Telkom",
+  "supervisor": "Nama Dosen, S.T., M.T.",
+  "supervisor_id": "",
+  "field_supervisor": "",
+  "field_supervisor_id": "",
+  "period": "",
+  "year": 2026,
+  "logo": null
+ },
+ "format": {
+  "guideline": "telkom",
+  "page_number": "bawah",
+  "chapter_style": "bab",
+  "margin": "4-3-3-3",
+  "font": "times",
+  "spacing": 1.5,
+  "citation_style": "ieee"
+ },
+ "front_matter": {
+  "approval": false,
+  "originality": false,
+  "abstract_en": "",
+  "abstract": "",
+  "preface": "Puji syukur kami panjatkan ke hadirat Tuhan Yang Maha Esa karena laporan tugas besar ini selesai tepat waktu.\nKami berterima kasih kepada dosen pengampu dan semua pihak yang membantu. Kritik dan saran kami terima untuk perbaikan laporan ini.",
+  "list_of_figures": false,
+  "list_of_tables": false
+ },
+ "slides": {
+  "theme": "kartu",
+  "accent": "#B3261E"
+ },
+ "chapters": [
+  {
+   "id": "bab-1",
+   "role": "intro",
+   "title": "Pendahuluan",
+   "in_slides": true,
+   "sections": [
+    {
+     "id": "latar",
+     "title": "Latar Belakang",
+     "role": "background",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "latar-1",
+       "text": "Jaringan WiFi menjadi sarana utama mahasiswa untuk mengakses materi kuliah di laboratorium. Namun, kecepatan yang diterima sering berbeda antara meja di dekat *access point* dan meja di ujung ruangan."
+      },
+      {
+       "type": "paragraph",
+       "id": "latar-2",
+       "text": "Perbedaan itu terjadi karena daya sinyal turun seiring jarak dan terhalang dinding maupun perabot [@rappaport]. Standar IEEE 802.11 menurunkan laju data ketika kualitas sinyal memburuk, sehingga *throughput* ikut turun [@ieee80211]."
+      },
+      {
+       "type": "paragraph",
+       "id": "latar-3",
+       "text": "Tugas besar ini mengukur kuat sinyal dan *throughput* pada enam jarak berbeda. Hasilnya dipakai untuk menentukan jarak kerja yang masih layak di laboratorium."
+      }
+     ],
+     "slide_points": null
+    },
+    {
+     "id": "rumusan",
+     "title": "Rumusan Masalah",
+     "role": "problem",
+     "blocks": [
+      {
+       "type": "list",
+       "id": "rumusan-1",
+       "items": [
+        "Bagaimana pengaruh jarak terhadap nilai RSSI?",
+        "Bagaimana hubungan RSSI dengan *throughput* yang diterima?",
+        "Berapa nilai eksponen *path loss* ruangan laboratorium?"
+       ],
+       "ordered": true
+      }
+     ],
+     "slide_points": null
+    },
+    {
+     "id": "tujuan",
+     "title": "Tujuan",
+     "role": "objective",
+     "blocks": [
+      {
+       "type": "list",
+       "id": "tujuan-1",
+       "items": [
+        "Mengukur RSSI pada jarak 1 sampai 15 meter.",
+        "Membandingkan *throughput* pada setiap titik ukur.",
+        "Menghitung eksponen *path loss* dengan model *log-distance*."
+       ],
+       "ordered": true
+      }
+     ],
+     "slide_points": null
+    }
+   ]
+  },
+  {
+   "id": "bab-2",
+   "role": "theory",
+   "title": "Dasar Teori",
+   "in_slides": false,
+   "sections": [
+    {
+     "id": "rssi",
+     "title": "Received Signal Strength Indicator",
+     "role": "body",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "rssi-1",
+       "text": "*Received Signal Strength Indicator* (RSSI) menyatakan daya sinyal yang diterima perangkat dalam satuan dBm. Nilainya negatif; semakin mendekati nol, semakin kuat sinyalnya."
+      }
+     ],
+     "slide_points": null
+    },
+    {
+     "id": "pathloss",
+     "title": "Model Path Loss Log-Distance",
+     "role": "body",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "pathloss-1",
+       "text": "Model *log-distance* menyatakan bahwa daya terima turun secara logaritmik terhadap jarak [@rappaport]. Laju penurunannya ditentukan oleh eksponen *path loss*, yang bernilai 2 di ruang bebas dan umumnya lebih besar di dalam ruangan dengan banyak penghalang [@goldsmith]."
+      },
+      {
+       "type": "paragraph",
+       "id": "pathloss-2",
+       "text": "Rekomendasi ITU-R P.1238 memakai pendekatan serupa untuk perencanaan sistem radio di dalam gedung [@itu1238]."
+      }
+     ],
+     "slide_points": null
+    }
+   ]
+  },
+  {
+   "id": "bab-3",
+   "role": "method",
+   "title": "Perancangan",
+   "in_slides": true,
+   "sections": [
+    {
+     "id": "alat",
+     "title": "Alat dan Perangkat Lunak",
+     "role": "body",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "alat-1",
+       "text": "Peralatan yang digunakan tercantum pada [#tabel-alat]. Semua perangkat dipakai dengan konfigurasi yang sama di setiap titik ukur."
+      },
+      {
+       "type": "table",
+       "id": "tabel-alat",
+       "caption": "Alat dan perangkat lunak",
+       "headers": [
+        "Alat",
+        "Spesifikasi",
+        "Fungsi"
+       ],
+       "rows": [
+        [
+         "Access point",
+         "IEEE 802.11n, 2,4 GHz",
+         "Pemancar sinyal"
+        ],
+        [
+         "Laptop",
+         "Adaptor WiFi 802.11n",
+         "Penerima dan pencatat RSSI"
+        ],
+        [
+         "iPerf3",
+         "Mode TCP, 60 detik",
+         "Pengukur throughput"
+        ],
+        [
+         "Meteran",
+         "20 meter",
+         "Penentu titik ukur"
+        ]
+       ]
+      }
+     ],
+     "slide_points": null
+    },
+    {
+     "id": "langkah",
+     "title": "Langkah Kerja",
+     "role": "body",
+     "blocks": [
+      {
+       "type": "list",
+       "id": "langkah-1",
+       "items": [
+        "Memasang *access point* setinggi 1,5 meter dan mengatur kanal 6.",
+        "Menandai titik ukur pada jarak 1, 3, 5, 7, 10, dan 15 meter.",
+        "Mencatat RSSI sebanyak 30 kali di setiap titik, lalu mengambil rata-ratanya.",
+        "Menjalankan iPerf3 selama 60 detik di setiap titik.",
+        "Menghitung eksponen *path loss* dengan regresi linear."
+       ],
+       "ordered": true
+      }
+     ],
+     "slide_points": null
+    }
+   ]
+  },
+  {
+   "id": "bab-4",
+   "role": "result",
+   "title": "Hasil dan Analisis",
+   "in_slides": true,
+   "sections": [
+    {
+     "id": "hasil",
+     "title": "Hasil Pengukuran",
+     "role": "body",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "hasil-1",
+       "text": "[#tabel-hasil] memuat rata-rata RSSI dan *throughput* di enam titik ukur. RSSI turun 34 dB dari jarak 1 meter ke 15 meter, sedangkan *throughput* berkurang 75%."
+      },
+      {
+       "type": "table",
+       "id": "tabel-hasil",
+       "caption": "Rata-rata RSSI dan *throughput* pada setiap jarak",
+       "headers": [
+        "Jarak (m)",
+        "RSSI (dBm)",
+        "Throughput (Mbps)"
+       ],
+       "rows": [
+        [
+         "1",
+         "-40",
+         "94,1"
+        ],
+        [
+         "3",
+         "-54",
+         "88,6"
+        ],
+        [
+         "5",
+         "-59",
+         "79,3"
+        ],
+        [
+         "7",
+         "-65",
+         "61,5"
+        ],
+        [
+         "10",
+         "-69",
+         "42,8"
+        ],
+        [
+         "15",
+         "-74",
+         "23,7"
+        ]
+       ]
+      }
+     ],
+     "slide_points": null
+    },
+    {
+     "id": "analisis-rssi",
+     "title": "Analisis Kuat Sinyal",
+     "role": "body",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "analisis-1",
+       "text": "Pola penurunan RSSI pada [#gambar-rssi] mengikuti model *log-distance*. Regresi menghasilkan eksponen *path loss* 2,90, lebih besar daripada nilai ruang bebas. Selisih itu menunjukkan adanya redaman tambahan dari partisi dan lemari di laboratorium."
+      },
+      {
+       "type": "figure",
+       "id": "gambar-rssi",
+       "caption": "RSSI terhadap jarak dan model *log-distance*",
+       "image": "data:image/png;base64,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"
+      }
+     ],
+     "slide_points": null
+    },
+    {
+     "id": "analisis-throughput",
+     "title": "Analisis Throughput",
+     "role": "body",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "id": "analisis-2",
+       "text": "Grafik pada [#gambar-throughput] menunjukkan *throughput* masih di atas 75 Mbps sampai jarak 5 meter. Penurunan paling tajam terjadi antara 5 dan 10 meter, ketika RSSI turun melewati -60 dBm."
+      },
+      {
+       "type": "figure",
+       "id": "gambar-throughput",
+       "caption": "*Throughput* terhadap jarak",
+       "image": "data:image/png;base64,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"
+      }
+     ],
+     "slide_points": null
+    }
+   ]
+  },
+  {
+   "id": "bab-5",
+   "role": "closing",
+   "title": "Penutup",
+   "in_slides": true,
+   "sections": [
+    {
+     "id": "kesimpulan",
+     "title": "Kesimpulan",
+     "role": "conclusion",
+     "blocks": [
+      {
+       "type": "list",
+       "id": "kesimpulan-1",
+       "items": [
+        "RSSI turun dari -40 dBm pada 1 meter menjadi -74 dBm pada 15 meter.",
+        "*Throughput* turun 75% pada rentang jarak yang sama.",
+        "Eksponen *path loss* laboratorium adalah 2,90."
+       ],
+       "ordered": true
+      }
+     ],
+     "slide_points": null
+    },
+    {
+     "id": "saran",
+     "title": "Saran",
+     "role": "suggestion",
+     "blocks": [
+      {
+       "type": "list",
+       "id": "saran-1",
+       "items": [
+        "Mengulang pengukuran pada pita 5 GHz sebagai pembanding.",
+        "Menambah titik ukur di balik dinding untuk memisahkan pengaruh jarak dan penghalang."
+       ],
+       "ordered": true
+      }
+     ],
+     "slide_points": null
+    }
+   ]
+  }
+ ],
+ "references": [
+  {
+   "key": "rappaport",
+   "type": "book",
+   "authors": [
+    "Theodore S. Rappaport"
+   ],
+   "organization": "",
+   "year": "2002",
+   "title": "Wireless Communications: Principles and Practice",
+   "container": "Prentice Hall",
+   "edition": "2",
+   "volume": "",
+   "issue": "",
+   "pages": "",
+   "url": "",
+   "accessed": ""
+  },
+  {
+   "key": "goldsmith",
+   "type": "book",
+   "authors": [
+    "Andrea Goldsmith"
+   ],
+   "organization": "",
+   "year": "2005",
+   "title": "Wireless Communications",
+   "container": "Cambridge University Press",
+   "edition": "",
+   "volume": "",
+   "issue": "",
+   "pages": "",
+   "url": "",
+   "accessed": ""
+  },
+  {
+   "key": "ieee80211",
+   "type": "book",
+   "authors": [],
+   "organization": "IEEE",
+   "year": "2021",
+   "title": "IEEE Standard for Information Technology: Wireless LAN Medium Access Control (MAC) and Physical Layer (PHY) Specifications, IEEE Std 802.11-2020",
+   "container": "IEEE",
+   "edition": "",
+   "volume": "",
+   "issue": "",
+   "pages": "",
+   "url": "",
+   "accessed": ""
+  },
+  {
+   "key": "itu1238",
+   "type": "book",
+   "authors": [],
+   "organization": "International Telecommunication Union",
+   "year": "2019",
+   "title": "Recommendation ITU-R P.1238-10: Propagation data and prediction methods for the planning of indoor radiocommunication systems",
+   "container": "ITU",
+   "edition": "",
+   "volume": "",
+   "issue": "",
+   "pages": "",
+   "url": "",
+   "accessed": ""
+  }
+ ]
+}

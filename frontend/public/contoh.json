@@ -2,6 +2,14 @@
  "identity": {
   "title": "Pengaruh Jarak terhadap Kuat Sinyal dan Throughput WiFi 2,4 GHz di Dalam Ruangan",
   "doc_type": "praktikum",
+  "city": "",
+  "title_en": "",
+  "members": [],
+  "group_name": "",
+  "class_name": "",
+  "supervisor_2": "",
+  "supervisor_2_id": "",
+  "assistant": "",
   "course": "Praktikum Komunikasi Nirkabel",
   "author": "Raka Pratama",
   "student_id": "1234567890",
@@ -18,6 +26,8 @@
  },
  "format": {
   "guideline": "umum",
+  "page_number": "bawah",
+  "chapter_style": "bab",
   "margin": "4-3-3-3",
   "font": "times",
   "spacing": 1.5,
@@ -25,6 +35,8 @@
  },
  "front_matter": {
   "approval": false,
+  "originality": false,
+  "abstract_en": "",
   "abstract": "",
   "preface": "",
   "list_of_figures": false,

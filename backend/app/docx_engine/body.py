@@ -29,6 +29,7 @@ class BodyWriter:
         self.width = text_width(prepared.payload.format)
         self.bookmarks = 0
         self.captions = 0
+        self.numbered_headings = prepared.payload.format.chapter_style == "angka"
         self.open_part = open_part
         """Dipanggil sebelum tiap bab, supaya pedoman tertentu bisa memulai bagian baru."""
 
@@ -36,8 +37,11 @@ class BodyWriter:
         for number, chapter in enumerate(self.prepared.payload.chapters, start=1):
             self.open_part()
             heading = self.document.add_paragraph(style="Heading 1")
-            heading.add_run(f"BAB {roman(number)}").add_break()
-            heading.add_run(upper(chapter.title))
+            if self.numbered_headings:
+                heading.add_run(f"{number}.\t{chapter.title}")
+            else:
+                heading.add_run(f"BAB {roman(number)}").add_break()
+                heading.add_run(upper(chapter.title))
             self.bookmark(heading)
             position = 0
             for section in chapter.sections:
@@ -160,7 +164,8 @@ class BodyWriter:
         if not entries:
             return
         self.open_part()
-        heading = self.document.add_paragraph("DAFTAR PUSTAKA", style="Heading 1")
+        title = "Daftar Pustaka" if self.numbered_headings else "DAFTAR PUSTAKA"
+        heading = self.document.add_paragraph(title, style="Heading 1")
         self.bookmark(heading)
         numbered = self.prepared.payload.format.citation_style == "ieee"
         for entry in entries:

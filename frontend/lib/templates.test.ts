@@ -1,0 +1,107 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { completeDraft, emptyDraft } from "./draft.ts";
+import { applyTemplate, chaptersFor, CAMPUSES, REPORT_TYPES, usesTemplateChapters } from "./templates.ts";
+import type { Draft } from "./types.ts";
+
+const titles = (draft: Draft) => draft.chapters.map((chapter) => chapter.title);
+
+function write(draft: Draft) {
+  const block = draft.chapters[0].sections[0].blocks[0];
+  if (block.type === "paragraph") block.text = "Sudah ditulis.";
+}
+
+test("setiap kampus punya susunan bab untuk kelima jenis laporan", () => {
+  for (const campus of CAMPUSES) {
+    for (const type of REPORT_TYPES) {
+      const draft = emptyDraft();
+      applyTemplate(draft, campus, type);
+      assert.equal(draft.format.guideline, campus);
+      assert.equal(draft.identity.doc_type, type);
+      assert.ok(draft.chapters.length >= 3, `${campus} ${type}`);
+      assert.ok(usesTemplateChapters(draft));
+    }
+  }
+});
+
+test("draf baru sudah memakai susunan bab jenis bawaannya", () => {
+  assert.ok(usesTemplateChapters(emptyDraft()));
+});
+
+test("Telkom University mengisi kampus dan kota yang masih kosong", () => {
+  const draft = emptyDraft();
+  applyTemplate(draft, "telkom", "tugas_besar");
+  assert.equal(draft.identity.university, "Universitas Telkom");
+  assert.equal(draft.identity.city, "Bandung");
+});
+
+test("nama kampus yang sudah ditulis tidak diganti", () => {
+  const draft = emptyDraft();
+  draft.identity.university = "Telkom University Surabaya";
+  applyTemplate(draft, "telkom", "tugas_besar");
+  assert.equal(draft.identity.university, "Telkom University Surabaya");
+  assert.equal(draft.identity.city, "");
+});
+
+test("pindah ke kampus lain membuang nama kampus yang diisi otomatis", () => {
+  const draft = emptyDraft();
+  applyTemplate(draft, "telkom", "makalah");
+  applyTemplate(draft, "umum", "makalah");
+  assert.equal(draft.identity.university, "");
+  assert.equal(draft.identity.city, "");
+});
+
+test("KP dan TA Telkom memakai nomor kanan atas dan lembar pengesahan", () => {
+  for (const type of ["magang", "ta"] as const) {
+    const draft = emptyDraft();
+    applyTemplate(draft, "telkom", type);
+    assert.equal(draft.format.page_number, "kanan_atas");
+    assert.equal(draft.front_matter.approval, true);
+  }
+});
+
+test("pindah dari KP ke praktikum tidak membawa lembar pengesahan", () => {
+  const draft = emptyDraft();
+  applyTemplate(draft, "telkom", "magang");
+  applyTemplate(draft, "telkom", "praktikum");
+  assert.equal(draft.front_matter.approval, false);
+  assert.equal(draft.format.page_number, "bawah");
+  assert.equal(draft.format.chapter_style, "angka");
+  assert.equal(titles(draft)[0], "Tujuan Praktikum");
+});
+
+test("huruf dan sitasi pilihan pengguna tetap dipakai kalau jenisnya tidak punya aturan", () => {
+  const draft = emptyDraft();
+  draft.format.font = "arial";
+  draft.format.citation_style = "apa";
+  applyTemplate(draft, "telkom", "tugas_besar");
+  assert.equal(draft.format.font, "arial");
+  assert.equal(draft.format.citation_style, "apa");
+});
+
+test("bab yang sudah ditulis tidak dibuang, tetapi susunannya bisa ditawarkan", () => {
+  const draft = emptyDraft();
+  const before = titles(draft);
+  write(draft);
+  applyTemplate(draft, "telkom", "ta");
+  assert.deepEqual(titles(draft), before);
+  assert.equal(usesTemplateChapters(draft), false);
+  draft.chapters = chaptersFor(draft);
+  assert.equal(usesTemplateChapters(draft), true);
+});
+
+test("draf KP dari versi lama tetap memakai aturan Telkom", () => {
+  const old = { format: { guideline: "telu_fte", margin: "4-3-3-3" } } as unknown as Partial<Draft>;
+  const draft = completeDraft(old);
+  assert.equal(draft.format.guideline, "telkom");
+  assert.equal(draft.format.page_number, "kanan_atas");
+  assert.deepEqual(draft.identity.members, []);
+});
+
+test("contoh data memakai susunan bab jenis laporannya", () => {
+  for (const name of ["contoh", "contoh-tubes", "contoh-kp"]) {
+    const file = new URL(`../public/${name}.json`, import.meta.url);
+    assert.ok(usesTemplateChapters(JSON.parse(readFileSync(file, "utf8"))), name);
+  }
+});

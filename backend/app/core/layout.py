@@ -94,6 +94,21 @@ def lay_out(slides: list, theme: ResolvedTheme) -> None:
         is_cover = slide.kind in ("title", "closing")
         style = theme.cover.title if is_cover else content.title
         slide.title_size = title_size(slide.title, style, theme.fonts.heading)
+        if is_cover:
+            info = theme.cover.info
+            slide.info_size = max(
+                (
+                    size
+                    for size in range(11, info.size + 1)
+                    if sum(
+                        lines_needed(line, size, info.box[2], letter * 1.04) for line in slide.info
+                    )
+                    * size
+                    * 1.2
+                    <= info.box[3] * 72
+                ),
+                default=11,
+            )
 
         if slide.kind == "points":
             column = slide.columns[0]

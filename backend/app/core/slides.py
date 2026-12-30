@@ -44,6 +44,9 @@ class Slide(BaseModel):
     caption: str = ""
     notes: str = ""
     title_size: int = 0
+    info: list[str] = []
+    """Baris identitas di slide judul dan penutup. Baris pertama dicetak tebal."""
+    info_size: int = 0
     asset_box: Box = NO_BOX
     cards: list[Box] = []
 
@@ -229,11 +232,25 @@ class SlideBuilder:
                 slides += self.section_slides(section, chapter.title)
         return slides
 
+    def introduction(self) -> list[str]:
+        identity = self.payload.identity
+        authors = identity.authors()
+        if len(authors) > 1:
+            names = ", ".join(member.name for member in authors)
+            people = [identity.group_name, names, identity.class_label()]
+        else:
+            people = [" / ".join(filter(None, [identity.author, identity.student_id]))]
+        place = [identity.study_program, identity.faculty, identity.university]
+        if len(authors) > 1:
+            place[1:] = [", ".join(filter(None, place[1:]))]
+        return [line for line in [*people, *place, str(identity.year or "")] if line]
+
     def build(self) -> list[Slide]:
         title = self.payload.identity.title or "Judul belum diisi"
         opening = Slide(
             kind="title",
             title=title,
+            info=self.introduction(),
             notes=f"Buka dengan salam dan perkenalan singkat, lalu sebutkan judul: {title}.",
         )
         content = [
@@ -245,6 +262,7 @@ class SlideBuilder:
         closing = Slide(
             kind="closing",
             title="Terima kasih",
+            info=self.introduction()[:1],
             notes="Ucapkan terima kasih kepada dosen dan audiens, lalu buka sesi tanya jawab.",
         )
         return [opening, *content, closing]

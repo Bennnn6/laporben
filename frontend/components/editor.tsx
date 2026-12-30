@@ -330,6 +330,9 @@ export function Editor() {
             <div className="flex min-h-0 grow">
               <div
                 ref={reportPane}
+                role="region"
+                aria-label="Pratinjau laporan"
+                tabIndex={0}
                 className={`relative min-w-0 basis-[56%] overflow-y-auto px-4 py-5 sm:px-6 ${view === "slide" ? "max-lg:hidden" : "max-lg:basis-full"}`}
               >
                 <h2 className="mb-2 font-semibold">Laporan</h2>
@@ -343,6 +346,9 @@ export function Editor() {
               </div>
               <div
                 ref={slidePane}
+                role="region"
+                aria-label="Pratinjau slide"
+                tabIndex={0}
                 className={`relative min-w-0 basis-[44%] overflow-y-auto px-4 py-5 sm:px-6 lg:pl-0 ${view === "slide" ? "max-lg:basis-full" : "max-lg:hidden"}`}
               >
                 <h2 className="mb-2 font-semibold">Slide</h2>

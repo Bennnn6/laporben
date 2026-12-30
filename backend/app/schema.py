@@ -21,26 +21,54 @@ class Model(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class Member(Model):
+    name: Line = ""
+    student_id: Line = ""
+
+
 class Identity(Model):
     title: Line = ""
-    doc_type: Literal["praktikum", "makalah", "magang"] = "praktikum"
+    title_en: Line = ""
+    doc_type: Literal["praktikum", "makalah", "tugas_besar", "magang", "ta"] = "praktikum"
     course: Line = ""
     author: Line = ""
     student_id: Line = ""
+    members: list[Member] = Field(default=[], max_length=9)
+    """Anggota selain penulis pertama."""
+    group_name: Line = ""
+    class_name: Line = ""
     study_program: Line = ""
     faculty: Line = ""
     university: Line = ""
     supervisor: Line = ""
     supervisor_id: Line = ""
+    supervisor_2: Line = ""
+    supervisor_2_id: Line = ""
+    assistant: Line = ""
+    city: Line = ""
     field_supervisor: Line = ""
     field_supervisor_id: Line = ""
     period: Line = ""
     year: int | None = Field(default=None, ge=1990, le=2100)
     logo: DataUrl | None = None
 
+    def authors(self) -> list[Member]:
+        """Penulis pertama dan anggota kelompok yang namanya terisi. TA selalu satu orang."""
+        first = Member(name=self.author, student_id=self.student_id)
+        if self.doc_type == "ta":
+            return [first] if first.name else []
+        return [member for member in [first, *self.members] if member.name]
+
+    def class_label(self) -> str:
+        """Kelas hanya dicetak untuk tugas kuliah."""
+        coursework = self.doc_type in ("praktikum", "makalah", "tugas_besar")
+        return f"Kelas {self.class_name}" if coursework and self.class_name else ""
+
 
 class ReportFormat(Model):
-    guideline: Literal["umum", "telu_fte"] = "umum"
+    guideline: Literal["umum", "telkom"] = "umum"
+    page_number: Literal["bawah", "kanan_atas"] = "bawah"
+    chapter_style: Literal["bab", "angka"] = "bab"
     margin: Literal["4-3-3-3", "3-3-3-3"] = "4-3-3-3"
     font: Literal["times", "arial"] = "times"
     spacing: Literal[1.15, 1.5] = 1.5
@@ -51,7 +79,9 @@ class FrontMatter(Model):
     """Halaman sebelum Bab I. Teks kosong berarti halamannya tidak dibuat."""
 
     approval: bool = False
+    originality: bool = False
     abstract: LongText = ""
+    abstract_en: LongText = ""
     preface: LongText = ""
     list_of_figures: bool = False
     list_of_tables: bool = False

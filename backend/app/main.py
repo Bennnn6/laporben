@@ -15,6 +15,7 @@ from app.core.numbering import number_assets
 from app.core.slides import Slide, build_slides
 from app.core.themes import THEMES, ResolvedTheme, resolve_theme
 from app.docx_engine import render_docx
+from app.docx_engine.cover import cover_groups
 from app.pptx_engine import render_pptx
 from app.schema import ProjectPayload, SlideDesign
 
@@ -41,7 +42,15 @@ class PreviewEntry(BaseModel):
     runs: list[PreviewRun]
 
 
+class CoverLine(BaseModel):
+    text: str
+    size: int
+    bold: bool
+
+
 class Preview(BaseModel):
+    cover: list[list[CoverLine]]
+    """Kelompok baris sampul. Kelompok kosong adalah tempat logo."""
     assets: dict[str, str]
     citations: dict[str, str]
     bibliography: list[PreviewEntry]
@@ -105,6 +114,12 @@ def health() -> dict[str, str]:
 def preview(payload: ProjectPayload) -> Preview:
     bibliography = make_bibliography(payload)
     return Preview(
+        cover=[
+            []
+            if group == "logo"
+            else [CoverLine(text=text, size=size, bold=bold) for text, size, bold in group]
+            for group in cover_groups(payload, bool(payload.identity.logo))
+        ],
         assets={id_: label.text for id_, label in number_assets(payload).items()},
         citations={ref.key: bibliography.cite(ref.key) or "" for ref in payload.references},
         bibliography=[

@@ -242,12 +242,6 @@ function Asset({
 function CoverView({ slide, draft, theme }: { slide: Slide; draft: Draft; theme: Theme }) {
   const { identity } = draft;
   const { cover } = theme;
-  const lines = [
-    [identity.author, identity.student_id].filter(Boolean).join(" / "),
-    ...(slide.kind === "title"
-      ? [identity.study_program, identity.faculty, identity.university, String(identity.year ?? "")]
-      : []),
-  ].filter(Boolean);
   const centered = cover.title.align === "ctr" || cover.logo[0] > 9;
   return (
     <>
@@ -255,9 +249,9 @@ function CoverView({ slide, draft, theme }: { slide: Slide; draft: Draft; theme:
       <Styled style={cover.title} size={slide.title_size} theme={theme} heading>
         {slide.title}
       </Styled>
-      <Styled style={cover.info} theme={theme}>
-        {lines.map((line, index) => (
-          <p key={index} className={index === 0 && lines.length > 1 ? "font-bold" : ""}>
+      <Styled style={cover.info} size={slide.info_size} theme={theme}>
+        {slide.info.map((line, index) => (
+          <p key={index} className={index === 0 && slide.info.length > 1 ? "font-bold" : ""}>
             {line}
           </p>
         ))}

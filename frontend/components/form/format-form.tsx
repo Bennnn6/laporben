@@ -1,14 +1,16 @@
 "use client";
 
-import { Button, Choices, Field, TextArea } from "@/components/ui/controls";
-import { applyGuideline, internshipChapters } from "@/lib/draft";
+import { Choices, Field, TextArea } from "@/components/ui/controls";
 import type { Draft, ReportFormat } from "@/lib/types";
 import { useEditor } from "./context";
 
 type FrontMatter = Draft["front_matter"];
 
-const FRONT_PAGES: [keyof FrontMatter & ("approval" | "list_of_figures" | "list_of_tables"), string][] = [
+type FrontPage = "approval" | "originality" | "list_of_figures" | "list_of_tables";
+
+const FRONT_PAGES: [FrontPage, string][] = [
   ["approval", "Lembar pengesahan"],
+  ["originality", "Pernyataan orisinalitas"],
   ["list_of_figures", "Daftar gambar"],
   ["list_of_tables", "Daftar tabel"],
 ];
@@ -46,6 +48,14 @@ function FrontMatterFields() {
           onChange={(event) => set("abstract", event.target.value)}
         />
       </Field>
+      <Field label="Abstract (bahasa Inggris)" hint="Kosongkan kalau tidak perlu.">
+        <TextArea
+          lang="en"
+          className="min-h-24"
+          value={front.abstract_en}
+          onChange={(event) => set("abstract_en", event.target.value)}
+        />
+      </Field>
       <Field label="Kata pengantar" hint="Kosongkan kalau tidak perlu. Nama penulis ditambahkan di akhir.">
         <TextArea
           className="min-h-24"
@@ -58,7 +68,7 @@ function FrontMatterFields() {
 }
 
 export function FormatForm() {
-  const { draft, update, updateWithUndo } = useEditor();
+  const { draft, update } = useEditor();
   const { format } = draft;
 
   function set<Key extends keyof ReportFormat>(key: Key) {
@@ -70,40 +80,6 @@ export function FormatForm() {
 
   return (
     <div className="space-y-7">
-      <div>
-        <Choices
-          legend="Pedoman"
-          name="pedoman"
-          value={format.guideline}
-          onChange={(value) => update((next) => applyGuideline(next, value))}
-          options={[
-            { value: "umum", label: "Umum", hint: "Nomor halaman di tengah bawah" },
-            {
-              value: "telu_fte",
-              label: "KP FTE Telkom University",
-              hint: "Mengikuti Buku Panduan Kerja Praktik 2022",
-            },
-          ]}
-        />
-        {format.guideline === "telu_fte" && (
-          <div className="mt-3 rounded-md bg-tint px-4 py-3 text-sm">
-            <p>
-              Nomor halaman di kanan atas, kecuali halaman judul bab. Sampul memuat perusahaan dan
-              periode. Cek lagi ke dosen atau panduan terbaru, karena aturannya bisa berubah.
-            </p>
-            <Button
-              className="mt-3"
-              onClick={() =>
-                updateWithUndo("Susunan bab KP dipakai.", (next) => {
-                  next.chapters = internshipChapters();
-                })
-              }
-            >
-              Pakai susunan empat bab KP
-            </Button>
-          </div>
-        )}
-      </div>
       <Choices
         legend="Margin"
         name="margin"
@@ -132,6 +108,26 @@ export function FormatForm() {
         options={[
           { value: 1.5, label: "1,5" },
           { value: 1.15, label: "1,15" },
+        ]}
+      />
+      <Choices
+        legend="Judul bab"
+        name="judul-bab"
+        value={format.chapter_style}
+        onChange={set("chapter_style")}
+        options={[
+          { value: "bab", label: "BAB I PENDAHULUAN", hint: "Tiap bab mulai di halaman baru" },
+          { value: "angka", label: "1. Pendahuluan", hint: "Bab bersambung di halaman yang sama" },
+        ]}
+      />
+      <Choices
+        legend="Nomor halaman"
+        name="nomor-halaman"
+        value={format.page_number}
+        onChange={set("page_number")}
+        options={[
+          { value: "bawah", label: "Tengah bawah" },
+          { value: "kanan_atas", label: "Kanan atas", hint: "Halaman judul bab tetap di bawah" },
         ]}
       />
       <Choices

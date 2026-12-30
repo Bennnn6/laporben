@@ -408,6 +408,29 @@
         ],
         "title": "Cover"
       },
+      "CoverLine": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "bold": {
+            "type": "boolean",
+            "title": "Bold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "size",
+          "bold"
+        ],
+        "title": "CoverLine"
+      },
       "DesignSample": {
         "properties": {
           "theme": {
@@ -500,10 +523,21 @@
             "title": "Approval",
             "default": false
           },
+          "originality": {
+            "type": "boolean",
+            "title": "Originality",
+            "default": false
+          },
           "abstract": {
             "type": "string",
             "maxLength": 20000,
             "title": "Abstract",
+            "default": ""
+          },
+          "abstract_en": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Abstract En",
             "default": ""
           },
           "preface": {
@@ -549,12 +583,20 @@
             "title": "Title",
             "default": ""
           },
+          "title_en": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Title En",
+            "default": ""
+          },
           "doc_type": {
             "type": "string",
             "enum": [
               "praktikum",
               "makalah",
-              "magang"
+              "tugas_besar",
+              "magang",
+              "ta"
             ],
             "title": "Doc Type",
             "default": "praktikum"
@@ -575,6 +617,27 @@
             "type": "string",
             "maxLength": 300,
             "title": "Student Id",
+            "default": ""
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/Member"
+            },
+            "type": "array",
+            "maxItems": 9,
+            "title": "Members",
+            "default": []
+          },
+          "group_name": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Group Name",
+            "default": ""
+          },
+          "class_name": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Class Name",
             "default": ""
           },
           "study_program": {
@@ -605,6 +668,30 @@
             "type": "string",
             "maxLength": 300,
             "title": "Supervisor Id",
+            "default": ""
+          },
+          "supervisor_2": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Supervisor 2",
+            "default": ""
+          },
+          "supervisor_2_id": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Supervisor 2 Id",
+            "default": ""
+          },
+          "assistant": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Assistant",
+            "default": ""
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "City",
             "default": ""
           },
           "field_supervisor": {
@@ -691,6 +778,25 @@
         ],
         "title": "ListBlock"
       },
+      "Member": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Name",
+            "default": ""
+          },
+          "student_id": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Student Id",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Member"
+      },
       "Paragraph": {
         "properties": {
           "type": {
@@ -720,6 +826,16 @@
       },
       "Preview": {
         "properties": {
+          "cover": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/CoverLine"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Cover"
+          },
           "assets": {
             "additionalProperties": {
               "type": "string"
@@ -754,6 +870,7 @@
         },
         "type": "object",
         "required": [
+          "cover",
           "assets",
           "citations",
           "bibliography",
@@ -810,6 +927,8 @@
             "$ref": "#/components/schemas/ReportFormat",
             "default": {
               "guideline": "umum",
+              "page_number": "bawah",
+              "chapter_style": "bab",
               "margin": "4-3-3-3",
               "font": "times",
               "spacing": 1.5,
@@ -820,7 +939,9 @@
             "$ref": "#/components/schemas/FrontMatter",
             "default": {
               "approval": false,
+              "originality": false,
               "abstract": "",
+              "abstract_en": "",
               "preface": "",
               "list_of_figures": false,
               "list_of_tables": false
@@ -961,10 +1082,28 @@
             "type": "string",
             "enum": [
               "umum",
-              "telu_fte"
+              "telkom"
             ],
             "title": "Guideline",
             "default": "umum"
+          },
+          "page_number": {
+            "type": "string",
+            "enum": [
+              "bawah",
+              "kanan_atas"
+            ],
+            "title": "Page Number",
+            "default": "bawah"
+          },
+          "chapter_style": {
+            "type": "string",
+            "enum": [
+              "bab",
+              "angka"
+            ],
+            "title": "Chapter Style",
+            "default": "bab"
           },
           "margin": {
             "type": "string",
@@ -1277,6 +1416,19 @@
           "title_size": {
             "type": "integer",
             "title": "Title Size",
+            "default": 0
+          },
+          "info": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Info",
+            "default": []
+          },
+          "info_size": {
+            "type": "integer",
+            "title": "Info Size",
             "default": 0
           },
           "asset_box": {

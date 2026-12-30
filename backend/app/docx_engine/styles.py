@@ -92,6 +92,12 @@ def setup_styles(document, report_format: ReportFormat) -> None:
     shape("List Paragraph", align=justify)
     chapter = shape("Heading 1", size=14, bold=True, align=center, after=18, keep=True)
     chapter.paragraph_format.page_break_before = True
+    if report_format.chapter_style == "angka":
+        chapter = shape(
+            "Heading 1", bold=True, before=14, after=6, indent=-1.0, left=1.0, keep=True
+        )
+        chapter.paragraph_format.page_break_before = False
+        chapter.paragraph_format.tab_stops.add_tab_stop(Cm(1.0))
     for name in ("Judul Awal", "Judul Daftar"):
         shape(name, size=14, bold=True, align=center, after=18, keep=True)
     # Tingkat garis besar membuat halaman awal ikut masuk daftar isi.

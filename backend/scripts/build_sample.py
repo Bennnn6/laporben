@@ -142,6 +142,8 @@ def reference(key, type_, authors, year, title, container, **extra):
 
 NO_FRONT = {
     "approval": False,
+    "originality": False,
+    "abstract_en": "",
     "abstract": "",
     "preface": "",
     "list_of_figures": False,
@@ -152,6 +154,14 @@ sample = {
     "identity": {
         "title": "Pengaruh Jarak terhadap Kuat Sinyal dan Throughput WiFi 2,4 GHz di Dalam Ruangan",
         "doc_type": "praktikum",
+        "city": "",
+        "title_en": "",
+        "members": [],
+        "group_name": "",
+        "class_name": "",
+        "supervisor_2": "",
+        "supervisor_2_id": "",
+        "assistant": "",
         "course": "Praktikum Komunikasi Nirkabel",
         "author": "Raka Pratama",
         "student_id": "1234567890",
@@ -168,6 +178,8 @@ sample = {
     },
     "format": {
         "guideline": "umum",
+        "page_number": "bawah",
+        "chapter_style": "bab",
         "margin": "4-3-3-3",
         "font": "times",
         "spacing": 1.5,
@@ -465,6 +477,14 @@ internship = {
     "identity": {
         "title": "Pemantauan Redaman Jaringan Akses Fiber Optik GPON di Wilayah Contoh",
         "doc_type": "magang",
+        "city": "Bandung",
+        "title_en": "",
+        "members": [],
+        "group_name": "",
+        "class_name": "",
+        "supervisor_2": "",
+        "supervisor_2_id": "",
+        "assistant": "",
         "course": "PT Contoh Nusantara",
         "author": "Nama Mahasiswa",
         "student_id": "0000000000",
@@ -480,7 +500,9 @@ internship = {
         "logo": None,
     },
     "format": {
-        "guideline": "telu_fte",
+        "guideline": "telkom",
+        "page_number": "kanan_atas",
+        "chapter_style": "bab",
         "margin": "4-3-3-3",
         "font": "times",
         "spacing": 1.5,
@@ -488,6 +510,8 @@ internship = {
     },
     "front_matter": {
         "approval": True,
+        "originality": False,
+        "abstract_en": "",
         "abstract": "Laporan ini membahas pemantauan redaman pada jaringan akses fiber optik "
         "berbasis GPON selama kerja praktik di PT Contoh Nusantara. Kegiatan meliputi pengukuran "
         "daya terima di sisi pelanggan, perhitungan *link budget*, dan perbaikan titik yang "
@@ -733,6 +757,36 @@ internship = {
 }
 
 
+# Tugas besar kelompok memakai isi praktikum yang sama, dengan identitas dan desain berbeda.
+group = json.loads(json.dumps(sample).replace("Praktikum ini", "Tugas besar ini"))
+group["identity"].update(
+    doc_type="tugas_besar",
+    course="Komunikasi Nirkabel",
+    author="Mahasiswa Satu",
+    student_id="0000000001",
+    members=[
+        {"name": "Mahasiswa Dua", "student_id": "0000000002"},
+        {"name": "Mahasiswa Tiga", "student_id": "0000000003"},
+        {"name": "Mahasiswa Empat", "student_id": "0000000004"},
+    ],
+    group_name="Kelompok 1",
+    class_name="TT-00-01",
+    university="Universitas Telkom",
+    supervisor="Nama Dosen, S.T., M.T.",
+    city="Bandung",
+    logo=None,
+)
+group["format"]["guideline"] = "telkom"
+group["chapters"][2]["title"] = "Perancangan"
+group["chapters"][3]["title"] = "Hasil dan Analisis"
+group["front_matter"].update(
+    preface="Puji syukur kami panjatkan ke hadirat Tuhan Yang Maha Esa karena laporan tugas besar "
+    "ini selesai tepat waktu.\nKami berterima kasih kepada dosen pengampu dan semua pihak yang "
+    "membantu. Kritik dan saran kami terima untuk perbaikan laporan ini."
+)
+group["slides"] = {"theme": "kartu", "accent": "#B3261E"}
+
+
 def save(name: str, content: dict) -> None:
     path = TARGET.with_name(name)
     path.write_text(json.dumps(content, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
@@ -744,4 +798,5 @@ rssi_chart = sample["chapters"][3]["sections"][1]["blocks"][1]["image"]
 TARGET.with_name("contoh-grafik.png").write_bytes(base64.b64decode(rssi_chart.split(",")[1]))
 save("contoh.json", sample)
 save("contoh-kp.json", internship)
+save("contoh-tubes.json", group)
 print(f"Eksponen {exponent}, throughput turun {loss}%")

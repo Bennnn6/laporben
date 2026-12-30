@@ -14,15 +14,16 @@ def add_page_number(container, align) -> None:
 
 
 class PageNumbers:
-    """Pedoman umum: nomor di tengah bawah.
+    """Nomor halaman di tengah bawah, atau di kanan atas.
 
-    Pedoman KP FTE: nomor di kanan atas, kecuali halaman berjudul bab yang memakai tengah bawah.
-    Karena itu setiap bab dan halaman awal menjadi bagian (section) tersendiri.
+    Pada pilihan kedua, halaman berjudul bab tetap memakai tengah bawah. Karena itu setiap bab
+    dan halaman awal menjadi bagian (section) tersendiri.
     """
 
-    def __init__(self, document, separate_openings: bool):
+    def __init__(self, document, separate_openings: bool, top_right: bool = False):
         self.document = document
         self.separate = separate_openings
+        self.top_right = top_right
         self.format = ""
         self.ready = False
 
@@ -61,5 +62,8 @@ class PageNumbers:
             add_page_number(section.header, WD_ALIGN_PARAGRAPH.RIGHT)
             add_page_number(section.first_page_footer, WD_ALIGN_PARAGRAPH.CENTER)
         section.footer.is_linked_to_previous = False
-        if not self.separate:
+        if self.top_right and not self.separate:
+            section.header.is_linked_to_previous = False
+            add_page_number(section.header, WD_ALIGN_PARAGRAPH.RIGHT)
+        elif not self.separate:
             add_page_number(section.footer, WD_ALIGN_PARAGRAPH.CENTER)

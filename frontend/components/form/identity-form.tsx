@@ -1,9 +1,15 @@
 "use client";
 
-import { useState } from "react";
-import { Choices, Field, TextInput } from "@/components/ui/controls";
+import { useRef, useState } from "react";
+import { Button, Choices, Field, TextInput } from "@/components/ui/controls";
 import { ImageInput } from "@/components/ui/image-input";
-import { changeDocType, DOC_TYPES } from "@/lib/draft";
+import {
+  applyTemplate,
+  chaptersFor,
+  REPORT_TYPES,
+  templateFor,
+  usesTemplateChapters,
+} from "@/lib/templates";
 import type { Identity } from "@/lib/types";
 import { useEditor } from "./context";
 
@@ -35,10 +41,150 @@ function YearInput({
   );
 }
 
+function ReportTypePicker() {
+  const { draft, update, updateWithUndo } = useEditor();
+  const campus = draft.format.guideline;
+  const type = draft.identity.doc_type;
+  const { label, note } = templateFor(campus, type);
+
+  return (
+    <div className="space-y-5">
+      <Choices
+        legend="Format kampus"
+        name="kampus"
+        value={campus}
+        options={[
+          { value: "telkom", label: "Telkom University" },
+          { value: "umum", label: "Kampus lain" },
+        ]}
+        onChange={(value) => update((next) => applyTemplate(next, value, next.identity.doc_type))}
+      />
+      <Choices
+        legend="Jenis laporan"
+        name="jenis"
+        value={type}
+        options={REPORT_TYPES.map((value) => ({ value, ...templateFor(campus, value) }))}
+        onChange={(value) => update((next) => applyTemplate(next, next.format.guideline, value))}
+      />
+      {note && <p className="rounded-md bg-tint px-4 py-3 text-sm">{note}</p>}
+      {!usesTemplateChapters(draft) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+          <p className="min-w-0 flex-1 basis-60">
+            Isi babmu tetap disimpan. Judul babnya berbeda dari susunan {label.toLowerCase()}.
+          </p>
+          <Button
+            onClick={() =>
+              updateWithUndo("Bab diganti dengan susunan baru yang masih kosong.", (next) => {
+                next.chapters = chaptersFor(next);
+              })
+            }
+          >
+            Ganti dengan bab kosong
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const MAX_MEMBERS = 9;
+
+function Members() {
+  const { draft, update } = useEditor();
+  const { members, group_name: groupName } = draft.identity;
+  const list = useRef<HTMLUListElement>(null);
+
+  function add() {
+    update((next) => {
+      next.identity.members.push({ name: "", student_id: "" });
+    });
+    // Isian baru baru ada setelah render berikutnya.
+    requestAnimationFrame(() =>
+      list.current?.querySelector<HTMLInputElement>("li:last-child input")?.focus(),
+    );
+  }
+
+  return (
+    <fieldset>
+      <legend className="mb-1.5 text-sm font-semibold">Anggota kelompok lain</legend>
+      <ul ref={list} className="space-y-4 sm:space-y-2">
+        {members.map((member, index) => (
+          <li
+            key={index}
+            className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto]"
+          >
+            <TextInput
+              aria-label={`Nama anggota ${index + 2}`}
+              placeholder="Nama"
+              className="max-sm:col-span-2"
+              value={member.name}
+              onChange={({ target }) =>
+                update((next) => {
+                  next.identity.members[index].name = target.value;
+                })
+              }
+            />
+            <TextInput
+              aria-label={`NIM anggota ${index + 2}`}
+              placeholder="NIM"
+              inputMode="numeric"
+              value={member.student_id}
+              onChange={({ target }) =>
+                update((next) => {
+                  next.identity.members[index].student_id = target.value;
+                })
+              }
+            />
+            <Button
+              kind="danger"
+              aria-label={`Hapus anggota ${index + 2}`}
+              onClick={() =>
+                update((next) => {
+                  next.identity.members.splice(index, 1);
+                })
+              }
+            >
+              Hapus
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {members.length < MAX_MEMBERS && (
+        <Button className={members.length ? "mt-3" : ""} onClick={add}>
+          Tambah anggota
+        </Button>
+      )}
+      {members.length > 0 && (
+        <Field label="Nama kelompok (opsional)" className="mt-5">
+          <TextInput
+            placeholder="Kelompok 3"
+            value={groupName}
+            onChange={({ target }) =>
+              update((next) => {
+                next.identity.group_name = target.value;
+              })
+            }
+          />
+        </Field>
+      )}
+    </fieldset>
+  );
+}
+
+const SUPERVISORS = {
+  coursework: ["Dosen pengampu", "NIP dosen"],
+  magang: ["Pembimbing akademik", "NIP pembimbing akademik"],
+  ta: ["Pembimbing I", "NIP pembimbing I"],
+};
+
 export function IdentityForm() {
   const { draft, update } = useEditor();
   const { identity } = draft;
-  const isInternship = identity.doc_type === "magang";
+  const type = identity.doc_type;
+  const isInternship = type === "magang";
+  const isThesis = type === "ta";
+  const isCoursework = !isInternship && !isThesis;
+  const [supervisor, supervisorId] = SUPERVISORS[isCoursework ? "coursework" : type];
 
   const bind = (key: Exclude<TextKey, "doc_type">) => ({
     value: identity[key],
@@ -52,16 +198,7 @@ export function IdentityForm() {
 
   return (
     <div className="space-y-6">
-      <Choices
-        legend="Jenis dokumen"
-        name="jenis"
-        value={identity.doc_type}
-        options={Object.entries(DOC_TYPES).map(([value, label]) => ({
-          value: value as Identity["doc_type"],
-          label,
-        }))}
-        onChange={(value) => update((next) => changeDocType(next, value))}
-      />
+      <ReportTypePicker />
       <Field label="Judul">
         <TextInput
           id="judul"
@@ -69,7 +206,12 @@ export function IdentityForm() {
           {...bind("title")}
         />
       </Field>
-      {isInternship ? (
+      {isThesis && (
+        <Field label="Judul dalam bahasa Inggris">
+          <TextInput lang="en" {...bind("title_en")} />
+        </Field>
+      )}
+      {isInternship && (
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Tempat magang atau KP">
             <TextInput placeholder="PT Contoh Nusantara" {...bind("course")} />
@@ -78,10 +220,16 @@ export function IdentityForm() {
             <TextInput placeholder="1 Juli - 14 Agustus 2026" {...bind("period")} />
           </Field>
         </div>
-      ) : (
-        <Field label="Mata kuliah">
-          <TextInput {...bind("course")} />
-        </Field>
+      )}
+      {isCoursework && (
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label={type === "praktikum" ? "Mata kuliah atau praktikum" : "Mata kuliah"}>
+            <TextInput {...bind("course")} />
+          </Field>
+          <Field label="Kelas (opsional)">
+            <TextInput placeholder="TT-46-01" {...bind("class_name")} />
+          </Field>
+        </div>
       )}
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Nama">
@@ -90,19 +238,25 @@ export function IdentityForm() {
         <Field label="NIM">
           <TextInput inputMode="numeric" {...bind("student_id")} />
         </Field>
+      </div>
+      {!isThesis && <Members />}
+      <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Program studi">
           <TextInput placeholder="S1 Teknik Telekomunikasi" {...bind("study_program")} />
         </Field>
         <Field label="Fakultas">
           <TextInput placeholder="Fakultas Teknik Elektro" {...bind("faculty")} />
         </Field>
-        <Field label="Universitas" className="sm:col-span-2">
+        <Field label="Universitas">
           <TextInput {...bind("university")} />
         </Field>
-        <Field label={isInternship ? "Pembimbing akademik" : "Dosen pengampu"}>
+        <Field label="Kota">
+          <TextInput {...bind("city")} />
+        </Field>
+        <Field label={supervisor}>
           <TextInput placeholder="Lengkap dengan gelar" {...bind("supervisor")} />
         </Field>
-        <Field label={isInternship ? "NIP pembimbing akademik" : "NIP dosen"}>
+        <Field label={supervisorId}>
           <TextInput inputMode="numeric" {...bind("supervisor_id")} />
         </Field>
         {isInternship && (
@@ -114,6 +268,21 @@ export function IdentityForm() {
               <TextInput inputMode="numeric" {...bind("field_supervisor_id")} />
             </Field>
           </>
+        )}
+        {isThesis && (
+          <>
+            <Field label="Pembimbing II">
+              <TextInput {...bind("supervisor_2")} />
+            </Field>
+            <Field label="NIP pembimbing II">
+              <TextInput inputMode="numeric" {...bind("supervisor_2_id")} />
+            </Field>
+          </>
+        )}
+        {type === "praktikum" && (
+          <Field label="Asisten praktikum (opsional)">
+            <TextInput {...bind("assistant")} />
+          </Field>
         )}
         <Field label="Tahun">
           <YearInput

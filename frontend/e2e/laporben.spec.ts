@@ -34,7 +34,7 @@ test("contoh data yang menimpa draf bisa diurungkan", async ({ page }) => {
   await page.goto("/editor");
   await page.locator("#judul").fill("Draf milik saya");
   await page.getByText("Isi contoh data").click();
-  const option = page.getByRole("button", { name: "Laporan praktikum" });
+  const option = page.getByRole("button", { name: "Laporan praktikum", exact: true });
   expect((await option.boundingBox())!.x).toBeGreaterThanOrEqual(0);
   await option.click();
   await expect(page.locator("#judul")).toHaveValue(/Pengaruh Jarak/);
@@ -126,4 +126,60 @@ test("contoh KP Telkom University menampilkan lembar pengesahan", async ({ page,
   if (isMobile) await page.getByRole("button", { name: "Laporan", exact: true }).click();
   await expect(page.getByRole("heading", { name: "LEMBAR PENGESAHAN" })).toBeVisible();
   await expect(page.getByText("LAPORAN KERJA PRAKTIK", { exact: true })).toBeVisible();
+});
+
+test("draf kelompok Telkom memuat semua anggota di sampul", async ({ page, isMobile }) => {
+  await page.goto("/editor");
+  await page.getByRole("radio", { name: "Telkom University" }).check();
+  await page.getByRole("radio", { name: /Tugas besar/ }).check();
+  await expect(page.getByLabel("Universitas", { exact: true })).toHaveValue("Universitas Telkom");
+  await page.getByLabel("Nama", { exact: true }).fill("Mahasiswa Satu");
+  await page.getByRole("button", { name: "Tambah anggota" }).click();
+  await expect(page.getByLabel("Nama anggota 2")).toBeFocused();
+  await page.getByLabel("Nama anggota 2").fill("Mahasiswa Dua");
+  await page.getByLabel("NIM anggota 2").fill("222");
+  if (isMobile) await page.getByRole("button", { name: "Laporan", exact: true }).click();
+  await expect(page.getByText("LAPORAN TUGAS BESAR", { exact: true })).toBeVisible();
+  await expect(page.getByText("Mahasiswa Dua (222)")).toBeVisible();
+});
+
+test("tugas akhir meminta dua pembimbing dan tidak punya anggota kelompok", async ({ page, isMobile }) => {
+  await page.goto("/editor");
+  await page.getByRole("radio", { name: "Telkom University" }).check();
+  await page.getByRole("radio", { name: /Tugas akhir/ }).check();
+  await page.getByLabel("Pembimbing II", { exact: true }).fill("Nama Pembimbing Dua");
+  await expect(page.getByRole("button", { name: "Tambah anggota" })).toHaveCount(0);
+  if (isMobile) await page.getByRole("button", { name: "Laporan", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "LEMBAR PERNYATAAN ORISINALITAS" })).toBeVisible();
+  await expect(page.getByText("Nama Pembimbing Dua")).toBeVisible();
+});
+
+test("ganti jenis laporan tidak menghapus isi, dan bab baru bisa diurungkan", async ({ page }) => {
+  await page.goto("/editor?contoh=1");
+  await page.getByRole("radio", { name: "Telkom University" }).check();
+  await page.getByRole("button", { name: "Ganti dengan bab kosong" }).click();
+  await expect(page.getByRole("button", { name: "Ganti dengan bab kosong" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Urungkan" }).click();
+  await expect(page.getByRole("button", { name: "Ganti dengan bab kosong" })).toBeVisible();
+});
+
+for (const type of ["Tugas besar", "Makalah atau tugas", "Laporan praktikum", "Kerja praktik", "Tugas akhir"]) {
+  test(`${type} Telkom bisa diunduh`, async ({ page }) => {
+    await page.goto("/editor?contoh=tubes");
+    await expect(page.getByText("Contoh data dimuat")).toBeVisible();
+    await page.getByRole("radio", { name: new RegExp(type) }).check();
+    const names: string[] = [];
+    page.on("download", (download) => names.push(download.suggestedFilename()));
+    await page.getByRole("button", { name: "Unduh keduanya" }).click();
+    await expect.poll(() => names.length).toBe(2);
+  });
+}
+
+test("pratinjau laporan bisa digulir dengan keyboard", async ({ page, isMobile }) => {
+  test.skip(isMobile, "HP tidak memakai keyboard");
+  await page.goto("/editor?contoh=tubes");
+  const pane = page.getByRole("region", { name: "Pratinjau laporan" });
+  await pane.focus();
+  await page.keyboard.press("End");
+  await expect.poll(() => pane.evaluate((node) => node.scrollTop)).toBeGreaterThan(500);
 });

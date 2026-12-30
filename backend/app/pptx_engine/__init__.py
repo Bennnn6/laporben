@@ -117,20 +117,16 @@ class DeckWriter:
 
     # Jenis slide
 
+    def fill_info(self, slide, plan: Slide) -> None:
+        frame = slide.placeholders[1].text_frame
+        size = None if plan.info_size == self.theme.cover.info.size else plan.info_size
+        for index, line in enumerate(plan.info):
+            paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
+            set_text(paragraph, line, size, bold=index == 0 and len(plan.info) > 1)
+
     def title_slide(self, plan: Slide):
         slide = self.add("title", plan)
-        identity = self.identity
-        lines = [
-            " / ".join(filter(None, [identity.author, identity.student_id])),
-            identity.study_program,
-            identity.faculty,
-            identity.university,
-            str(identity.year or ""),
-        ]
-        frame = slide.placeholders[1].text_frame
-        for index, line in enumerate(filter(None, lines)):
-            paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
-            set_text(paragraph, line, bold=index == 0)
+        self.fill_info(slide, plan)
         if self.prepared.logo:
             self.add_logo(slide)
         return slide
@@ -153,8 +149,7 @@ class DeckWriter:
 
     def closing_slide(self, plan: Slide):
         slide = self.add("title", plan)
-        contact = " / ".join(filter(None, [self.identity.author, self.identity.student_id]))
-        slide.placeholders[1].text_frame.text = contact
+        self.fill_info(slide, plan)
         return slide
 
     def points_slide(self, plan: Slide):

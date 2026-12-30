@@ -23,7 +23,8 @@ async function readSaved(): Promise<Draft | undefined> {
 
 export const SAMPLES = {
   praktikum: { file: "/contoh.json", label: "Laporan praktikum" },
-  kp: { file: "/contoh-kp.json", label: "Laporan KP Telkom University" },
+  tubes: { file: "/contoh-tubes.json", label: "Tugas besar kelompok Telkom" },
+  kp: { file: "/contoh-kp.json", label: "Kerja praktik Telkom" },
 } as const;
 export type SampleName = keyof typeof SAMPLES;
 
@@ -74,7 +75,7 @@ export function useDraft() {
       const wanted = new URLSearchParams(window.location.search).get("contoh");
       if (wanted) {
         window.history.replaceState(null, "", window.location.pathname);
-        await loadSample(existing ?? null, wanted === "kp" ? "kp" : "praktikum");
+        await loadSample(existing ?? null, wanted in SAMPLES ? (wanted as SampleName) : "praktikum");
       } else {
         setDraft(existing ?? emptyDraft());
       }

@@ -205,6 +205,15 @@ export interface components {
              */
             logo_card: boolean;
         };
+        /** CoverLine */
+        CoverLine: {
+            /** Text */
+            text: string;
+            /** Size */
+            size: number;
+            /** Bold */
+            bold: boolean;
+        };
         /** DesignSample */
         DesignSample: {
             theme: components["schemas"]["ResolvedTheme"];
@@ -254,10 +263,20 @@ export interface components {
              */
             approval: boolean;
             /**
+             * Originality
+             * @default false
+             */
+            originality: boolean;
+            /**
              * Abstract
              * @default
              */
             abstract: string;
+            /**
+             * Abstract En
+             * @default
+             */
+            abstract_en: string;
             /**
              * Preface
              * @default
@@ -287,11 +306,16 @@ export interface components {
              */
             title: string;
             /**
+             * Title En
+             * @default
+             */
+            title_en: string;
+            /**
              * Doc Type
              * @default praktikum
              * @enum {string}
              */
-            doc_type: "praktikum" | "makalah" | "magang";
+            doc_type: "praktikum" | "makalah" | "tugas_besar" | "magang" | "ta";
             /**
              * Course
              * @default
@@ -307,6 +331,21 @@ export interface components {
              * @default
              */
             student_id: string;
+            /**
+             * Members
+             * @default []
+             */
+            members: components["schemas"]["Member"][];
+            /**
+             * Group Name
+             * @default
+             */
+            group_name: string;
+            /**
+             * Class Name
+             * @default
+             */
+            class_name: string;
             /**
              * Study Program
              * @default
@@ -332,6 +371,26 @@ export interface components {
              * @default
              */
             supervisor_id: string;
+            /**
+             * Supervisor 2
+             * @default
+             */
+            supervisor_2: string;
+            /**
+             * Supervisor 2 Id
+             * @default
+             */
+            supervisor_2_id: string;
+            /**
+             * Assistant
+             * @default
+             */
+            assistant: string;
+            /**
+             * City
+             * @default
+             */
+            city: string;
             /**
              * Field Supervisor
              * @default
@@ -372,6 +431,19 @@ export interface components {
              */
             ordered: boolean;
         };
+        /** Member */
+        Member: {
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Student Id
+             * @default
+             */
+            student_id: string;
+        };
         /** Paragraph */
         Paragraph: {
             /**
@@ -389,6 +461,8 @@ export interface components {
         };
         /** Preview */
         Preview: {
+            /** Cover */
+            cover: components["schemas"]["CoverLine"][][];
             /** Assets */
             assets: {
                 [key: string]: string;
@@ -426,6 +500,8 @@ export interface components {
             /**
              * @default {
              *       "guideline": "umum",
+             *       "page_number": "bawah",
+             *       "chapter_style": "bab",
              *       "margin": "4-3-3-3",
              *       "font": "times",
              *       "spacing": 1.5,
@@ -436,7 +512,9 @@ export interface components {
             /**
              * @default {
              *       "approval": false,
+             *       "originality": false,
              *       "abstract": "",
+             *       "abstract_en": "",
              *       "preface": "",
              *       "list_of_figures": false,
              *       "list_of_tables": false
@@ -530,7 +608,19 @@ export interface components {
              * @default umum
              * @enum {string}
              */
-            guideline: "umum" | "telu_fte";
+            guideline: "umum" | "telkom";
+            /**
+             * Page Number
+             * @default bawah
+             * @enum {string}
+             */
+            page_number: "bawah" | "kanan_atas";
+            /**
+             * Chapter Style
+             * @default bab
+             * @enum {string}
+             */
+            chapter_style: "bab" | "angka";
             /**
              * Margin
              * @default 4-3-3-3
@@ -684,6 +774,16 @@ export interface components {
              * @default 0
              */
             title_size: number;
+            /**
+             * Info
+             * @default []
+             */
+            info: string[];
+            /**
+             * Info Size
+             * @default 0
+             */
+            info_size: number;
             /**
              * Asset Box
              * @default [

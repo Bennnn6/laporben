@@ -64,7 +64,7 @@ def test_committed_openapi_is_current():
     assert json.loads(path.read_text(encoding="utf-8")) == app.openapi()
 
 
-@pytest.mark.parametrize("name", ["contoh.json", "contoh-kp.json"])
+@pytest.mark.parametrize("name", ["contoh.json", "contoh-kp.json", "contoh-tubes.json"])
 def test_bundled_sample_exports_cleanly(name):
     path = Path(__file__).parents[2] / "frontend" / "public" / name
     sample = json.loads(path.read_text(encoding="utf-8"))
@@ -87,3 +87,13 @@ def test_preview_carries_the_resolved_theme():
     theme = client.post("/api/preview", json=data).json()["theme"]
     assert theme["id"] == "malam"
     assert theme["colors"]["accent"] != "#1F6B4F"  # diterangkan supaya terbaca di latar gelap
+
+
+def test_preview_cover_matches_the_report():
+    data = raw_payload()
+    data["identity"].update(doc_type="tugas_besar", logo="ada", members=[{"name": "Dina"}])
+    data["format"]["guideline"] = "telkom"
+    cover = client.post("/api/preview", json=data).json()["cover"]
+    assert cover[0][0]["text"] == "LAPORAN TUGAS BESAR"
+    assert cover[2] == []
+    assert "Dina" in [line["text"] for line in cover[3]]

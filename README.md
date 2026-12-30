@@ -8,7 +8,9 @@ Mahasiswa mengisi satu draf terstruktur. LaporBen membuat laporan Word (`.docx`)
 - Form enam langkah dengan pratinjau laporan dan slide berdampingan. Kalimat yang sedang diedit disorot di keduanya.
 - Margin 4-3-3-3 atau 3-3-3-3 cm, Times New Roman 12 atau Arial 11, spasi 1,15 atau 1,5.
 - Sampul, daftar isi, nomor halaman, nomor gambar dan tabel, serta daftar pustaka IEEE atau APA.
-- Pedoman KP Fakultas Teknik Elektro Telkom University: sampul, lembar pengesahan, daftar gambar dan tabel, serta nomor halaman di kanan atas.
+- Lima jenis laporan: tugas besar, makalah, praktikum, kerja praktik, dan tugas akhir. Masing-masing punya susunan khusus Telkom University dan susunan umum.
+- Laporan kelompok sampai 10 orang. Semua nama dan NIM masuk ke sampul, lembar pengesahan, dan slide judul.
+- Tugas akhir: dua pembimbing, lembar pengesahan, pernyataan orisinalitas, abstrak, dan abstract.
 - Enam desain slide (Akademik, Panel, Jurnal, Malam, Kartu, Poster) dengan warna utama yang bisa diganti. Teks selalu dijaga tetap terbaca.
 - Slide 16:9, paling banyak lima poin per slide, teks lengkap di catatan pembicara. Poin bisa ditulis ulang sendiri.
 - Tombol "Isi contoh data" untuk mencoba tanpa mengetik.
@@ -49,6 +51,9 @@ docs/              desain dan rencana kerja
 
 Alur data: form → `ProjectPayload` → `/api/preview`, `/api/export/docx`, `/api/export/pptx`. Pratinjau slide dan file PowerPoint memakai fungsi penyusun yang sama (`core/slides.py`).
 
+## Menambah jenis laporan
+Susunan bab dan format bawaannya ada di `frontend/lib/templates.ts`. Urutan sampul ada di `backend/app/docx_engine/cover.py`, halaman awal di `front.py`. Pratinjau sampul memakai hasil dari server.
+
 ## Menambah desain slide
 Tambahkan satu `Theme` di `core/themes.py` dan namanya di `SlideDesign` (`schema.py`), lalu buat ulang tipe TypeScript. Pratinjau, pilihan desain, dan file PowerPoint ikut otomatis. Tes di `test_themes.py` memeriksa kontras dan memastikan isinya muat.
 
@@ -81,5 +86,6 @@ Deploy API dulu, isi alamatnya di proyek web, lalu isi alamat web di `ALLOWED_OR
 - Nomor halaman daftar isi dihitung oleh Word. Pilih Yes saat Word menawarkan pembaruan field, atau klik daftar isi lalu tekan F9.
 - Poin slide dipilih dan dipendekkan dari kalimat asli, tidak ditulis ulang.
 - Total kiriman dibatasi 4,3 MB. Gambar sudah dikecilkan di browser sebelum dikirim.
-- Format KP mengikuti Buku Panduan Kerja Praktik FTE 2022. Tanda "(lanjutan)" pada tabel yang terpotong halaman belum otomatis. Logo kampus diunggah sendiri.
-- Belum ada editor rumus dan belum mendukung beberapa penulis.
+- Format KP mengikuti Buku Panduan Kerja Praktik FTE 2022, dan TA mengikuti formulir serta template Teknik Telekomunikasi. Fakultas lain bisa berbeda. Tugas besar dan makalah mengikuti kebiasaan umum, bukan aturan resmi.
+- Tanda "(lanjutan)" pada tabel yang terpotong halaman belum otomatis. Logo kampus diunggah sendiri.
+- Belum ada editor rumus. Halaman persembahan dan lampiran belum tersedia.

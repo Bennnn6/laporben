@@ -9,8 +9,8 @@ const RULES: [string, string][] = [
   ["Gambar dan tabel", "Nomor mengikuti bab, misalnya Gambar 4.1. Keterangan tabel di atas, gambar di bawah"],
   ["Daftar pustaka", "IEEE urut kemunculan di teks, APA urut abjad"],
   [
-    "Kerja praktik",
-    "Tersedia format KP FTE Telkom University, lengkap dengan lembar pengesahan dan daftar gambar",
+    "Jenis laporan",
+    "Tugas besar kelompok, makalah, praktikum, kerja praktik, dan tugas akhir. Ada susunan khusus Telkom University",
   ],
   ["Slide", "Rasio 16:9, paling banyak lima poin per slide, teks lengkapnya masuk catatan pembicara"],
 ];

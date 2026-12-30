@@ -5,7 +5,7 @@ Disetujui 30 Desember 2026. Tahap 1: berbasis aturan, tanpa API AI.
 ## Tujuan
 Mahasiswa mengisi satu draf, lalu mengunduh laporan Word dan slide PowerPoint yang isinya sinkron. Pengunjung portofolio bisa mencobanya lewat contoh data tanpa mengetik.
 
-Di luar cakupan: akun, database, kolaborasi, AI, editor rumus, laporan kelompok.
+Di luar cakupan: akun, database, kolaborasi, AI, editor rumus.
 
 ## Keputusan
 
@@ -31,6 +31,18 @@ Sumber: Buku Panduan Kerja Praktik FTE Universitas Telkom 2022, https://bpe.telk
 - Nomor halaman di kanan atas; halaman yang memuat judul bab memakai tengah bawah.
 - Empat bab: Pendahuluan, Profil Institusi, Kegiatan dan Pembahasan Kritis, Simpulan dan Saran.
 - Urutan halaman awal: pengesahan, abstrak, kata pengantar, daftar isi, daftar gambar, daftar tabel. Panduan menaruh kata pengantar setelah daftar isi; urutan ini mengikuti laporan mahasiswa yang dijadikan contoh.
+
+## Jenis laporan lain di Telkom University
+| Jenis | Susunan | Sumber |
+|---|---|---|
+| Tugas besar | Lima bab, sampul kelompok dengan kelas | Pola umum laporan mahasiswa, bukan aturan resmi |
+| Makalah atau tugas | Tiga bab | Pola umum, bukan aturan resmi |
+| Praktikum | Tujuan, alat dan bahan, dasar teori, pengolahan data, analisis, kesimpulan; judul bernomor `1.` tanpa ganti halaman | Tata tertib praktikum Fisika Dasar, https://www.scribd.com/document/423946361/Cover-jurnal-telkom-university |
+| Tugas akhir | Lima bab; pengesahan, orisinalitas, abstrak, abstract, kata pengantar, daftar | Formulir pengesahan FTE, https://see.telkomuniversity.ac.id/wp-content/uploads/2016/12/Form-lembar-pengesahan-TA_update.doc, dan template LaTeX S1 Teknik Telekomunikasi buatan komunitas, https://github.com/haidlir/Latex_TA_S1TT_TelU |
+
+- Ganti jenis laporan mengatur ulang halaman awal, letak nomor, dan gaya judul bab. Bab yang sudah ditulis tidak pernah dibuang; susunan kosong hanya ditawarkan lewat tombol dan bisa diurungkan.
+- Isian yang tidak dipakai jenis laporan itu (misalnya anggota kelompok di tugas akhir) tetap tersimpan, tetapi tidak dicetak.
+- Alamat, telepon, dan email di pernyataan orisinalitas dibiarkan titik-titik untuk ditulis tangan.
 
 ## Aturan slide
 - Enam desain. Desain hanya mengubah tampilan, tidak pernah mengubah kata.
