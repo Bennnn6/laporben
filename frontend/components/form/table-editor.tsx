@@ -51,7 +51,7 @@ export function TableEditor({ block }: { block: BlockOf<"table"> }) {
                   {r > 0 && grid.length > 2 && (
                     <button
                       type="button"
-                      className="size-10 text-pen"
+                      className="size-10 text-soft hover:text-pen"
                       aria-label={`Hapus baris ${r}`}
                       onClick={() => setGrid(grid.filter((_, i) => i !== r))}
                     >

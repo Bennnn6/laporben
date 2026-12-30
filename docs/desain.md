@@ -49,7 +49,7 @@ Sumber: Buku Panduan Kerja Praktik FTE Universitas Telkom 2022, https://bpe.telk
 ## Aturan slide
 - Tujuh desain. Desain hanya mengubah tampilan, tidak pernah mengubah kata.
 - 16:9. Urutan: judul, isi presentasi (kalau ada tiga bab atau lebih), latar belakang, rumusan dan tujuan, metodologi, hasil dan pembahasan, kesimpulan dan saran, terima kasih.
-- Slide opsional lewat `slides.enabled` (bawaan menyala, supaya draf lama tidak berubah). Kalau mati, `/api/preview` mengembalikan `slides` kosong dan editor menyembunyikan langkah, panel, dan tombol slide.
+- Slide punya halaman sendiri (`/editor/slide`) dan memakai draf yang sama lewat `components/workspace.tsx`. Halaman laporan mengirim `slides.enabled = false`, sehingga server tidak menyusun slide yang tidak dilihat.
 - Bab II tidak masuk slide kecuali dinyalakan.
 - Paling banyak 5 poin per slide. Kalimat dipilih dan dipendekkan, tidak ditulis ulang. Pengguna boleh mengganti poin.
 - Pemendekan tidak boleh membuang syarat atau pengecualian ("jika", "kecuali", "tetapi").
@@ -61,4 +61,6 @@ Sumber: Buku Panduan Kerja Praktik FTE Universitas Telkom 2022, https://bpe.telk
 `[@kunci]` untuk sitasi, `[#id]` untuk rujukan gambar atau tabel, `*teks*` untuk miring.
 
 ## Tampilan
-Meja kerja abu kebiruan, kertas putih, biru sampul jilid, kuning stabilo. Kalimat yang dipilih disorot stabilo di laporan dan slide sekaligus. Itu satu-satunya efek mencolok. Di HP, form dan pratinjau menjadi dua tab.
+Biru sampul jilid, kertas putih, kuning stabilo, dan merah pena dosen. Halaman depan bertumpu pada satu lembar yang berubah dari draf bercoretan menjadi hasil. Itu satu-satunya animasi yang berjalan sendiri.
+
+Editor laporan: langkah dan daftar bab di kiri, form di tengah, pratinjau di kanan. Pratinjau mengikuti bab yang dibuka. Merah hanya muncul saat tombol hapus dituju. Di HP, form dan pratinjau menjadi dua tab.

@@ -158,17 +158,17 @@ export function useDraft() {
   };
 }
 
-export function usePreview(draft: Draft | null) {
+/** Slide hanya disusun di halaman slide, jadi laporan tidak menunggunya. */
+export function usePreview(draft: Draft, withSlides: boolean) {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!draft) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        setPreview(await fetchPreview(draft, controller.signal));
+        setPreview(await fetchPreview(draft, withSlides, controller.signal));
         setFailed(false);
       } catch {
         if (!controller.signal.aborted) setFailed(true);
@@ -178,12 +178,12 @@ export function usePreview(draft: Draft | null) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [draft, attempt]);
+  }, [draft, withSlides, attempt]);
 
   return { preview, failed, retry: () => setAttempt((count) => count + 1) };
 }
 
-/** Contoh slide pengguna dalam semua desain. Hanya diminta saat langkah desain terbuka. */
+/** Contoh slide pengguna dalam semua desain. Hanya diminta di halaman slide. */
 export function useDesigns(draft: Draft): DesignSample[] {
   const [samples, setSamples] = useState<DesignSample[]>([]);
 

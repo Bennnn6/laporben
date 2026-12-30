@@ -24,6 +24,8 @@ git reset -q FETCH_HEAD
 if errorlevel 1 goto gagal
 
 :kirim
+rem File lama yang sudah diganti before-after.tsx.
+if exist "frontend\components\landing\linked-demo.tsx" del "frontend\components\landing\linked-demo.tsx"
 git add -A
 git diff --cached --quiet
 if not errorlevel 1 goto unggah

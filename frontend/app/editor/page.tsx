@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Editor } from "@/components/editor";
+import { ReportEditor } from "@/components/editor";
 
-export const metadata: Metadata = { title: "Editor" };
+export const metadata: Metadata = { title: "Laporan" };
 
 export default function EditorPage() {
-  return <Editor />;
+  return <ReportEditor />;
 }

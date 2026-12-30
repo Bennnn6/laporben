@@ -14,7 +14,7 @@ import type { Metadata, Viewport } from "next";
 
 export const metadata: Metadata = {
   title: { default: "LaporBen", template: "%s | LaporBen" },
-  description: "Dari draf jadi laporan akademik & slide presentasi siap kirim.",
+  description: "Tulis isinya, LaporBen menyusun laporan Word dengan format kampus. Slide PowerPoint bisa dibuat dari isi yang sama.",
 };
 
 export const viewport: Viewport = { themeColor: "#1f458f" };

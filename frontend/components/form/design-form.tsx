@@ -39,35 +39,26 @@ export function DesignForm() {
   return (
     <div className="space-y-8">
       <fieldset>
-        <legend className="sr-only">Desain</legend>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="max-w-[44ch] text-soft">
-            Semua contoh memakai isi drafmu. Kata-katanya sama, hanya tampilannya yang berubah.
-          </p>
+        <legend className="mb-1 text-lg font-bold">Desain</legend>
+        <div className="-mt-9 mb-4 flex justify-end">
           <Button disabled={samples.length === 0} onClick={shuffle}>
             Acak desain
           </Button>
         </div>
         {samples.length === 0 && <p className="text-soft">Memuat desain…</p>}
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-5">
           {samples.map(({ theme, slides }) => (
             <label
               key={theme.id}
-              className="group cursor-pointer rounded-lg border-2 border-transparent bg-paper p-2.5 hover:border-desk-deep has-checked:border-cover has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-cover"
+              className="cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-cover"
             >
-              <div aria-hidden className="grid grid-cols-2 gap-2">
-                {slides.map((slide, index) => (
-                  <div key={index} className="[container-type:inline-size] ring-1 ring-desk-deep">
-                    <SlideView
-                      slide={slide}
-                      number={index + 1}
-                      draft={draft}
-                      theme={theme}
-                    />
-                  </div>
-                ))}
+              <div
+                aria-hidden
+                className={`[container-type:inline-size] ${theme.id === selected ? "ring-3 ring-cover ring-offset-3" : "ring-1 ring-desk-deep hover:ring-soft"}`}
+              >
+                <SlideView slide={slides[0]} number={1} draft={draft} theme={theme} />
               </div>
-              <span className="mt-2.5 flex items-start gap-2.5">
+              <span className="mt-3 flex items-start gap-2">
                 <input
                   type="radio"
                   name="desain"
@@ -77,7 +68,7 @@ export function DesignForm() {
                 />
                 <span>
                   <span className="block font-semibold">{theme.name}</span>
-                  <span className="block text-sm text-soft">{theme.description}</span>
+                  <span className="block text-sm text-soft max-sm:hidden">{theme.description}</span>
                 </span>
               </span>
             </label>
@@ -86,7 +77,7 @@ export function DesignForm() {
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold">Warna utama</legend>
+        <legend className="mb-2 text-lg font-bold">Warna utama</legend>
         <div className="flex flex-wrap items-center gap-2.5">
           <Button aria-pressed={accent === null} className="aria-pressed:border-cover aria-pressed:bg-tint" onClick={() => set({ accent: null })}>
             Bawaan desain
@@ -98,7 +89,7 @@ export function DesignForm() {
               aria-label={name}
               title={name}
               aria-pressed={accent?.toUpperCase() === color}
-              className="size-10 rounded-full ring-offset-3 ring-offset-[#f7f9fc] aria-pressed:ring-3 aria-pressed:ring-ink"
+              className="size-10 rounded-full ring-offset-3 aria-pressed:ring-3 aria-pressed:ring-ink"
               style={{ background: color }}
               onClick={() => set({ accent: color })}
             />

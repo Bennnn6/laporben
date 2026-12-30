@@ -6,7 +6,6 @@ import { chapterHeading, sectionNumbers } from "@/lib/headings";
 import type { BlockType, Chapter, Section } from "@/lib/types";
 import { BlockEditor } from "./block-editor";
 import { findSection, move, useEditor } from "./context";
-import { SlidePoints } from "./slide-points";
 
 const ADD_BLOCK: [BlockType, string][] = [
   ["paragraph", "Paragraf"],
@@ -24,7 +23,7 @@ function SectionEditor({
   chapter: Chapter;
   number: string;
 }) {
-  const { draft, update, updateWithUndo } = useEditor();
+  const { update, updateWithUndo } = useEditor();
   const isFirst = chapter.sections[0]?.id === section.id;
 
   function remove() {
@@ -100,7 +99,6 @@ function SectionEditor({
           </Button>
         ))}
       </div>
-      {draft.slides.enabled && chapter.in_slides && <SlidePoints section={section} />}
     </section>
   );
 }
@@ -140,7 +138,7 @@ export function ChaptersForm({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Pilih bab">
+      <div className="flex flex-wrap gap-2 xl:hidden" role="group" aria-label="Pilih bab">
         {draft.chapters.map((item, position) => (
           <button
             key={item.id}
@@ -170,23 +168,8 @@ export function ChaptersForm({
             }
           />
         </Field>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {draft.slides.enabled && (
-            <label className="flex cursor-pointer items-center gap-2 py-1 text-sm">
-              <input
-                type="checkbox"
-                className="accent-cover"
-                checked={chapter.in_slides}
-                onChange={(event) =>
-                  edit((target) => {
-                    target.in_slides = event.target.checked;
-                  })
-                }
-              />
-              Tampilkan bab ini di slide
-            </label>
-          )}
-          <span className="flex flex-wrap">
+        <div>
+          <span className="-ml-3.5 flex flex-wrap">
             <Button
               kind="quiet"
               disabled={index === 0}

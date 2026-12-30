@@ -6,7 +6,7 @@ import { sentenceAt } from "@/lib/text";
 import { useEditor } from "./context";
 
 const TOOL =
-  "min-h-9 rounded-md border border-desk-deep bg-paper px-2.5 py-1 text-sm hover:border-soft disabled:opacity-55";
+  "min-h-9 rounded-md bg-transparent px-2 py-1 text-sm font-medium text-soft hover:bg-tint hover:text-ink disabled:opacity-55";
 
 /** Kotak teks dengan tombol miring, sitasi, dan rujukan gambar atau tabel. */
 export function MarkedTextArea({
@@ -61,7 +61,21 @@ export function MarkedTextArea({
 
   return (
     <div>
-      <div className="mb-1.5 flex flex-wrap gap-1.5">
+      <TextArea
+        ref={input}
+        id={blockId}
+        className="rounded-none border-x-0 border-t-0 border-b-0 px-3.5 pt-1 focus-visible:-outline-offset-2"
+        aria-label={label}
+        value={value}
+        placeholder={placeholder}
+        onChange={(event) => {
+          onChange(event.target.value);
+          track();
+        }}
+        onSelect={track}
+        onFocus={track}
+      />
+      <div className="flex flex-wrap gap-1 px-1.5 pb-1.5">
         <button
           type="button"
           className={`${TOOL} italic`}
@@ -71,7 +85,7 @@ export function MarkedTextArea({
           Miring
         </button>
         <select
-          className={`${TOOL} w-44`}
+          className={`${TOOL} w-37`}
           aria-label="Sisipkan sitasi"
           value=""
           disabled={draft.references.length === 0}
@@ -88,7 +102,7 @@ export function MarkedTextArea({
         </select>
         {assets.length > 0 && (
           <select
-            className={`${TOOL} w-44`}
+            className={`${TOOL} w-42`}
             aria-label="Rujuk gambar atau tabel"
             value=""
             onChange={(event) => insert(`[#${event.target.value}]`)}
@@ -102,19 +116,6 @@ export function MarkedTextArea({
           </select>
         )}
       </div>
-      <TextArea
-        ref={input}
-        id={blockId}
-        aria-label={label}
-        value={value}
-        placeholder={placeholder}
-        onChange={(event) => {
-          onChange(event.target.value);
-          track();
-        }}
-        onSelect={track}
-        onFocus={track}
-      />
     </div>
   );
 }

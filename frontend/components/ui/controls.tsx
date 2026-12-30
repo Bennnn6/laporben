@@ -48,7 +48,7 @@ const BUTTON = {
   outline: "border border-desk-deep bg-paper hover:border-soft",
   onCover: "border border-white/40 text-white hover:bg-white/10",
   quiet: "text-cover hover:bg-tint",
-  danger: "text-pen hover:bg-pen/8",
+  danger: "text-soft hover:bg-pen/8 hover:text-pen",
 };
 
 export function Button({

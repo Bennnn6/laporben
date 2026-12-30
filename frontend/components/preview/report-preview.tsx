@@ -153,8 +153,8 @@ function Cover({ draft, preview }: { draft: Draft; preview: Preview | null }) {
 
 /** Sama dengan Identity.authors di backend/app/schema.py. */
 function authorsOf({ author, student_id, members, doc_type }: Draft["identity"]) {
-  return [{ name: author, student_id }, ...(doc_type === "ta" ? [] : members)].filter(
-    (member) => member.name.trim(),
+  return [{ name: author, student_id }, ...(doc_type === "ta" ? [] : members)].filter((member) =>
+    member.name.trim(),
   );
 }
 
@@ -320,11 +320,13 @@ function RevisionTimeline({ revisions }: { revisions: Draft["front_matter"]["rev
       <table className="w-full border-collapse leading-tight" style={{ fontSize: pt(11) }}>
         <thead>
           <tr>
-            {["Versi, Tanggal", "Revisi", "Perbaikan yang dilakukan", "Halaman Revisi"].map((name) => (
-              <th key={name} className={CELL}>
-                {name}
-              </th>
-            ))}
+            {["Versi, Tanggal", "Revisi", "Perbaikan yang dilakukan", "Halaman Revisi"].map(
+              (name) => (
+                <th key={name} className={CELL}>
+                  {name}
+                </th>
+              ),
+            )}
           </tr>
         </thead>
         <tbody>
@@ -473,7 +475,10 @@ function Listing({ title, rows }: { title: string; rows: string[] }) {
         {rows.map((row, index) => (
           <li key={index} className="flex gap-1">
             <span>{row}</span>
-            <span aria-hidden className="mb-[0.3em] grow border-b-2 border-dotted border-black/60" />
+            <span
+              aria-hidden
+              className="mb-[0.3em] grow border-b-2 border-dotted border-black/60"
+            />
           </li>
         ))}
       </ul>
@@ -555,7 +560,8 @@ function frontPages(draft: Draft, labels: Labels): { key: string; content: React
         ? [`${labels.assets[block.id] ?? ""} ${plain(block.caption, labels)}`]
         : [],
     );
-    if (wanted && rows.length) pages.push({ key: type, content: <Listing title={title} rows={rows} /> });
+    if (wanted && rows.length)
+      pages.push({ key: type, content: <Listing title={title} rows={rows} /> });
   }
   return pages;
 }
@@ -596,7 +602,8 @@ function Contents({ draft }: { draft: Draft }) {
             )}
           </Fragment>
         ))}
-        {draft.references.length > 0 && line(numbered ? "Daftar Pustaka" : "DAFTAR PUSTAKA", 1, "pustaka")}
+        {draft.references.length > 0 &&
+          line(numbered ? "Daftar Pustaka" : "DAFTAR PUSTAKA", 1, "pustaka")}
       </ul>
     </>
   );
@@ -716,10 +723,7 @@ function BlockView({
   return (
     <figure data-active={isActive || undefined} style={{ marginBlock: pt(12) }}>
       {caption}
-      <table
-        className="mx-auto border-collapse"
-        style={{ fontSize: "0.92em", lineHeight: 1.25 }}
-      >
+      <table className="mx-auto border-collapse" style={{ fontSize: "0.92em", lineHeight: 1.25 }}>
         <thead>
           <tr>
             {block.headers.map((cell, index) => (
@@ -771,7 +775,11 @@ function NumberedHeading({ number, children }: { number?: number; children: Reac
 
 type Shared = { labels: Labels; active: Active; onPick: Props["onPick"] };
 
-function ChapterBody({ chapter, number, ...shared }: { chapter: Chapter; number: number } & Shared) {
+function ChapterBody({
+  chapter,
+  number,
+  ...shared
+}: { chapter: Chapter; number: number } & Shared) {
   const numbers = sectionNumbers(chapter, number);
   return chapter.sections.map((section) => (
     <section key={section.id}>
@@ -852,10 +860,10 @@ export function ReportPreview({ draft, preview, active, showMargins, onPick }: P
       {draft.format.chapter_style === "angka" ? (
         <Page {...page}>
           {draft.chapters.map((chapter, index) => (
-            <Fragment key={chapter.id}>
+            <div key={chapter.id} data-chapter={chapter.id}>
               <NumberedHeading number={index + 1}>{chapter.title}</NumberedHeading>
               <ChapterBody chapter={chapter} number={index + 1} {...shared} />
-            </Fragment>
+            </div>
           ))}
           {cited && (
             <>
@@ -867,14 +875,16 @@ export function ReportPreview({ draft, preview, active, showMargins, onPick }: P
       ) : (
         <>
           {draft.chapters.map((chapter, index) => (
-            <Page key={chapter.id} {...page}>
-              <Heading>
-                {chapterHeading(draft.format, index + 1, chapter.title)[0]}
-                <br />
-                {upper(chapter.title)}
-              </Heading>
-              <ChapterBody chapter={chapter} number={index + 1} {...shared} />
-            </Page>
+            <div key={chapter.id} data-chapter={chapter.id}>
+              <Page {...page}>
+                <Heading>
+                  {chapterHeading(draft.format, index + 1, chapter.title)[0]}
+                  <br />
+                  {upper(chapter.title)}
+                </Heading>
+                <ChapterBody chapter={chapter} number={index + 1} {...shared} />
+              </Page>
+            </div>
           ))}
           {cited && (
             <Page {...page}>

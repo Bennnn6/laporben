@@ -5,7 +5,7 @@ Dari draf jadi laporan akademik & slide presentasi siap kirim.
 Mahasiswa mengisi satu draf terstruktur. LaporBen membuat laporan Word (`.docx`) dan slide PowerPoint (`.pptx`) dari data yang sama, sesuai format laporan yang umum dipakai kampus di Indonesia.
 
 ## Fitur
-- Form enam langkah dengan pratinjau laporan dan slide berdampingan. Kalimat yang sedang diedit disorot di keduanya.
+- Form lima langkah dengan pratinjau laporan di sebelahnya. Kalimat yang sedang diedit disorot, dan pratinjau mengikuti bab yang dibuka.
 - Margin 4-3-3-3, 3-3-3-3, atau 2,54 cm, Times New Roman 12 atau Arial 11, spasi 1,15 atau 1,5.
 - Sampul, daftar isi, nomor halaman, nomor gambar dan tabel, serta daftar pustaka IEEE atau APA.
 - Enam jenis laporan: tugas besar, makalah, praktikum, Capstone Design, kerja praktik, dan tugas akhir. Masing-masing punya susunan khusus Telkom University dan susunan umum.
@@ -13,7 +13,7 @@ Mahasiswa mengisi satu draf terstruktur. LaporBen membuat laporan Word (`.docx`)
 - Capstone Design FTE: dokumen CD-1 sampai CD-5 dengan tabel pengesahan dan timeline revisi, serta buku Capstone.
 - Tugas akhir: dua pembimbing, lembar pengesahan, pernyataan orisinalitas, abstrak, abstract, kata kunci, dan ucapan terima kasih.
 - Sub-subbab bernomor (3.2.1) dan gambar kaki halaman kampus.
-- Slide boleh tidak dibuat. Pilih "Laporan saja" dan semua bagian slide disembunyikan. Poin dan desain yang sudah diatur tetap tersimpan.
+- Slide terpisah dari laporan. Buka tab Slide hanya kalau perlu presentasi; isinya diambil dari laporan yang sama.
 - Tujuh desain slide (Kampus, Akademik, Panel, Jurnal, Malam, Kartu, Poster) dengan warna utama yang bisa diganti. Teks selalu dijaga tetap terbaca.
 - Slide 16:9, paling banyak lima poin per slide, teks lengkap di catatan pembicara. Poin bisa ditulis ulang sendiri.
 - Tombol "Isi contoh data" untuk mencoba tanpa mengetik.

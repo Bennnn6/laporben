@@ -24,9 +24,10 @@ function post(path: string, body: string, signal?: AbortSignal) {
 }
 
 /** Pratinjau tidak butuh isi gambar. Judul dan nama yang kosong diberi contoh supaya tempatnya terlihat. */
-function forPreview(draft: Draft): Draft {
+function forPreview(draft: Draft, withSlides: boolean): Draft {
   return {
     ...draft,
+    slides: { ...draft.slides, enabled: withSlides },
     identity: {
       ...draft.identity,
       title: draft.identity.title.trim() || "Judul laporan",
@@ -46,14 +47,18 @@ function forPreview(draft: Draft): Draft {
   };
 }
 
-export async function fetchPreview(draft: Draft, signal: AbortSignal): Promise<Preview> {
-  const response = await post("preview", JSON.stringify(forPreview(draft)), signal);
+export async function fetchPreview(
+  draft: Draft,
+  withSlides: boolean,
+  signal: AbortSignal,
+): Promise<Preview> {
+  const response = await post("preview", JSON.stringify(forPreview(draft, withSlides)), signal);
   if (!response.ok) throw new Error(`Pratinjau gagal: ${response.status}`);
   return response.json();
 }
 
 export async function fetchDesigns(draft: Draft, signal: AbortSignal): Promise<DesignSample[]> {
-  const response = await post("designs", JSON.stringify(forPreview(draft)), signal);
+  const response = await post("designs", JSON.stringify(forPreview(draft, true)), signal);
   if (!response.ok) throw new Error(`Desain gagal dimuat: ${response.status}`);
   return response.json();
 }

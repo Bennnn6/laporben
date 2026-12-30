@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --color-desk: #dbe2eb;
+  --color-desk: #dfe5ee;
+  --color-wash: #f4f6fa;
   --color-desk-deep: #c5cfdc;
   --color-paper: #ffffff;
   --color-ink: #1d2433;
@@ -75,6 +76,10 @@
 @media (prefers-reduced-motion: no-preference) {
   .marker {
     animation: sweep 320ms ease-out;
+  }
+
+  .wipe {
+    transition: clip-path 900ms cubic-bezier(0.65, 0, 0.35, 1);
   }
 
   .margin-guide {

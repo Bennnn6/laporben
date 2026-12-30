@@ -22,7 +22,10 @@ export function SlidePoints({ section }: { section: Section }) {
   return (
     <details className="rounded-md bg-tint px-3 py-1" open={manual || undefined}>
       <summary className="py-2 text-sm font-semibold">
-        Poin slide: {manual ? "tulis sendiri" : `otomatis (${automatic.length})`}
+        {section.title || "Subbab"}
+        <span className="font-normal text-soft">
+          {manual ? ", poin tulis sendiri" : `, ${automatic.length} poin otomatis`}
+        </span>
       </summary>
       <div className="pb-3">
         {manual ? (

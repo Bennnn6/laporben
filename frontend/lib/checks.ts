@@ -2,7 +2,7 @@ import { blockTexts, isFilled } from "./draft.ts";
 import { markers } from "./text.ts";
 import type { Draft } from "./types.ts";
 
-export type Step = "identitas" | "format" | "isi" | "pustaka" | "desain" | "unduh";
+export type Step = "identitas" | "format" | "isi" | "pustaka" | "unduh";
 export type Issue = { message: string; step: Step; target?: string; blocking: boolean };
 
 export function findIssues(draft: Draft): Issue[] {

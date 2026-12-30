@@ -1,22 +1,84 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-test("contoh data bisa langsung diunduh sebagai Word dan PowerPoint", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("link", { name: "Coba dengan contoh data" }).click();
-  await expect(page.getByText("Contoh data dimuat")).toBeVisible();
+/** Di HP, pratinjau slide berada di tab sendiri. */
+async function showSlides(page: Page) {
+  await expect(page.getByRole("navigation", { name: "Halaman" })).toBeVisible();
+  const tab = page.getByRole("navigation", { name: "Tampilan" }).getByRole("button", { name: "Slide" });
+  if (await tab.isVisible()) await tab.click();
+}
 
+const collectDownloads = (page: Page) => {
   const names: string[] = [];
   page.on("download", (download) => names.push(download.suggestedFilename()));
-  await page.getByRole("button", { name: "Unduh keduanya" }).click();
-  await expect.poll(() => names.sort()).toEqual([
-    expect.stringMatching(/^Laporan_1234567890_.*\.docx$/),
-    expect.stringMatching(/^Slide_1234567890_.*\.pptx$/),
-  ]);
+  return names;
+};
+
+test("contoh laporan dari halaman depan langsung bisa diunduh sebagai Word", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Lihat contoh jadi" }).click();
+  await expect(page.getByText("Contoh data dimuat")).toBeVisible();
+  const names = collectDownloads(page);
+  await page.getByRole("button", { name: "Unduh Word", exact: true }).click();
+  await expect.poll(() => names).toEqual([expect.stringMatching(/^Laporan_1234567890_.*\.docx$/)]);
+});
+
+test("editor laporan tidak memuat apa pun tentang slide", async ({ page }) => {
+  await page.goto("/editor?contoh=1");
+  await expect(page.getByText("Contoh data dimuat")).toBeVisible();
+  await expect(page.locator(".slide-page")).toHaveCount(0);
+  const steps = page.getByRole("navigation", { name: "Langkah" }).getByRole("button");
+  await expect(steps).toHaveCount(5);
+  await steps.nth(2).click();
+  await expect(page.getByText(/Poin slide|di slide/)).toHaveCount(0);
+});
+
+test("slide punya halaman sendiri dan memakai isi laporan yang baru diketik", async ({ page }) => {
+  await page.goto("/editor?contoh=1");
+  await page.locator("#judul").fill("Judul yang baru saja diganti");
+  await page.getByRole("link", { name: "Slide", exact: true }).click();
+  await expect(page).toHaveURL(/\/editor\/slide$/);
+  await showSlides(page);
+  await expect(page.locator(".sheet .slide-page").first()).toContainText("Judul yang baru saja diganti");
+  const names = collectDownloads(page);
+  await page.getByRole("button", { name: "Unduh PowerPoint" }).click();
+  await expect.poll(() => names).toEqual([expect.stringMatching(/^Slide_.*\.pptx$/)]);
+});
+
+test("pratinjau mengikuti bab yang dibuka", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Di HP, form dan pratinjau berada di tab terpisah");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/editor?contoh=1");
+  await page.getByRole("navigation", { name: "Daftar bab" }).getByRole("button", { name: /Metodologi/ }).click();
+  await expect(page.getByLabel(/^Judul Bab/)).toHaveValue("Metodologi");
+  await expect(page.locator(".sheet-page").getByRole("heading", { name: /METODOLOGI/ })).toBeInViewport();
+});
+
+test("bab bisa dikeluarkan dari slide", async ({ page }) => {
+  await page.goto("/editor/slide?contoh=1");
+  const slides = page.locator(".sheet .slide-page");
+  await expect(slides).toHaveCount(11);
+  await page.getByRole("checkbox", { name: /Metodologi/i }).uncheck();
+  await expect(slides).toHaveCount(9);
+});
+
+test("halaman slide mengarahkan ke laporan kalau isinya masih kosong", async ({ page }) => {
+  await page.goto("/editor/slide");
+  await showSlides(page);
+  await page.getByRole("link", { name: "Isi laporan dulu" }).click();
+  await expect(page.locator("#judul")).toBeVisible();
+});
+
+test("lembar di halaman depan bisa diganti antara draf dan hasil", async ({ page }) => {
+  await page.goto("/");
+  const draft = page.getByRole("button", { name: "Draf", exact: true });
+  await expect(page.getByRole("button", { name: "Hasil", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await draft.click();
+  await expect(draft).toHaveAttribute("aria-pressed", "true");
 });
 
 test("draf kosong diarahkan ke isian yang wajib", async ({ page }) => {
   await page.goto("/editor");
-  await page.getByRole("button", { name: "Unduh keduanya" }).click();
+  await page.getByRole("button", { name: "Unduh Word", exact: true }).click();
   await expect(page.getByText("Judul belum diisi")).toBeVisible();
   await page.getByRole("button", { name: "Perbaiki" }).first().click();
   await expect(page.locator("#judul")).toBeFocused();
@@ -42,17 +104,17 @@ test("contoh data yang menimpa draf bisa diurungkan", async ({ page }) => {
   await expect(page.locator("#judul")).toHaveValue("Draf milik saya");
 });
 
-test("kalimat yang diketik disorot di laporan dan slide", async ({ page, isMobile }) => {
+test("kalimat yang diketik disorot di laporan", async ({ page, isMobile }) => {
   test.skip(isMobile, "Di HP, form dan pratinjau berada di tab terpisah");
   await page.goto("/editor");
-  await page.getByRole("button", { name: /Isi bab/ }).click();
+  await page.getByRole("navigation", { name: "Langkah" }).getByRole("button").nth(2).click();
   await page.getByLabel("Isi paragraf").fill("Antena perlu diukur. Hasilnya berbeda.");
   const preview = page.getByRole("complementary", { name: "Pratinjau" });
-  await expect(preview.locator(".marker")).toHaveText(["Hasilnya berbeda.", "Hasilnya berbeda"]);
+  await expect(preview.locator(".marker")).toHaveText(["Hasilnya berbeda."]);
 });
 
 test("halaman tidak melebar ke samping", async ({ page }) => {
-  for (const path of ["/", "/editor?contoh=1"]) {
+  for (const path of ["/", "/editor?contoh=1", "/editor/slide?contoh=1"]) {
     await page.goto(path);
     await page.waitForTimeout(500);
     const overflow = await page.evaluate(
@@ -62,9 +124,9 @@ test("halaman tidak melebar ke samping", async ({ page }) => {
   }
 });
 
-test("memilih kalimat di slide membuka isiannya tanpa menggeser halaman", async ({ page, isMobile }) => {
-  await page.goto("/editor?contoh=1");
-  if (isMobile) await page.getByRole("button", { name: "Slide", exact: true }).click();
+test("memilih kalimat di slide membuka isiannya tanpa menggeser halaman", async ({ page }) => {
+  await page.goto("/editor/slide?contoh=1");
+  await showSlides(page);
   await page.locator(".slide-page").getByText("Regresi menghasilkan").click();
   await expect(page.locator("#analisis-1")).toBeFocused();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
@@ -75,7 +137,7 @@ test("memilih kalimat di slide membuka isiannya tanpa menggeser halaman", async 
 test("isi panel form tidak keluar dari layar", async ({ page }) => {
   await page.goto("/editor?contoh=1");
   const steps = page.getByRole("navigation", { name: "Langkah" }).getByRole("button");
-  for (let index = 0; index < 6; index += 1) {
+  for (let index = 0; index < 5; index += 1) {
     await steps.nth(index).click();
     const extra = await page
       .getByTestId("panel-form")
@@ -84,19 +146,16 @@ test("isi panel form tidak keluar dari layar", async ({ page }) => {
   }
 });
 
-test("teks slide judul berwarna putih", async ({ page, isMobile }) => {
-  await page.goto("/editor?contoh=1");
-  if (isMobile) await page.getByRole("button", { name: "Slide", exact: true }).click();
-  await expect(page.locator(".slide-page").first().getByText(/^Pengaruh Jarak/)).toHaveCSS(
+test("teks slide judul berwarna putih", async ({ page }) => {
+  await page.goto("/editor/slide?contoh=1");
+  await expect(page.locator(".sheet .slide-page").first().getByText(/^Pengaruh Jarak/)).toHaveCSS(
     "color",
     "rgb(255, 255, 255)",
   );
 });
 
 test("mengganti desain mengubah pratinjau slide dan file PowerPoint", async ({ page }) => {
-  await page.goto("/editor?contoh=1");
-  const steps = page.getByRole("navigation", { name: "Langkah" }).getByRole("button");
-  await steps.nth(4).click();
+  await page.goto("/editor/slide?contoh=1");
   await expect(page.getByRole("radio")).toHaveCount(7);
   await page.getByRole("radio", { name: /Malam/ }).check();
   await expect(page.locator(".sheet .slide-page").nth(1)).toHaveCSS(
@@ -105,13 +164,12 @@ test("mengganti desain mengubah pratinjau slide dan file PowerPoint", async ({ p
   );
   await page.getByRole("button", { name: "Hijau" }).click();
   const request = page.waitForRequest("**/api/export/pptx");
-  await page.getByRole("button", { name: "Unduh keduanya" }).click();
-  expect((await request).postDataJSON().slides).toEqual({ enabled: true, theme: "malam", accent: "#1F6B4F" });
+  await page.getByRole("button", { name: "Unduh PowerPoint" }).click();
+  expect((await request).postDataJSON().slides).toMatchObject({ theme: "malam", accent: "#1F6B4F" });
 });
 
 test("acak desain selalu memberi desain lain", async ({ page }) => {
-  await page.goto("/editor?contoh=1");
-  await page.getByRole("navigation", { name: "Langkah" }).getByRole("button").nth(4).click();
+  await page.goto("/editor/slide?contoh=1");
   await expect(page.getByRole("radio")).toHaveCount(7);
   let previous = "Akademik";
   for (let turn = 0; turn < 5; turn += 1) {
@@ -123,7 +181,7 @@ test("acak desain selalu memberi desain lain", async ({ page }) => {
 
 test("contoh KP Telkom University menampilkan lembar pengesahan", async ({ page, isMobile }) => {
   await page.goto("/editor?contoh=kp");
-  if (isMobile) await page.getByRole("button", { name: "Laporan", exact: true }).click();
+  if (isMobile) await page.getByRole("navigation", { name: "Tampilan" }).getByRole("button", { name: "Laporan" }).click();
   await expect(page.getByRole("heading", { name: "LEMBAR PENGESAHAN" })).toBeVisible();
   await expect(page.getByText("LAPORAN KERJA PRAKTIK", { exact: true })).toBeVisible();
 });
@@ -138,7 +196,7 @@ test("draf kelompok Telkom memuat semua anggota di sampul", async ({ page, isMob
   await expect(page.getByLabel("Nama anggota 2")).toBeFocused();
   await page.getByLabel("Nama anggota 2").fill("Mahasiswa Dua");
   await page.getByLabel("NIM anggota 2").fill("222");
-  if (isMobile) await page.getByRole("button", { name: "Laporan", exact: true }).click();
+  if (isMobile) await page.getByRole("navigation", { name: "Tampilan" }).getByRole("button", { name: "Laporan" }).click();
   await expect(page.getByText("LAPORAN TUGAS BESAR", { exact: true })).toBeVisible();
   await expect(page.locator(".sheet-page").getByText("Mahasiswa Dua / 222")).toBeVisible();
 });
@@ -149,7 +207,7 @@ test("tugas akhir meminta dua pembimbing dan tidak punya anggota kelompok", asyn
   await page.getByRole("radio", { name: /Tugas akhir/ }).check();
   await page.getByLabel("Pembimbing II", { exact: true }).fill("Nama Pembimbing Dua");
   await expect(page.getByRole("button", { name: "Tambah anggota" })).toHaveCount(0);
-  if (isMobile) await page.getByRole("button", { name: "Laporan", exact: true }).click();
+  if (isMobile) await page.getByRole("navigation", { name: "Tampilan" }).getByRole("button", { name: "Laporan" }).click();
   await expect(page.getByRole("heading", { name: "LEMBAR PERNYATAAN ORISINALITAS" })).toBeVisible();
   await expect(page.getByText("Nama Pembimbing Dua")).toBeVisible();
 });
@@ -168,10 +226,9 @@ for (const type of ["Tugas besar", "Makalah atau tugas", "Laporan praktikum", "C
     await page.goto("/editor?contoh=tubes");
     await expect(page.getByText("Contoh data dimuat")).toBeVisible();
     await page.getByRole("radio", { name: new RegExp(type) }).check();
-    const names: string[] = [];
-    page.on("download", (download) => names.push(download.suggestedFilename()));
-    await page.getByRole("button", { name: "Unduh keduanya" }).click();
-    await expect.poll(() => names.length).toBe(2);
+    const names = collectDownloads(page);
+    await page.getByRole("button", { name: "Unduh Word", exact: true }).click();
+    await expect.poll(() => names.length).toBe(1);
   });
 }
 
@@ -189,7 +246,7 @@ test("dokumen CD menampilkan tabel pengesahan, revisi, dan sub-subbab", async ({
   await page.getByRole("navigation", { name: "Langkah" }).getByRole("button").nth(1).click();
   await page.getByRole("button", { name: "Tambah revisi" }).click();
   await page.getByLabel("Masukan").last().fill("Diagram blok kurang jelas");
-  if (isMobile) await page.getByRole("button", { name: "Laporan", exact: true }).click();
+  if (isMobile) await page.getByRole("navigation", { name: "Tampilan" }).getByRole("button", { name: "Laporan" }).click();
   const report = page.locator(".sheet-page");
   await expect(report.getByText("DOKUMEN CD-3")).toBeVisible();
   await expect(report.getByRole("heading", { name: "Lembar Pengesahan Dokumen" })).toBeVisible();
@@ -211,37 +268,9 @@ test("logo yang diunggah dipakai lagi setelah draf dikosongkan", async ({ page }
   await page.getByLabel("Pilih logo").setInputFiles("public/contoh-grafik.png");
   await expect(page.getByLabel("Ganti gambar")).toHaveCount(1);
   await page.locator("#judul").fill("Draf pertama");
-  await page.getByRole("navigation", { name: "Langkah" }).getByRole("button").nth(5).click();
+  await page.getByRole("navigation", { name: "Langkah" }).getByRole("button").nth(4).click();
   await page.getByRole("button", { name: "Kosongkan draf" }).click();
   await page.getByRole("navigation", { name: "Langkah" }).getByRole("button").first().click();
   await expect(page.locator("#judul")).toHaveValue("");
   await expect(page.getByLabel("Ganti gambar")).toHaveCount(1);
-});
-
-test("memilih laporan saja menghilangkan semua bagian slide", async ({ page }) => {
-  await page.goto("/editor?contoh=1");
-  await page.getByRole("radio", { name: /Laporan saja/ }).check();
-  await expect(page.locator(".slide-page")).toHaveCount(0);
-  const steps = page.getByRole("navigation", { name: "Langkah" }).getByRole("button");
-  await expect(steps).toHaveCount(5);
-  await expect(page.getByRole("button", { name: "Slide", exact: true })).toHaveCount(0);
-  await steps.nth(2).click();
-  await expect(page.getByText("Tampilkan bab ini di slide")).toHaveCount(0);
-  await expect(page.getByText(/Poin slide/)).toHaveCount(0);
-
-  const names: string[] = [];
-  page.on("download", (download) => names.push(download.suggestedFilename()));
-  await page.getByRole("button", { name: "Unduh laporan", exact: true }).click();
-  await expect.poll(() => names).toEqual([expect.stringMatching(/\.docx$/)]);
-});
-
-test("slide bisa dinyalakan lagi dari langkah unduh", async ({ page }) => {
-  await page.goto("/editor?contoh=1");
-  await page.getByRole("radio", { name: /Laporan saja/ }).check();
-  const steps = page.getByRole("navigation", { name: "Langkah" }).getByRole("button");
-  await steps.last().click();
-  await expect(page.getByRole("button", { name: /Unduh slide PowerPoint/ })).toHaveCount(0);
-  await page.getByRole("button", { name: "Buat slide juga" }).click();
-  await expect(page.getByRole("button", { name: /Unduh slide PowerPoint/ })).toBeVisible();
-  await expect(steps).toHaveCount(6);
 });

@@ -16,7 +16,7 @@ export function SlidePreview({
 }) {
   if (!preview) return <p className="py-6 text-soft">Menyusun slide…</p>;
   return (
-    <ol className="space-y-4">
+    <ol className="mx-auto grid max-w-[74rem] gap-x-6 gap-y-5 2xl:grid-cols-2">
       {preview.slides.map((slide, index) => (
         <li key={index}>
           <div className="sheet">
