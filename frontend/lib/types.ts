@@ -24,6 +24,3 @@ export type Theme = Preview["theme"];
 export type DesignSample = Schemas["DesignSample"];
 export type SlideDesign = Draft["slides"];
 export type SlideColumn = Slide["columns"][number];
-
-/** Kalimat yang sedang diedit, disorot di laporan dan slide. */
-export type Active = { blockId: string; sentence: number } | null;

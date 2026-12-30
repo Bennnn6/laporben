@@ -1,17 +1,27 @@
 import { blockTexts, isFilled } from "./draft.ts";
 import { markers } from "./text.ts";
-import type { Draft } from "./types.ts";
+import type { Draft, Section } from "./types.ts";
 
-export type Step = "identitas" | "format" | "isi" | "pustaka" | "unduh";
-export type Issue = { message: string; step: Step; target?: string; blocking: boolean };
+/** Tempat memperbaikinya: di kertas, atau di panel pustaka. */
+export type Place = "kertas" | "pustaka";
+export type Issue = { message: string; place: Place; target?: string; blocking: boolean };
+
+export const coverKey = (field: string) => `sampul:${field}`;
+
+/** Tempat mulai mengetik di sebuah subbab. */
+function firstKey({ id, blocks: [first] }: Section): string {
+  if (!first) return id;
+  if (first.type === "list") return `${first.id}:0`;
+  return first.type === "table" ? `sel:${first.id}:0:0` : first.id;
+}
 
 export function findIssues(draft: Draft): Issue[] {
   const issues: Issue[] = [];
-  const add = (message: string, step: Step, target?: string, blocking = false) =>
-    issues.push({ message, step, target, blocking });
+  const add = (message: string, place: Place, target?: string, blocking = false) =>
+    issues.push({ message, place, target, blocking });
 
-  if (!draft.identity.title.trim()) add("Judul belum diisi", "identitas", "judul", true);
-  if (!draft.identity.author.trim()) add("Nama belum diisi", "identitas", "nama", true);
+  if (!draft.identity.title.trim()) add("Judul belum diisi", "kertas", coverKey("title"), true);
+  if (!draft.identity.author.trim()) add("Nama belum diisi", "kertas", coverKey("author"), true);
 
   const keys = new Set(draft.references.map((reference) => reference.key));
   const blocks = draft.chapters.flatMap((c) => c.sections.flatMap((s) => s.blocks));
@@ -21,28 +31,31 @@ export function findIssues(draft: Draft): Issue[] {
   const cited = new Set<string>();
 
   draft.chapters.forEach((chapter, index) => {
-    if (!chapter.title.trim()) add(`Bab ${index + 1} belum punya judul`, "isi", chapter.id, true);
+    if (!chapter.title.trim()) add(`Bab ${index + 1} belum punya judul`, "kertas", chapter.id, true);
     for (const section of chapter.sections) {
       const name = section.title || chapter.title || `Bab ${index + 1}`;
-      if (!section.blocks.some(isFilled))
-        add(`${name} masih kosong`, "isi", section.blocks[0]?.id ?? section.id);
+      // Satu baris cukup untuk subbab kosong. Gambar dan tabelnya ditagih setelah mulai diisi.
+      if (!section.blocks.some(isFilled)) {
+        add(`${name} masih kosong`, "kertas", firstKey(section));
+        continue;
+      }
       for (const block of section.blocks) {
         if (block.type === "figure" && !block.image)
-          add(`Gambar di ${name} belum diunggah`, "isi", block.id);
+          add(`Gambar di ${name} belum diunggah`, "kertas", block.id);
         if (block.type === "figure" || (block.type === "table" && isFilled(block))) {
           const kind = block.type === "figure" ? "Gambar" : "Tabel";
           if (!block.caption.trim())
-            add(`${kind} di ${name} belum punya keterangan`, "isi", block.id);
+            add(`${kind} di ${name} belum punya keterangan`, "kertas", `ket:${block.id}`);
         }
         if (block.type === "equation" && !isFilled(block))
-          add(`Rumus di ${name} masih kosong`, "isi", block.id);
+          add(`Rumus di ${name} masih kosong`, "kertas", block.id);
         const found = blockTexts(block).map(markers);
         const citations = found.flatMap((item) => item.citations);
         citations.forEach((key) => cited.add(key));
         if (citations.some((key) => !keys.has(key)))
-          add(`${name} merujuk pustaka yang sudah tidak ada`, "isi", block.id);
+          add(`${name} merujuk pustaka yang sudah tidak ada`, "kertas", block.id);
         if (found.some((item) => item.assets.some((id) => !assets.has(id))))
-          add(`${name} merujuk gambar, tabel, atau rumus yang sudah tidak ada`, "isi", block.id);
+          add(`${name} merujuk gambar, tabel, atau rumus yang sudah tidak ada`, "kertas", block.id);
       }
     }
   });
@@ -65,4 +78,16 @@ export function findIssues(draft: Draft): Issue[] {
       );
   });
   return issues;
+}
+
+/** Berapa bagian laporan yang sudah berisi, untuk ditampilkan sebagai kemajuan. */
+export function progress(draft: Draft): { done: number; total: number } {
+  const parts = [
+    Boolean(draft.identity.title.trim()),
+    Boolean(draft.identity.author.trim()),
+    ...draft.chapters.flatMap((chapter) =>
+      chapter.sections.map((section) => section.blocks.some(isFilled)),
+    ),
+  ];
+  return { done: parts.filter(Boolean).length, total: parts.length };
 }

@@ -1,21 +1,12 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Button, Choices, Field, Select, TextInput } from "@/components/ui/controls";
+import { Button, Field, TextInput } from "@/components/ui/controls";
 import { ImageInput } from "@/components/ui/image-input";
-import {
-  applyTemplate,
-  CAPSTONE_DOCS,
-  chaptersFor,
-  REPORT_TYPES,
-  templateFor,
-  usesTemplateChapters,
-  type CapstoneDoc,
-} from "@/lib/templates";
 import type { Identity } from "@/lib/types";
 import { TELKOM_PROGRAMS } from "@/lib/telkom";
 import { REMEMBERED, rememberProfile } from "@/lib/use-draft";
-import { useEditor } from "./context";
+import { useEditor } from "@/components/form/context";
 
 type TextKey = {
   [Key in keyof Identity]: Identity[Key] extends string ? Key : never;
@@ -45,76 +36,6 @@ function YearInput({
   );
 }
 
-function ReportTypePicker() {
-  const { draft, update, updateWithUndo } = useEditor();
-  const campus = draft.format.guideline;
-  const type = draft.identity.doc_type;
-  const doc = draft.identity.capstone_doc;
-  const { label, note } = templateFor(campus, type, doc);
-
-  return (
-    <div className="space-y-5">
-      <Choices
-        legend="Format kampus"
-        name="kampus"
-        value={campus}
-        options={[
-          { value: "telkom", label: "Telkom University" },
-          { value: "umum", label: "Kampus lain" },
-        ]}
-        onChange={(value) => {
-          void rememberProfile({ campus: value });
-          update((next) => applyTemplate(next, value, next.identity.doc_type));
-        }}
-      />
-      <Choices
-        legend="Jenis laporan"
-        name="jenis"
-        value={type}
-        options={REPORT_TYPES.map((value) => ({ value, ...templateFor(campus, value) }))}
-        onChange={(value) => update((next) => applyTemplate(next, next.format.guideline, value))}
-      />
-      {type === "capstone" && (
-        <Field label="Dokumen yang dibuat">
-          <Select
-            value={doc}
-            onChange={({ target }) =>
-              update((next) => {
-                next.identity.capstone_doc = target.value as CapstoneDoc;
-                applyTemplate(next, next.format.guideline, "capstone");
-              })
-            }
-          >
-            {CAPSTONE_DOCS.map(([value, name]) => (
-              <option key={value} value={value}>
-                {name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      )}
-      {note && <p className="rounded-md bg-tint px-4 py-3 text-sm">{note}</p>}
-      {!usesTemplateChapters(draft) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-          <p className="min-w-0 flex-1 basis-60">
-            Isi babmu tetap disimpan. Judul babnya berbeda dari susunan{" "}
-            {doc !== "buku" && type === "capstone" ? doc : label.toLowerCase()}.
-          </p>
-          <Button
-            onClick={() =>
-              updateWithUndo("Bab diganti dengan susunan baru yang masih kosong.", (next) => {
-                next.chapters = chaptersFor(next);
-              })
-            }
-          >
-            Ganti dengan bab kosong
-          </Button>
-        </div>
-      )}
-    </div>
-  );
-}
-
 const MAX_MEMBERS = 9;
 
 function Members() {
@@ -135,16 +56,16 @@ function Members() {
   return (
     <fieldset>
       <legend className="mb-1.5 text-sm font-semibold">Anggota kelompok lain</legend>
-      <ul ref={list} className="space-y-4 sm:space-y-2">
+      <ul ref={list} className="space-y-4">
         {members.map((member, index) => (
           <li
             key={index}
-            className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto]"
+            className="grid grid-cols-[1fr_auto] gap-2 "
           >
             <TextInput
               aria-label={`Nama anggota ${index + 2}`}
               placeholder="Nama"
-              className="max-sm:col-span-2"
+              className="col-span-2"
               value={member.name}
               onChange={({ target }) =>
                 update((next) => {
@@ -205,7 +126,8 @@ const SUPERVISORS = {
   book: ["Pembimbing I", "NIP pembimbing I"],
 };
 
-export function IdentityForm() {
+/** Semua isian sampul dalam satu daftar, termasuk yang tidak tampil di kertas. */
+export function IdentityPanel() {
   const { draft, update } = useEditor();
   const { identity } = draft;
   const type = identity.doc_type;
@@ -243,13 +165,12 @@ export function IdentityForm() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <datalist id="prodi">
         {Object.keys(TELKOM_PROGRAMS).map((program) => (
           <option key={program} value={program} />
         ))}
       </datalist>
-      <ReportTypePicker />
       <Field label="Judul">
         <TextInput
           id="judul"
@@ -263,7 +184,7 @@ export function IdentityForm() {
         </Field>
       )}
       {isInternship && (
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-4">
           <Field label="Tempat magang atau KP">
             <TextInput placeholder="PT Contoh Nusantara" {...bind("course")} />
           </Field>
@@ -273,7 +194,7 @@ export function IdentityForm() {
         </div>
       )}
       {isCoursework && (
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-4">
           <Field label={type === "praktikum" ? "Mata kuliah atau praktikum" : "Mata kuliah"}>
             <TextInput {...bind("course")} />
           </Field>
@@ -282,7 +203,7 @@ export function IdentityForm() {
           </Field>
         </div>
       )}
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-4">
         <Field label="Nama">
           <TextInput id="nama" autoComplete="name" {...bind("author")} />
         </Field>
@@ -291,7 +212,7 @@ export function IdentityForm() {
         </Field>
       </div>
       {!isThesis && <Members />}
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-4">
         <Field label="Program studi">
           <TextInput
             list={telkom ? "prodi" : undefined}
@@ -370,8 +291,8 @@ export function IdentityForm() {
       </div>
       <details className="border-t border-desk-deep pt-4">
         <summary className="py-1 font-semibold">Detail tambahan, boleh dilewati</summary>
-        <div className="mt-4 space-y-6">
-          <div className="grid gap-5 sm:grid-cols-2">
+        <div className="mt-4 space-y-4">
+          <div className="grid gap-4">
             <Field label="Kota">
               <TextInput {...bind("city")} />
             </Field>

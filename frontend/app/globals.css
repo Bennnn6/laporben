@@ -1,19 +1,20 @@
 @import "tailwindcss";
 
 @theme {
-  --color-desk: #dfe5ee;
-  --color-wash: #f4f6fa;
-  --color-desk-deep: #c5cfdc;
+  --color-desk: #eceeec;
+  --color-desk-deep: #cbd3ce;
   --color-paper: #ffffff;
-  --color-ink: #1d2433;
-  --color-soft: #525d72;
-  --color-cover: #1f458f;
-  --color-cover-deep: #17356f;
-  --color-tint: #edf1f8;
+  --color-ink: #17211c;
+  --color-soft: #4f5b54;
+  --color-cover: #0b6b43;
+  --color-cover-deep: #085434;
+  --color-tint: #edf4f0;
+  --color-tint-deep: #dbeae2;
   --color-marker: #ffe45c;
   --color-pen: #b3261e;
-  --font-sans: "Schibsted Grotesk Variable", system-ui, sans-serif;
-  --shadow-sheet: 0 1px 1px rgb(29 36 51 / 0.12), 0 10px 24px -8px rgb(23 53 111 / 0.28);
+  --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
+  --shadow-sheet: 0 1px 2px rgb(23 33 28 / 0.14);
+  --shadow-pop: 0 0 0 1px rgb(23 33 28 / 0.08), 0 12px 32px -8px rgb(23 33 28 / 0.28);
 }
 
 @layer base {
@@ -49,10 +50,77 @@
 
   .sheet-page {
     --cm: calc(100cqw / 21);
+    --edge: var(--cm);
     --pt: calc(var(--cm) * 0.03528);
     min-height: calc(var(--cm) * 29.7);
     position: relative;
     color: #000;
+  }
+
+  /* Di layar sempit hurufnya tetap sebesar teks biasa, supaya bisa diketik tanpa memperbesar. */
+  @container (max-width: 34rem) {
+    [data-paper] .sheet-page {
+      --cm: 1.55rem;
+      --edge: 0.42rem;
+      --pt: 1.34px;
+      min-height: 0;
+    }
+  }
+
+  /* Teks di kertas yang bisa diketik. */
+  .rich {
+    min-width: 0.6em;
+    outline: none;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    border-radius: 2px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  .rich[data-empty][data-hint]::before {
+    content: attr(data-hint);
+    color: var(--color-soft);
+    font-weight: 400;
+    font-style: normal;
+    text-transform: none;
+  }
+
+  .rich[data-empty][data-ghost]:focus::before {
+    content: attr(data-ghost);
+    color: var(--color-soft);
+  }
+
+  /* Baris kosong tetap setinggi satu baris supaya mudah diklik. */
+  .rich[data-empty]::after {
+    content: "\200b";
+  }
+
+  .rich:hover:not(:focus) {
+    background: rgb(11 107 67 / 0.05);
+  }
+
+  .rich:focus-visible {
+    outline: none;
+    background: rgb(11 107 67 / 0.07);
+    box-shadow: 0 0 0 4px rgb(11 107 67 / 0.07);
+  }
+
+  .chip {
+    border-radius: 3px;
+    background: rgb(11 107 67 / 0.1);
+    cursor: default;
+  }
+
+  .chip::selection {
+    background: var(--color-marker);
+  }
+
+  /* Bab tanpa subbab tidak menampilkan judul kosong di kertas. */
+  .untitled:not(:focus-within) {
+    height: 0;
+    margin: 0 !important;
+    overflow: hidden;
   }
 
   .slide-page {
@@ -62,37 +130,14 @@
     position: relative;
     overflow: hidden;
   }
-
-  /* Stabilo: tepinya sedikit tidak rata dan menyapu dari kiri. */
-  .marker {
-    background: linear-gradient(var(--color-marker), var(--color-marker)) no-repeat 0 60% / 100% 88%;
-    border-radius: 0.3em 0.1em 0.25em 0.15em;
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
-    color: inherit;
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .marker {
-    animation: sweep 320ms ease-out;
-  }
-
   .wipe {
     transition: clip-path 900ms cubic-bezier(0.65, 0, 0.35, 1);
   }
 
-  .margin-guide {
-    transition: inset 350ms ease;
-  }
-
   .sheet-body {
     transition: padding 350ms ease;
-  }
-}
-
-@keyframes sweep {
-  from {
-    background-size: 0% 88%;
   }
 }

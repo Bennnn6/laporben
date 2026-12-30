@@ -97,6 +97,7 @@ export function emptyDraft(): Draft {
       title_en: "",
       doc_type: "praktikum",
       capstone_doc: "CD-1",
+      doc_label: "",
       course: "",
       author: "",
       student_id: "",
@@ -214,4 +215,30 @@ export function hasContent(draft: Draft): boolean {
     draft.references.length > 0 ||
     hasWriting(draft)
   );
+}
+
+/** Sama dengan Identity.lecturer_role di backend/app/schema.py. */
+export const lecturerRole = ({ doc_type, doc_label }: Draft["identity"]) =>
+  doc_type === "magang" || /kegiatan|masyarakat|kreativitas|tugas akhir/i.test(doc_label)
+    ? "Dosen Pembimbing"
+    : "Dosen Pengampu";
+
+/** Gambar dan tabel dari template yang belum disentuh tidak dicetak dan tidak memakan nomor. */
+export function withoutBlanks(draft: Draft): Draft {
+  const text = JSON.stringify(draft.chapters);
+  const isBlank = (block: Block) =>
+    (block.type === "figure" || block.type === "table") &&
+    !isFilled(block) &&
+    !blockTexts(block).some((part) => part.trim()) &&
+    !text.includes(`[#${block.id}]`);
+  return {
+    ...draft,
+    chapters: draft.chapters.map((chapter) => ({
+      ...chapter,
+      sections: chapter.sections.map((section) => ({
+        ...section,
+        blocks: section.blocks.filter((block) => !isBlank(block)),
+      })),
+    })),
+  };
 }

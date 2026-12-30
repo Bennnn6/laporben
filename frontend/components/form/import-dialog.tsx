@@ -1,20 +1,16 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { importInto, parseDraft, promptFor, summarize } from "@/lib/import";
 import { Button, TextArea } from "@/components/ui/controls";
 import { useEditor } from "./context";
 
 /** Jendela untuk menempel seluruh teks sekaligus, dengan hasil pembacaannya sebelum dimasukkan. */
-export function ImportButton({
-  label = "Tempel semua isi sekaligus",
-  kind,
-  className,
+export function ImportDialog({
+  onClose,
   onDone,
 }: {
-  label?: string;
-  kind?: "primary" | "quiet" | "outline";
-  className?: string;
+  onClose: () => void;
   onDone: (chapterId: string) => void;
 }) {
   const { draft, updateWithUndo } = useEditor();
@@ -28,6 +24,8 @@ export function ImportButton({
     [text],
   );
   const prompt = promptFor(draft);
+
+  useEffect(() => dialog.current?.showModal(), []);
 
   async function copyPrompt() {
     try {
@@ -48,24 +46,20 @@ export function ImportButton({
         first = next.chapters.find((c) => titles.includes(c.title.toLowerCase()))?.id ?? "";
       },
     );
-    dialog.current?.close();
-    setText("");
     onDone(first);
+    dialog.current?.close();
   }
 
   return (
-    <>
-      <Button kind={kind} className={className} onClick={() => dialog.current?.showModal()}>
-        {label}
-      </Button>
       <dialog
         ref={dialog}
+        onClose={onClose}
         aria-labelledby="judul-impor"
         className="m-auto max-h-[92dvh] w-[min(46rem,calc(100vw-2rem))] overflow-y-auto rounded-xl bg-paper p-5 text-ink shadow-sheet backdrop:bg-ink/60 sm:p-7"
       >
         <div className="flex items-start justify-between gap-4">
           <h2 id="judul-impor" className="text-xl font-bold tracking-tight">
-            Tempel semua isi sekaligus
+            Tempel teks laporan
           </h2>
           <Button kind="quiet" className="-mt-1.5 -mr-3" onClick={() => dialog.current?.close()}>
             Tutup
@@ -149,6 +143,5 @@ export function ImportButton({
           </div>
         </details>
       </dialog>
-    </>
   );
 }

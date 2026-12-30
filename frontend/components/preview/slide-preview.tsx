@@ -1,17 +1,15 @@
 "use client";
 
-import type { Active, Draft, Preview } from "@/lib/types";
+import type { Draft, Preview } from "@/lib/types";
 import { SlideView, type Pick } from "./slide-view";
 
 export function SlidePreview({
   draft,
   preview,
-  active,
   onPick,
 }: {
   draft: Draft;
   preview: Preview | null;
-  active: Active;
   onPick: Pick;
 }) {
   if (!preview) return <p className="py-6 text-soft">Menyusun slide…</p>;
@@ -25,7 +23,6 @@ export function SlidePreview({
               number={index + 1}
               draft={draft}
               theme={preview.theme}
-              active={active}
               onPick={onPick}
             />
           </div>

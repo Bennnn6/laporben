@@ -24,14 +24,14 @@ git reset -q FETCH_HEAD
 if errorlevel 1 goto gagal
 
 :kirim
-rem File lama yang sudah diganti before-after.tsx.
-if exist "frontend\components\landing\linked-demo.tsx" del "frontend\components\landing\linked-demo.tsx"
+rem File lama yang sudah diganti. Kalau tertinggal, web gagal dibangun.
+for %%F in (landing\linked-demo form\block-editor form\chapters-form form\format-form form\identity-form form\marked-textarea form\references-form form\table-editor preview\inline preview\report-preview) do if exist "frontend\components\%%F.tsx" del "frontend\components\%%F.tsx"
 git add -A
 git diff --cached --quiet
 if not errorlevel 1 goto unggah
 echo.
 echo File yang berubah:
-git diff --cached --name-status
+git --no-pager diff --cached --name-status
 echo.
 set "PESAN=Perbarui LaporBen"
 set /p "PESAN=Tulis catatan perubahan, lalu Enter: "

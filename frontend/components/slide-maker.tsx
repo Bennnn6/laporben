@@ -3,6 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { hasContent } from "@/lib/draft";
+import { locate } from "@/lib/paper";
+import { richLength } from "@/lib/rich";
+import { sentenceSpans } from "@/lib/text";
+import type { Draft } from "@/lib/types";
 import { usePreview } from "@/lib/use-draft";
 import { EditorProvider } from "./form/context";
 import { DesignForm } from "./form/design-form";
@@ -11,6 +15,15 @@ import { SlidePreview } from "./preview/slide-preview";
 import { OfflineNotice, useWorkspace, ViewTabs } from "./workspace";
 
 type View = "atur" | "slide";
+
+/** Tempat kursor untuk kalimat yang dipilih di slide. */
+function sentenceTarget(draft: Draft, blockId: string, sentence: number) {
+  const block = locate(draft, blockId)?.block;
+  if (block?.type === "list") return { key: `${blockId}:${sentence}`, at: 0 };
+  if (block?.type !== "paragraph") return { key: blockId };
+  const start = sentenceSpans(block.text)[sentence]?.start ?? 0;
+  return { key: blockId, at: richLength(block.text.slice(0, start)) };
+}
 
 function ChapterPicker() {
   const { draft, update } = useWorkspace();
@@ -51,13 +64,13 @@ function ChapterPicker() {
 }
 
 export function SlideMaker() {
-  const { draft, active, setActive, update, updateWithUndo, open } = useWorkspace();
+  const { draft, update, updateWithUndo, go } = useWorkspace();
   const { preview, failed, retry } = usePreview(draft, true);
   const [view, setView] = useState<View>("atur");
   const empty = !hasContent(draft);
 
   return (
-    <EditorProvider value={{ draft, preview, active, setActive, update, updateWithUndo }}>
+    <EditorProvider value={{ draft, preview, update, updateWithUndo }}>
       <div className="flex min-h-0 grow">
         <main
           className={`w-full min-w-0 space-y-10 overflow-y-auto bg-paper px-4 pt-7 pb-20 sm:px-8 lg:w-[42%] lg:max-w-[34rem] ${view === "atur" ? "" : "max-lg:hidden"}`}
@@ -100,8 +113,7 @@ export function SlideMaker() {
               <SlidePreview
                 draft={draft}
                 preview={preview}
-                active={active}
-                onPick={(blockId, sentence) => open("isi", { id: blockId, sentence })}
+                onPick={(blockId, sentence) => go(sentenceTarget(draft, blockId, sentence))}
               />
             )}
           </div>

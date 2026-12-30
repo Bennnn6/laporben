@@ -1,5 +1,6 @@
 """Halaman sampul. Tiap jenis laporan punya urutan baris sendiri."""
 
+import re
 from typing import NamedTuple
 
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -45,10 +46,17 @@ def purpose(identity: Identity) -> str:
     return f"Disusun untuk memenuhi tugas mata kuliah {identity.course}"
 
 
+def program_name(program: str, prefix: str) -> str:
+    """Awalan tidak diulang kalau pengguna sudah menulisnya."""
+    if not program or untag(program).lower().startswith(("prodi", "program")):
+        return program
+    return f"{prefix} {program}"
+
+
 def institution(identity: Identity, telkom: bool) -> list[CoverText]:
     program = identity.study_program
-    if telkom and program and not program.lower().startswith(("prodi", "program")):
-        program = f"Prodi {program}"
+    if telkom:
+        program = program_name(program, "Prodi")
     names = [program, identity.faculty, identity.university, identity.city]
     return [CoverText(name.upper(), 14, True) for name in names] + [
         CoverText(str(identity.year or ""), 14, True)
@@ -96,11 +104,11 @@ def titles(identity: Identity, size: int = 16) -> list[CoverText]:
 
 def general_cover(identity: Identity, telkom: bool) -> list[Group]:
     """Tugas besar, makalah, praktikum, dan magang di luar pedoman KP Telkom University."""
-    supervisor = "Dosen Pembimbing:" if identity.doc_type == "magang" else "Dosen Pengampu:"
+    supervisor = f"{identity.lecturer_role()}:"
     assistant = identity.assistant if identity.doc_type == "praktikum" else ""
     return [
         [
-            CoverText(DOC_TYPES[identity.doc_type].upper(), 14, True),
+            CoverText((identity.doc_label or DOC_TYPES[identity.doc_type]).upper(), 14, True),
             CoverText(upper(identity.title), 16, True, apart=True),
         ],
         [CoverText(purpose(identity))],
@@ -113,20 +121,18 @@ def general_cover(identity: Identity, telkom: bool) -> list[Group]:
 
 def coursework_cover(identity: Identity) -> list[Group]:
     """Urutan sampul tugas besar mahasiswa Telkom University."""
-    program = identity.study_program
-    if program and not program.lower().startswith(("prodi", "program")):
-        program = f"Program Studi {program}"
+    program = program_name(identity.study_program, "Program Studi")
     names = [program, identity.faculty, identity.university, str(identity.year or "")]
     authors = [line._replace(bold=False) for line in author_lines(identity, separator="\t")]
     return [
         [
-            CoverText("TUGAS BESAR", 14, True),
+            CoverText((identity.doc_label or "Tugas Besar").upper(), 14, True),
             CoverText(identity.course.upper(), 14, True),
             CoverText(upper(identity.title), 14, True, apart=True),
         ],
         "logo",
         [CoverText("Disusun oleh:", 12, True), *authors],
-        person("Dosen Pengampu:", identity.supervisor),
+        person(f"{identity.lecturer_role()}:", identity.supervisor),
         [CoverText(name.upper(), 12, True) for name in names],
     ]
 
@@ -199,6 +205,71 @@ def cover_groups(payload: ProjectPayload, has_logo: bool) -> list[Group]:
         elif lines := [line for line in group if line.text]:
             filled.append(lines)
     return filled
+
+
+class CoverPart(NamedTuple):
+    text: str
+    field: str | None = None
+    """Isian yang mencetak teks ini, misalnya "title" atau "members.0.name"."""
+    caps: bool = False
+
+
+# Huruf privat Unicode menandai asal teks. "x" ikut menjadi "X" kalau baris itu dikapitalkan.
+TAG = re.compile("\ue000(.)(.)(.*?)\ue001", re.DOTALL)
+FIRST_FIELD = 0xE100
+
+
+def untag(text: str) -> str:
+    return TAG.sub(r"\3", text)
+
+
+def tagged_identity(identity: Identity) -> tuple[Identity, list[str]]:
+    """Salinan identitas dengan isian bertanda. Yang kosong ikut supaya tempatnya terlihat."""
+    fields: list[str] = []
+
+    def tag(name: str, value) -> str:
+        fields.append(name)
+        return f"\ue000x{chr(FIRST_FIELD + len(fields) - 1)}{value or ''}\ue001"
+
+    fixed = {"doc_type", "capstone_doc", "doc_label", "members", "logo", "footer_image"}
+    values = {
+        name: tag(name, getattr(identity, name))
+        for name in Identity.model_fields
+        if name not in fixed
+    }
+    members = [
+        member.model_copy(
+            update={
+                "name": tag(f"members.{index}.name", member.name),
+                "student_id": tag(f"members.{index}.student_id", member.student_id),
+            }
+        )
+        for index, member in enumerate(identity.members)
+    ]
+    return identity.model_copy(update={**values, "members": members}), fields
+
+
+def cover_parts(text: str, fields: list[str]) -> list[CoverPart]:
+    parts, position = [], 0
+    for match in TAG.finditer(text):
+        parts.append(CoverPart(text[position : match.start()]))
+        parts.append(CoverPart(match[3], fields[ord(match[2]) - FIRST_FIELD], match[1] == "X"))
+        position = match.end()
+    parts.append(CoverPart(text[position:]))
+    return [part for part in parts if part.text or part.field]
+
+
+def cover_template(payload: ProjectPayload) -> list[list[tuple[CoverText, list[CoverPart]]]]:
+    """Sampul untuk pratinjau: semua tempat isian terlihat, dan tiap teks tahu isian asalnya."""
+    identity, fields = tagged_identity(payload.identity)
+    return [
+        []
+        if group == "logo"
+        else [
+            (line._replace(text=untag(line.text)), cover_parts(line.text, fields)) for line in group
+        ]
+        for group in cover_groups(payload.model_copy(update={"identity": identity}), True)
+    ]
 
 
 def align_columns(paragraph, group: list[CoverText], width: float) -> None:

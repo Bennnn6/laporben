@@ -11,6 +11,51 @@ const guide = (ask: string, example: string): Guide => ({ ask, example });
 
 /** Urutannya penting: yang lebih khusus didahulukan. Dicocokkan dengan judul subbab, lalu judul bab. */
 const GUIDES: [RegExp, Guide][] = [
+  [/^sasaran|^peserta|target pasar|karakteristik pengguna/i, guide("Siapa yang dituju, berapa jumlahnya, dan apa kebutuhannya?", "Kegiatan ini ditujukan untuk 100 mahasiswa tahun pertama.")],
+  [/waktu dan tempat/i, guide("Kapan dan di mana dilaksanakan? Sebutkan tanggal, jam, dan lokasinya.", "Kegiatan dilaksanakan pada hari Sabtu, 14 Maret 2026, di …")],
+  [/nama dan tema/i, guide("Apa nama kegiatannya, dan apa makna temanya?", "Kegiatan ini bernama …, dengan tema …")],
+  [/susunan panitia/i, guide("Siapa saja panitianya, dan apa tugasnya? Bisa ditempel dari Excel.", "")],
+  [/susunan acara|rangkaian kegiatan|program kerja/i, guide("Apa saja kegiatannya, kapan, dan siapa penanggung jawabnya? Isi satu kegiatan per baris.", "")],
+  [/dokumentasi/i, guide("Unggah foto kegiatannya, lalu beri keterangan apa yang terjadi di foto itu.", "")],
+  [/sumber dana|pemasukan/i, guide("Dari mana dananya, dan berapa jumlah tiap sumber? Bisa ditempel dari Excel.", "")],
+  [/pengeluaran|modal awal/i, guide("Uangnya dipakai untuk apa saja, berapa jumlah dan harga satuannya? Bisa ditempel dari Excel.", "")],
+  [/proyeksi pendapatan/i, guide("Berapa perkiraan penjualan dan pemasukan tiap bulan? Tulis angka dasarnya supaya bisa dicek.", "")],
+  [/titik impas/i, guide("Setelah berapa penjualan modalnya kembali, dan bagaimana menghitungnya?", "Modal kembali setelah terjual … unit, dihitung dari …")],
+  [/kendala/i, guide("Hambatan apa yang muncul, dan bagaimana diatasi? Tulis satu kendala per baris.", "Beberapa peserta datang terlambat sehingga acara mundur 20 menit.")],
+  [/rekomendasi/i, guide("Apa yang sebaiknya dilakukan panitia berikutnya? Tulis satu rekomendasi per baris.", "Menyiapkan daftar hadir digital sebelum acara.")],
+  [/permasalahan|analisis situasi/i, guide("Keadaan di lapangan seperti apa, dan masalah mana yang paling mendesak?", "Warga belum memilah sampah karena tempat sampah terpisah belum tersedia.")],
+  [/kondisi masyarakat/i, guide("Apa mata pencaharian, pendidikan, dan kebiasaan warganya? Sebutkan sumber datanya.", "Sebagian besar warga bekerja sebagai petani.")],
+  [/kronologi/i, guide("Apa yang terjadi, kapan, dan siapa yang terlibat? Tulis berurutan menurut waktu.", "Gangguan pertama kali dilaporkan pada …")],
+  [/profil objek|objek pengamatan/i, guide("Apa atau siapa yang dibahas, dan kenapa dipilih?", "Objek yang dibahas adalah …, dipilih karena …")],
+  [/identitas (jurnal|buku)/i, guide("Tulis judul, penulis, tahun, penerbit, dan jumlah halamannya. Satu keterangan per baris.", "")],
+  [/ringkasan isi/i, guide("Apa pokok isinya? Tulis dengan kalimatmu sendiri, bukan menyalin.", "Buku ini membahas …")],
+  [/kelebihan/i, guide("Apa yang dikerjakan dengan baik? Tulis satu kelebihan per baris dan sebutkan buktinya.", "Data yang dipakai berasal dari tiga lokasi berbeda.")],
+  [/kekurangan/i, guide("Apa yang belum dibahas atau kurang meyakinkan? Tulis satu kekurangan per baris.", "Jumlah sampelnya hanya 10 responden.")],
+  [/penelitian (lain|terdahulu|terkait)/i, guide("Siapa yang pernah meneliti hal serupa, apa hasilnya, dan apa bedanya denganmu?", "Penelitian sebelumnya hanya menguji di dalam ruangan, sedangkan …")],
+  [/jenis penelitian/i, guide("Penelitiannya kuantitatif, kualitatif, atau eksperimen, dan kenapa cocok?", "Penelitian ini memakai metode kuantitatif karena …")],
+  [/populasi/i, guide("Siapa populasinya, berapa sampelnya, dan bagaimana memilihnya?", "Sampel berjumlah 50 mahasiswa yang dipilih secara acak.")],
+  [/pengumpulan data/i, guide("Datanya didapat dari mana, dengan alat apa, dan kapan?", "Data dikumpulkan lewat kuesioner daring selama dua minggu.")],
+  [/analisis data/i, guide("Data diolah dengan cara atau rumus apa, dan memakai aplikasi apa?", "Data diolah dengan uji t memakai …")],
+  [/luaran/i, guide("Apa hasil nyata yang diserahkan? Tulis satu luaran per baris.", "Satu purwarupa alat yang bisa dipakai.")],
+  [/deskripsi usaha/i, guide("Usahanya menjual apa, kepada siapa, dan apa bedanya dengan yang sudah ada?", "Usaha ini menyediakan …")],
+  [/visi dan misi/i, guide("Usaha ini ingin menjadi apa, dan langkah apa untuk mencapainya? Satu butir per baris.", "Menjadi pilihan utama mahasiswa untuk …")],
+  [/pesaing/i, guide("Siapa pesaingnya, berapa harganya, dan apa kelebihannya dibanding usahamu?", "")],
+  [/swot/i, guide("Isi kekuatan, kelemahan, peluang, dan ancaman. Satu hal per baris tabel.", "")],
+  [/produk dan harga/i, guide("Produknya apa saja, berapa biaya membuatnya, dan berapa harga jualnya?", "Harga jual Rp15.000 dengan biaya bahan Rp8.000.")],
+  [/pemasaran/i, guide("Lewat apa pembeli tahu produkmu, dan kapan dijalankan?", "Promosi dilakukan lewat Instagram dan bazar kampus.")],
+  [/sejarah|bidang usaha/i, guide("Kapan perusahaannya berdiri, dan apa produk atau layanan utamanya?", "Perusahaan ini berdiri pada tahun …")],
+  [/proses yang diamati/i, guide("Proses apa yang kamu lihat, dari bahan awal sampai jadi?", "Proses dimulai dari pemeriksaan bahan baku.")],
+  [/daftar istilah/i, guide("Istilah dan singkatan apa yang perlu dijelaskan? Satu istilah per baris.", "")],
+  [/perspektif produk/i, guide("Produknya berdiri sendiri atau bagian dari sistem lain? Terhubung dengan apa?", "Aplikasi ini terhubung dengan sistem akademik.")],
+  [/fungsi produk/i, guide("Apa saja yang bisa dilakukan penggunanya? Tulis satu fungsi per baris.", "Mencari dan memesan ruang belajar.")],
+  [/antarmuka/i, guide("Seperti apa tampilannya, dan pengguna berinteraksi dengan apa saja?", "Halaman utama menampilkan daftar ruang yang kosong.")],
+  [/use case|basis data/i, guide("Unggah diagramnya, lalu jelaskan tiap bagiannya di paragraf bawahnya.", "")],
+  [/dataset/i, guide("Datanya dari mana, berapa baris dan kolomnya, dan apa arti tiap kolom?", "")],
+  [/pengolahan awal/i, guide("Apa yang dilakukan pada data sebelum dipakai? Tulis satu langkah per baris.", "Menghapus baris yang datanya kosong.")],
+  [/pemilihan model/i, guide("Model apa yang dicoba, dan kenapa cocok untuk masalah ini?", "Random Forest dipilih karena …")],
+  [/metrik/i, guide("Hasilnya dinilai dengan ukuran apa, dan apa artinya?", "Akurasi, presisi, dan recall dipakai karena …")],
+  [/cakupan|kapasitas/i, guide("Berapa kebutuhan situsnya, dan bagaimana angka itu dihitung? Tampilkan rumus dan tabelnya.", "Jumlah situs dihitung dengan membagi luas wilayah dengan luas sel.")],
+  [/^penutup$/i, guide("Rangkum harapan dan ucapan terima kasih dalam satu atau dua paragraf.", "Demikian proposal ini disusun. Kami berharap …")],
   [
     /latar belakang/i,
     guide(
@@ -227,7 +272,7 @@ const GUIDES: [RegExp, Guide][] = [
     ),
   ],
   [
-    /saran/i,
+    /\bsaran\b/i,
     guide(
       "Apa yang sebaiknya diperbaiki atau dilanjutkan orang berikutnya? Tulis satu saran per baris.",
       "Menambah notifikasi saat suhu melewati batas.",
@@ -246,6 +291,9 @@ const FALLBACK = guide(
   "Apa yang perlu diketahui pembaca di bagian ini? Mulai dari hal terpenting, lalu jelaskan alasannya.",
   "Tulis atau tempel teks di sini.",
 );
+
+/** Petunjuk umum dipakai kalau judulnya tidak dikenali. */
+export const isSpecific = (found: Guide) => found !== FALLBACK;
 
 export function guideFor(section: Pick<Section, "title">, chapter: Pick<Chapter, "title">): Guide {
   for (const title of [section.title, chapter.title]) {

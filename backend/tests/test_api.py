@@ -101,6 +101,42 @@ def test_preview_cover_matches_the_report():
     assert "Dina\t" in [line["text"] for line in cover[2]]
 
 
+def cover_parts(**identity) -> list[dict]:
+    data = raw_payload()
+    data["identity"].update(identity)
+    cover = client.post("/api/preview", json=data).json()["cover"]
+    return [part for group in cover for line in group for part in line["parts"]]
+
+
+def test_preview_cover_says_which_field_each_text_belongs_to():
+    parts = cover_parts(doc_type="tugas_besar", course="Radio", members=[{"name": "Dina"}])
+    found = {part["field"]: part for part in parts if part["field"]}
+    assert found["course"]["text"] == "Radio"
+    assert not found["course"]["caps"]
+    assert found["title"]["caps"]
+    assert found["members.0.name"]["text"] == "Dina"
+    assert found["members.0.student_id"]["text"] == ""
+    prefix = next(part for part in parts if "memenuhi tugas" in part["text"])
+    assert prefix["field"] is None
+
+
+def test_preview_cover_keeps_a_place_for_empty_fields():
+    fields = [part["field"] for part in cover_parts(supervisor="", faculty="", year=None)]
+    assert {"supervisor", "faculty", "year", "study_program"} <= set(fields)
+
+
+def test_preview_cover_does_not_repeat_the_program_prefix():
+    parts = cover_parts(study_program="Program Studi Fisika")
+    assert not [part for part in parts if part["text"].startswith("Prodi")]
+
+
+def test_cover_uses_the_name_of_the_template():
+    data = raw_payload()
+    data["identity"].update(doc_type="makalah", doc_label="Proposal Kegiatan")
+    cover = client.post("/api/preview", json=data).json()["cover"]
+    assert cover[0][0]["text"] == "PROPOSAL KEGIATAN"
+
+
 def test_preview_has_no_slides_when_only_the_report_is_wanted():
     data = raw_payload(slides={"enabled": False})
     body = client.post("/api/preview", json=data).json()
@@ -110,3 +146,12 @@ def test_preview_has_no_slides_when_only_the_report_is_wanted():
 
 def test_slides_are_made_unless_switched_off():
     assert client.post("/api/preview", json=raw_payload()).json()["slides"]
+
+
+def test_activity_reports_name_a_supervisor_instead_of_a_lecturer():
+    def roles(label: str) -> str:
+        parts = cover_parts(doc_type="makalah", doc_label=label, supervisor="Nama")
+        return " ".join(part["text"] for part in parts)
+
+    assert "Dosen Pembimbing:" in roles("Proposal Kegiatan")
+    assert "Dosen Pengampu:" in roles("Studi Kasus")

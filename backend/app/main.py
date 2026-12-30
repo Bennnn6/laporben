@@ -19,7 +19,7 @@ from app.core.numbering import number_assets
 from app.core.slides import Slide, build_slides
 from app.core.themes import THEMES, ResolvedTheme, resolve_theme
 from app.docx_engine import render_docx
-from app.docx_engine.cover import cover_groups
+from app.docx_engine.cover import cover_template
 from app.pptx_engine import render_pptx
 from app.schema import Equation, ProjectPayload, SlideDesign
 
@@ -84,8 +84,15 @@ class PreviewEntry(BaseModel):
     runs: list[PreviewRun]
 
 
+class CoverPiece(BaseModel):
+    text: str
+    field: str | None
+    caps: bool
+
+
 class CoverLine(BaseModel):
     text: str
+    parts: list[CoverPiece]
     size: int
     bold: bool
     italic: bool = False
@@ -160,8 +167,11 @@ def preview(payload: ProjectPayload) -> Preview:
     bibliography = make_bibliography(payload)
     return Preview(
         cover=[
-            [] if group == "logo" else [CoverLine(**line._asdict()) for line in group]
-            for group in cover_groups(payload, bool(payload.identity.logo))
+            [
+                CoverLine(**line._asdict(), parts=[CoverPiece(**part._asdict()) for part in parts])
+                for line, parts in group
+            ]
+            for group in cover_template(payload)
         ],
         assets={id_: label.text for id_, label in number_assets(payload).items()},
         equations={

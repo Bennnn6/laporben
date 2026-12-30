@@ -229,6 +229,8 @@ export interface components {
         CoverLine: {
             /** Text */
             text: string;
+            /** Parts */
+            parts: components["schemas"]["CoverPiece"][];
             /** Size */
             size: number;
             /** Bold */
@@ -243,6 +245,15 @@ export interface components {
              * @default false
              */
             apart: boolean;
+        };
+        /** CoverPiece */
+        CoverPiece: {
+            /** Text */
+            text: string;
+            /** Field */
+            field: string | null;
+            /** Caps */
+            caps: boolean;
         };
         /** DesignSample */
         DesignSample: {
@@ -402,6 +413,11 @@ export interface components {
              * @enum {string}
              */
             capstone_doc: "CD-1" | "CD-2" | "CD-3" | "CD-4" | "CD-5" | "buku";
+            /**
+             * Doc Label
+             * @default
+             */
+            doc_label: string;
             /**
              * Course
              * @default

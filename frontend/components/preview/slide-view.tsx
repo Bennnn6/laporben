@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { Active, Draft, Slide, SlideColumn, Theme } from "@/lib/types";
+import type { Draft, Slide, SlideColumn, Theme } from "@/lib/types";
 
 type Box = Slide["asset_box"];
 type Style = Theme["content"]["title"];
@@ -73,22 +73,16 @@ function Shapes({ shapes, theme }: { shapes: Theme["content"]["shapes"]; theme: 
 
 function PointText({
   point,
-  active,
   onPick,
 }: {
   point: SlideColumn["points"][number];
-  active: Active;
   onPick?: Pick;
 }) {
   const { block_id: blockId, sentence } = point;
   if (blockId == null || sentence == null) return point.text;
-  const marked = active?.blockId === blockId && active.sentence === sentence;
   return (
     <span
-      data-active={marked || undefined}
-      className={marked ? "marker" : onPick ? "cursor-pointer hover:bg-marker/35" : ""}
-      // Stabilo kuning selalu berteks gelap, termasuk di desain berlatar gelap.
-      style={marked ? { color: "#1d2433" } : undefined}
+      className={onPick ? "cursor-pointer hover:underline" : ""}
       onClick={onPick && (() => onPick(blockId, sentence))}
     >
       {point.text}
@@ -96,9 +90,9 @@ function PointText({
   );
 }
 
-type Shared = { theme: Theme; active: Active; onPick?: Pick };
+type Shared = { theme: Theme; onPick?: Pick };
 
-function Points({ column, theme, active, onPick }: { column: SlideColumn } & Shared) {
+function Points({ column, theme, onPick }: { column: SlideColumn } & Shared) {
   const List = column.start ? "ol" : "ul";
   return (
     <List
@@ -114,7 +108,7 @@ function Points({ column, theme, active, onPick }: { column: SlideColumn } & Sha
     >
       {column.points.map((point, index) => (
         <li key={index} style={{ marginTop: index ? pt(column.gap) : 0 }}>
-          <PointText point={point} active={active} onPick={onPick} />
+          <PointText point={point} onPick={onPick} />
         </li>
       ))}
     </List>
@@ -123,7 +117,7 @@ function Points({ column, theme, active, onPick }: { column: SlideColumn } & Sha
 
 const NUMBER_WIDTH = 0.75;
 
-function Cards({ slide, theme, active, onPick }: { slide: Slide } & Shared) {
+function Cards({ slide, theme, onPick }: { slide: Slide } & Shared) {
   const [column] = slide.columns;
   const rows = slide.card_rows;
   return column.points.map((point, index) => (
@@ -151,7 +145,7 @@ function Cards({ slide, theme, active, onPick }: { slide: Slide } & Shared) {
           {column.start + index}
         </p>
       )}
-      <PointText point={point} active={active} onPick={onPick} />
+      <PointText point={point} onPick={onPick} />
     </div>
   ));
 }
@@ -198,12 +192,10 @@ function Asset({
   slide,
   draft,
   theme,
-  active,
 }: {
   slide: Slide;
   draft: Draft;
   theme: Theme;
-  active: Active;
 }) {
   const block = draft.chapters
     .flatMap((chapter) => chapter.sections.flatMap((section) => section.blocks))
@@ -212,7 +204,6 @@ function Asset({
   const centered = Boolean(image) && !slide.columns?.length;
   return (
     <div
-      data-active={active?.blockId === slide.asset_id || undefined}
       className="flex flex-col"
       style={{ ...place(slide.asset_box), gap: inch(0.08) }}
     >
@@ -304,19 +295,17 @@ export function SlideView({
   number,
   draft,
   theme,
-  active = null,
   onPick,
 }: {
   slide: Slide;
   number: number;
   draft: Draft;
   theme: Theme;
-  active?: Active;
   onPick?: Pick;
 }) {
   const isCover = slide.kind === "title" || slide.kind === "closing";
   const { content, colors } = theme;
-  const shared = { theme, active, onPick };
+  const shared = { theme, onPick };
   const base = {
     background: colors[isCover ? theme.cover.background : content.background],
     fontFamily: FONTS[theme.fonts.body],
@@ -365,7 +354,7 @@ export function SlideView({
           )}
           {slide.kind === "asset" && (
             <>
-              <Asset slide={slide} draft={draft} theme={theme} active={active} />
+              <Asset slide={slide} draft={draft} theme={theme} />
               {slide.columns.length > 0 && <Points column={slide.columns[0]} {...shared} />}
             </>
           )}

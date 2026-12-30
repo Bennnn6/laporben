@@ -81,7 +81,7 @@ class FrontWriter:
         self.center("Oleh:", before=30)
         self.authors(before=6)
         self.center("Mengetahui,", before=42)
-        first = "Pembimbing Akademik" if internship else "Dosen Pengampu"
+        first = "Pembimbing Akademik" if internship else identity.lecturer_role()
         signers = [(first, identity.supervisor, identity.supervisor_id)]
         if internship:
             signers.append(

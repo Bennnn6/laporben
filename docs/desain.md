@@ -72,6 +72,6 @@ Sumber: Buku Panduan Kerja Praktik FTE Universitas Telkom 2022, https://bpe.telk
 `[@kunci]` untuk sitasi, `[#id]` untuk rujukan gambar atau tabel, `*teks*` untuk miring.
 
 ## Tampilan
-Biru sampul jilid, kertas putih, kuning stabilo, dan merah pena dosen. Halaman depan bertumpu pada satu lembar yang berubah dari draf bercoretan menjadi hasil. Itu satu-satunya animasi yang berjalan sendiri.
+Kertas putih di meja abu kehijauan, dengan satu warna hijau untuk tombol dan tempat kursor. Merah hanya untuk yang wajib dan yang menghapus. Halaman depan langsung menjadi tempat mulai: buka file, tempel teks, atau pilih template.
 
-Editor laporan: langkah dan daftar bab di kiri, form di tengah, pratinjau di kanan. Pratinjau mengikuti bab yang dibuka. Merah hanya muncul saat tombol hapus dituju. Di HP, form dan pratinjau menjadi dua tab.
+Editor laporan: daftar isi di kiri, kertas yang bisa diketik di tengah, panel (yang kurang, format, pustaka, data) di kanan. Setiap teks di kertas punya alamat, dibaca dan ditulis lewat `readText` dan `writeText` di `lib/paper.ts`. Di HP, huruf di kertas dibesarkan dan panelnya dibuka dari tombol bawah.

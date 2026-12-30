@@ -1,15 +1,18 @@
 "use client";
 
-import { get, set, update as updateStored } from "idb-keyval";
+import { get, update as updateStored } from "idb-keyval";
 import { produce } from "immer";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchDesigns, fetchPreview } from "./api";
 import { completeDraft, emptyDraft, hasContent } from "./draft";
-import { applyTemplate, type Campus } from "./templates";
+import { findTemplate, putTemplate } from "./gallery";
+import { newReportId, readActive, readReport, saveReport, sweepUntouched } from "./library";
+import { splitLines } from "./paper";
+import { takeQuery } from "./pending";
+import { applyTemplate, REPORT_TYPE_LABELS, type Campus } from "./templates";
 import type { DesignSample, Draft, Preview } from "./types";
 
-const STORAGE_KEY = "laporben-draf";
-const ASSETS_KEY = "laporben-kampus";
+const PROFILE_KEY = "laporben-kampus";
 
 export const REMEMBERED = [
   "author",
@@ -22,40 +25,40 @@ export const REMEMBERED = [
   "logo",
   "footer_image",
 ] as const satisfies (keyof Draft["identity"])[];
-type Profile = Partial<Pick<Draft["identity"], (typeof REMEMBERED)[number]>> & { campus?: Campus };
+export type Profile = Partial<Pick<Draft["identity"], (typeof REMEMBERED)[number]>> & {
+  campus?: Campus;
+};
 
 /** Identitas dan logo cukup diisi sekali, lalu dipakai lagi di laporan berikutnya. */
 export async function rememberProfile(profile: Profile): Promise<void> {
   try {
-    await updateStored<Profile>(ASSETS_KEY, (saved) => ({ ...saved, ...profile }));
+    await updateStored<Profile>(PROFILE_KEY, (saved) => ({ ...saved, ...profile }));
   } catch {
-    // Tanpa penyimpanan, pengguna hanya perlu mengunggahnya lagi nanti.
+    // Tanpa penyimpanan, pengguna hanya perlu mengisinya lagi nanti.
   }
 }
 
-async function newDraft(): Promise<Draft> {
-  const draft = emptyDraft();
+export async function readProfile(): Promise<Profile> {
   try {
-    const { campus, ...identity } = (await get<Profile>(ASSETS_KEY)) ?? {};
-    Object.assign(draft.identity, identity);
-    if (campus) applyTemplate(draft, campus, draft.identity.doc_type);
+    return (await get<Profile>(PROFILE_KEY)) ?? {};
   } catch {
-    // Sama seperti di atas.
+    return {};
   }
+}
+
+async function newDraft(template?: string): Promise<Draft> {
+  const draft = emptyDraft();
+  const { campus = "umum", ...identity } = await readProfile();
+  Object.assign(draft.identity, identity);
+  const item = template && findTemplate(template);
+  if (item) putTemplate(draft, item, campus);
+  else applyTemplate(draft, campus, draft.identity.doc_type);
   return draft;
 }
 
-export type Update = (recipe: (draft: Draft) => void) => void;
+/** `separate` membuat perubahannya jadi satu langkah sendiri saat diurungkan. */
+export type Update = (recipe: (draft: Draft) => void, separate?: boolean) => void;
 export type Notice = { message: string; undo?: () => void };
-
-async function readSaved(): Promise<Draft | undefined> {
-  try {
-    const saved = await get<Partial<Draft>>(STORAGE_KEY);
-    return saved && completeDraft(saved);
-  } catch {
-    return undefined;
-  }
-}
 
 export const SAMPLES = {
   praktikum: { file: "/contoh.json", label: "Laporan praktikum" },
@@ -68,79 +71,117 @@ export type SampleName = keyof typeof SAMPLES;
 async function readSample(name: SampleName): Promise<Draft> {
   const response = await fetch(SAMPLES[name].file);
   if (!response.ok) throw new Error("Contoh data gagal dimuat");
-  return completeDraft(await response.json());
+  return splitLines(completeDraft(await response.json()));
 }
 
-/** Draf yang masih kosong tidak perlu ditawarkan untuk dikembalikan. */
-const worthKeeping = (draft: Draft | null) => (draft && hasContent(draft) ? draft : null);
+type Report = { id: string; draft: Draft; untouched: boolean };
+
+/** Ketikan yang berdekatan diurungkan sekaligus. */
+const BURST_MS = 900;
+const HISTORY = 100;
+
+export const kindOf = ({ identity }: Draft) =>
+  identity.doc_label || REPORT_TYPE_LABELS[identity.doc_type];
+
+/** Baca alamat: contoh, template, atau laporan tertentu di rak. */
+async function firstReport(): Promise<{ report: Report; notice?: Notice }> {
+  const [sample, template, wanted] = ["contoh", "template", "laporan"].map(takeQuery);
+  if (sample) {
+    try {
+      const draft = await readSample(sample in SAMPLES ? (sample as SampleName) : "praktikum");
+      return {
+        report: { id: newReportId(), draft, untouched: true },
+        notice: { message: "Contoh data dimuat. Nama dan angkanya hanya ilustrasi." },
+      };
+    } catch {
+      return {
+        report: { id: newReportId(), draft: await newDraft(), untouched: true },
+        notice: { message: "Contoh data gagal dimuat. Periksa koneksi, lalu coba lagi." },
+      };
+    }
+  }
+  if (template)
+    return {
+      report: { id: newReportId(), draft: await newDraft(template), untouched: true },
+      notice: {
+        message: "Klik tulisan abu-abu di kertas, lalu ketik. Yang dibiarkan kosong tidak ikut tercetak.",
+      },
+    };
+  try {
+    const picked = wanted ? await readReport(wanted) : undefined;
+    if (wanted && picked) return { report: { id: wanted, draft: picked, untouched: false } };
+    const active = await readActive();
+    if (active) return { report: { ...active, untouched: !hasContent(active.draft) } };
+  } catch {
+    // Browser melarang penyimpanan. Mulai dari draf kosong.
+  }
+  return { report: { id: newReportId(), draft: await newDraft(), untouched: true } };
+}
 
 export function useDraft() {
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [report, setReport] = useState<Report | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [saved, setSaved] = useState(true);
+  const [steps, setSteps] = useState({ undo: false, redo: false });
+  /** Selalu yang terbaru, supaya dua perubahan dalam satu ketikan tidak saling menimpa. */
+  const current = useRef<Report | null>(null);
+  const history = useRef<{ past: Draft[]; future: Draft[]; last: number }>({
+    past: [],
+    future: [],
+    last: 0,
+  });
 
-  const replace = useCallback((next: Draft, previous: Draft | null, message: string) => {
-    setDraft(next);
-    setNotice({
-      message,
-      undo: previous
-        ? () => {
-            setDraft(previous);
-            setNotice(null);
-          }
-        : undefined,
-    });
+  const show = useCallback((next: Report) => {
+    current.current = next;
+    setReport(next);
+    const { past, future } = history.current;
+    setSteps((shown) =>
+      shown.undo === past.length > 0 && shown.redo === future.length > 0
+        ? shown
+        : { undo: past.length > 0, redo: future.length > 0 },
+    );
   }, []);
 
-  const loadSample = useCallback(
-    async (previous: Draft | null, name: SampleName) => {
-      try {
-        const sample = await readSample(name);
-        replace(
-          sample,
-          worthKeeping(previous),
-          "Contoh data dimuat. Nama dan angkanya hanya ilustrasi.",
-        );
-      } catch {
-        setDraft((current) => current ?? emptyDraft());
-        setNotice({ message: "Contoh data gagal dimuat. Periksa koneksi, lalu coba lagi." });
-      }
+  const load = useCallback(
+    (next: Report) => {
+      history.current = { past: [], future: [], last: 0 };
+      show(next);
     },
-    [replace],
+    [show],
   );
 
   const started = useRef(false);
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    void (async () => {
-      const existing = await readSaved();
-      const query = new URLSearchParams(window.location.search);
-      const wanted = query.get("contoh");
-      if (wanted) {
-        window.history.replaceState(null, "", window.location.pathname);
-        await loadSample(
-          existing ?? null,
-          wanted in SAMPLES ? (wanted as SampleName) : "praktikum",
-        );
-      } else {
-        setDraft(existing ?? (await newDraft()));
-      }
-    })();
-  }, [loadSample]);
+    void firstReport().then(({ report: first, notice: message }) => {
+      load(first);
+      if (message) setNotice(message);
+      void sweepUntouched(first.id).catch(() => {});
+    });
+  }, [load]);
 
   useEffect(() => {
-    if (!draft) return;
-    const timer = setTimeout(async () => {
-      try {
-        await set(STORAGE_KEY, draft);
-        setSaved(true);
-      } catch {
-        setSaved(false);
-      }
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [draft]);
+    if (!report) return;
+    const save = () =>
+      saveReport(report.id, report.draft, {
+        kind: kindOf(report.draft),
+        untouched: report.untouched,
+      }).then(
+        () => setSaved(true),
+        () => setSaved(false),
+      );
+    const timer = setTimeout(save, 500);
+    // Tab yang ditutup atau dipindah tidak boleh kehilangan ketikan terakhir.
+    const flush = () => {
+      if (document.visibilityState === "hidden") void save();
+    };
+    document.addEventListener("visibilitychange", flush);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", flush);
+    };
+  }, [report]);
 
   useEffect(() => {
     if (!notice) return;
@@ -148,39 +189,113 @@ export function useDraft() {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  const update = useCallback<Update>((recipe) => {
-    setDraft((current) =>
-      current
-        ? produce(current, (next) => {
-            recipe(next);
-          })
-        : current,
-    );
-  }, []);
+  const commit = useCallback(
+    (next: Draft, separate: boolean) => {
+      const before = current.current;
+      if (!before || next === before.draft) return;
+      const log = history.current;
+      const now = Date.now();
+      if (separate || !log.past.length || now - log.last > BURST_MS)
+        log.past = [...log.past.slice(1 - HISTORY), before.draft];
+      log.last = separate ? 0 : now;
+      log.future = [];
+      show({ ...before, draft: next, untouched: false });
+    },
+    [show],
+  );
 
-  /** Untuk penghapusan: jalankan, lalu tawarkan pembatalan. */
+  const update = useCallback<Update>(
+    (recipe, separate = false) => {
+      if (!current.current) return;
+      commit(
+        produce(current.current.draft, (draft) => {
+          recipe(draft);
+        }),
+        separate,
+      );
+    },
+    [commit],
+  );
+
+  const travel = useCallback(
+    (from: "past" | "future", to: "past" | "future") => {
+      const log = history.current;
+      const target = log[from].at(-1);
+      if (!target || !current.current) return;
+      log[from] = log[from].slice(0, -1);
+      log[to] = [...log[to], current.current.draft];
+      log.last = 0;
+      show({ ...current.current, draft: target, untouched: false });
+      setNotice(null);
+    },
+    [show],
+  );
+  const undo = useCallback(() => travel("past", "future"), [travel]);
+  const redo = useCallback(() => travel("future", "past"), [travel]);
+
+  /** Untuk penghapusan dan perubahan besar: jalankan, lalu tawarkan pembatalan. */
   const updateWithUndo = useCallback(
     (message: string, recipe: (draft: Draft) => void) => {
-      if (!draft) return;
-      const next = produce(draft, (copy) => {
-        recipe(copy);
+      const before = current.current?.draft;
+      if (!before) return;
+      const next = produce(before, (draft) => {
+        recipe(draft);
       });
-      replace(next, draft, message);
+      commit(splitLines(next), true);
+      setNotice({
+        message,
+        undo: () => {
+          commit(before, true);
+          setNotice(null);
+        },
+      });
     },
-    [draft, replace],
+    [commit],
+  );
+
+  /** Buka draf sebagai laporan baru. Laporan sebelumnya tetap ada di rak. */
+  const openDraft = useCallback(
+    (draft: Draft, message: string, untouched = false) => {
+      const previous = current.current;
+      load({ id: newReportId(), draft: splitLines(draft), untouched });
+      setNotice({
+        message,
+        undo:
+          previous && !previous.untouched
+            ? () => {
+                load(previous);
+                setNotice(null);
+              }
+            : undefined,
+      });
+    },
+    [load],
   );
 
   return {
-    draft,
+    draft: report?.draft ?? null,
+    reportId: report?.id ?? "",
     saved,
     notice,
     dismissNotice: () => setNotice(null),
     update,
     updateWithUndo,
-    fillSample: (name: SampleName) => loadSample(draft, name),
-    /** Ganti draf dengan yang baru dibuka. Draf lama bisa dikembalikan. */
-    openDraft: (next: Draft, message: string) => replace(next, worthKeeping(draft), message),
-    reset: async () => replace(await newDraft(), worthKeeping(draft), "Draf dikosongkan."),
+    undo,
+    redo,
+    canUndo: steps.undo,
+    canRedo: steps.redo,
+    openDraft,
+    fillSample: async (name: SampleName) => {
+      try {
+        openDraft(
+          await readSample(name),
+          "Contoh data dimuat. Nama dan angkanya hanya ilustrasi.",
+          true,
+        );
+      } catch {
+        setNotice({ message: "Contoh data gagal dimuat. Periksa koneksi, lalu coba lagi." });
+      }
+    },
   };
 }
 
@@ -194,7 +309,8 @@ export function usePreview(draft: Draft, withSlides: boolean) {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        setPreview(await fetchPreview(draft, withSlides, controller.signal));
+        const next = await fetchPreview(draft, withSlides, controller.signal);
+        setPreview((shown) => keepSame(shown, next));
         setFailed(false);
       } catch {
         if (!controller.signal.aborted) setFailed(true);
@@ -207,6 +323,16 @@ export function usePreview(draft: Draft, withSlides: boolean) {
   }, [draft, withSlides, attempt]);
 
   return { preview, failed, retry: () => setAttempt((count) => count + 1) };
+}
+
+/** Bagian yang isinya sama memakai objek lama, supaya kertas tidak digambar ulang tiap ketikan. */
+function keepSame(shown: Preview | null, next: Preview): Preview {
+  if (!shown) return next;
+  const result = { ...next };
+  for (const key of Object.keys(next) as (keyof Preview)[])
+    if (JSON.stringify(shown[key]) === JSON.stringify(next[key]))
+      Object.assign(result, { [key]: shown[key] });
+  return result;
 }
 
 /** Contoh slide pengguna dalam semua desain. Hanya diminta di halaman slide. */

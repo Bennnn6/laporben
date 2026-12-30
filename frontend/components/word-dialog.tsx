@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { REPORT_TYPE_LABELS } from "@/lib/templates";
 import { summarize } from "@/lib/import";
+import { fromBackup } from "@/lib/library";
+import { isBackupFile } from "@/lib/pending";
 import type { Opened } from "@/lib/open-word";
 import type { Draft } from "@/lib/types";
 import { Button } from "./ui/controls";
@@ -31,6 +33,11 @@ export function WordDialog({
   async function read(chosen: File) {
     setState({ kind: "membaca", name: chosen.name });
     try {
+      if (isBackupFile(chosen)) {
+        onOpen(fromBackup(await chosen.text()), []);
+        dialog.current?.close();
+        return;
+      }
       const { openWord } = await import("@/lib/open-word");
       setState({ kind: "hasil", name: chosen.name, opened: await openWord(chosen) });
     } catch (reason) {
@@ -43,6 +50,7 @@ export function WordDialog({
     dialog.current?.showModal();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- file jatuhan dibaca begitu jendela tampil
     if (file) void read(file);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat filenya berganti
   }, [file]);
 
   return (
@@ -74,13 +82,13 @@ export function WordDialog({
             }}
           >
             <span className="font-semibold text-cover underline underline-offset-4">
-              Pilih file .docx
+              Pilih file Word (.docx)
             </span>
             <span className="mt-1 text-sm text-soft">atau jatuhkan filenya di sini</span>
             <input
               type="file"
               className="sr-only"
-              accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              accept=".docx,.laporben,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               onChange={(event) => {
                 const [chosen] = event.target.files ?? [];
                 event.target.value = "";
@@ -94,8 +102,7 @@ export function WordDialog({
             </p>
           )}
           <p className="mt-4 text-sm text-soft">
-            Bab, tabel, gambar, rumus, dan daftar pustakanya masuk ke editor. File aslimu tidak
-            berubah.
+            Bab, tabel, gambar, rumus, dan daftar pustakanya ikut masuk. File aslimu tidak berubah.
           </p>
         </>
       )}
@@ -186,7 +193,7 @@ function Result({
         </Button>
         <Button onClick={onBack}>Pilih file lain</Button>
         {hasDraft && (
-          <p className="text-sm text-soft">Draf yang sekarang diganti, tapi bisa diurungkan.</p>
+          <p className="text-sm text-soft">Laporan yang sekarang tetap tersimpan.</p>
         )}
       </div>
     </>

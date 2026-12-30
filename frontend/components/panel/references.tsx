@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button, Field, Select, TextArea, TextInput } from "@/components/ui/controls";
 import { newReference } from "@/lib/draft";
 import type { Reference } from "@/lib/types";
-import { useEditor } from "./context";
+import { useEditor } from "@/components/form/context";
 
 type TextKey = Exclude<keyof Reference, "key" | "type" | "authors" | "text">;
 
@@ -42,13 +42,21 @@ const FIELDS: Record<Reference["type"], [TextKey, string][]> = {
   manual: [],
 };
 
-function ReferenceEditor({ reference, index }: { reference: Reference; index: number }) {
+function ReferenceEditor({
+  reference,
+  index,
+  focused,
+}: {
+  reference: Reference;
+  index: number;
+  focused: boolean;
+}) {
   const { preview, update, updateWithUndo } = useEditor();
   const manual = reference.type === "manual";
   const name = (manual ? reference.text : reference.title).replace(/\*/g, "");
   const label = name || `Pustaka ${index + 1}`;
   // Yang sudah terisi dilipat, supaya daftar panjang tetap mudah dilihat.
-  const [open] = useState(!name);
+  const [open] = useState(!name || focused);
 
   const edit = (recipe: (target: Reference) => void) =>
     update((next) => {
@@ -74,7 +82,7 @@ function ReferenceEditor({ reference, index }: { reference: Reference; index: nu
         <span className="shrink-0 font-semibold">{preview?.citations[reference.key] ?? "…"}</span>
         <span className="line-clamp-2 min-w-0 grow">{label}</span>
       </summary>
-      <div className="grid gap-4 pt-1 pb-6 sm:grid-cols-2">
+      <div className="grid gap-4 pt-1 pb-6 ">
         <Field label="Jenis">
           <Select
             value={reference.type}
@@ -94,7 +102,7 @@ function ReferenceEditor({ reference, index }: { reference: Reference; index: nu
         {manual ? (
           <Field
             label="Teks pustaka"
-            className="sm:col-span-2"
+            
             hint="Dicetak persis seperti ini. Apit judul dengan * supaya miring."
           >
             <TextArea
@@ -114,7 +122,7 @@ function ReferenceEditor({ reference, index }: { reference: Reference; index: nu
             <Field label="Tahun">
               <TextInput inputMode="numeric" {...bind("year")} />
             </Field>
-            <Field label="Judul" className="sm:col-span-2">
+            <Field label="Judul" >
               <TextInput id={reference.key} {...bind("title")} />
             </Field>
             <Field label="Penulis" hint="Satu nama per baris, tanpa gelar.">
@@ -139,7 +147,7 @@ function ReferenceEditor({ reference, index }: { reference: Reference; index: nu
             ))}
           </>
         )}
-        <div className="sm:col-span-2">
+        <div >
           <Button
             kind="danger"
             className="-ml-3.5"
@@ -157,19 +165,25 @@ function ReferenceEditor({ reference, index }: { reference: Reference; index: nu
   );
 }
 
-export function ReferencesForm() {
+export function ReferencesPanel({ focus }: { focus: string }) {
   const { draft, update } = useEditor();
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {draft.references.length === 0 && (
         <p className="text-soft">
-          Isi pustaka di sini, lalu sisipkan sitasinya lewat tombol di bawah kotak teks pada langkah
-          Isi bab.
+          Belum ada pustaka. Cara tercepat: klik kalimat di kertas, tekan Sitasi, lalu cari judul atau
+          tempel DOI-nya.
         </p>
       )}
       <div>
         {draft.references.map((reference, index) => (
-          <ReferenceEditor key={reference.key} reference={reference} index={index} />
+          <ReferenceEditor
+            // Dipasang ulang saat dituju, supaya lipatannya terbuka.
+            key={`${reference.key}-${reference.key === focus}`}
+            reference={reference}
+            index={index}
+            focused={reference.key === focus}
+          />
         ))}
       </div>
       <Button

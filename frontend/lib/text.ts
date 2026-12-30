@@ -87,7 +87,7 @@ export function roman(number: number): string {
   return result;
 }
 
-const KEEP_CASE = /\b(?:[kMGT]?Hz|dB[a-z]*|[kMGT]?bps|[kMG]?W|IoT|pH|mAh?|[km]m)\b/g;
+export const KEEP_CASE = /\b(?:[kMGT]?Hz|dB[a-z]*|[kMGT]?bps|[kMG]?W|IoT|pH|mAh?|[km]m)\b/g;
 
 /** Huruf besar untuk judul, tetapi satuan seperti GHz tetap benar. */
 export function upper(text: string): string {

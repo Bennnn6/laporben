@@ -5,10 +5,14 @@ Dari draf jadi laporan akademik & slide presentasi siap kirim.
 Mahasiswa mengisi satu draf terstruktur. LaporBen membuat laporan Word (`.docx`) dan slide PowerPoint (`.pptx`) dari data yang sama, sesuai format laporan yang umum dipakai kampus di Indonesia.
 
 ## Fitur
-- Form lima langkah dengan pratinjau laporan di sebelahnya. Kalimat yang sedang diedit disorot, dan pratinjau mengikuti bab yang dibuka.
+- Menulis langsung di kertas, seperti di Word. Klik bagian mana pun, termasuk sampul, lalu ketik. Alatnya: gaya teks, miring, sitasi, rujukan, subbab, gambar, tabel, rumus, urungkan, dan ulangi.
+- Lebih dari 25 template: tugas kuliah, proposal, magang dan kegiatan, tugas akhir, Capstone, dan laporan teknis. Tiap subbab punya petunjuk isi (`frontend/lib/gallery.ts`, `frontend/lib/guide.ts`).
+- Daftar "Yang kurang" menunjukkan bagian yang belum diisi dan membawa kursor ke sana.
+- Pustaka dicari lewat judul atau DOI dengan data Crossref, lalu langsung tersitasi (`frontend/lib/crossref.ts`).
+- Semua laporan tersimpan di browser dan bisa dibuka lagi dari halaman depan. Draf bisa disimpan sebagai file `.laporben` untuk teman sekelompok atau perangkat lain.
 - Margin 4-3-3-3, 3-3-3-3, atau 2,54 cm, Times New Roman 12 atau Arial 11, spasi 1,15 atau 1,5.
 - Sampul, daftar isi, nomor halaman, nomor gambar dan tabel, serta daftar pustaka IEEE atau APA.
-- Enam jenis laporan: tugas besar, makalah, praktikum, Capstone Design, kerja praktik, dan tugas akhir. Masing-masing punya susunan khusus Telkom University dan susunan umum.
+- Jenis laporan utama punya susunan khusus Telkom University dan susunan umum.
 - Laporan kelompok sampai 10 orang. Semua nama dan NIM masuk ke sampul, lembar pengesahan, dan slide judul.
 - Capstone Design FTE: dokumen CD-1 sampai CD-5 dengan tabel pengesahan dan timeline revisi, serta buku Capstone.
 - Tugas akhir: dua pembimbing, lembar pengesahan, pernyataan orisinalitas, abstrak, abstract, kata kunci, dan ucapan terima kasih.
@@ -18,10 +22,10 @@ Mahasiswa mengisi satu draf terstruktur. LaporBen membuat laporan Word (`.docx`)
 - Rumus diketik seperti `P_n = P_0 * (1 + r)^n`, lalu menjadi rumus Word yang bisa diedit dan bernomor otomatis (`backend/app/core/formula.py`).
 - Tabel dan gambar punya baris "Sumber:".
 - Subbab yang kosong menampilkan pertanyaan panduan dan contoh kalimat. Nama, prodi, dan logo diingat di browser untuk laporan berikutnya.
-- Slide terpisah dari laporan. Buka tab Slide hanya kalau perlu presentasi; isinya diambil dari laporan yang sama.
+- Slide terpisah dari laporan. Tekan Buat slide hanya kalau perlu presentasi; isinya diambil dari laporan yang sama.
 - Tujuh desain slide (Kampus, Akademik, Panel, Jurnal, Malam, Kartu, Poster) dengan warna utama yang bisa diganti. Teks selalu dijaga tetap terbaca.
 - Slide 16:9, paling banyak lima poin per slide, teks lengkap di catatan pembicara. Poin bisa ditulis ulang sendiri.
-- Tombol "Isi contoh data" untuk mencoba tanpa mengetik.
+- Contoh laporan jadi di halaman depan untuk mencoba tanpa mengetik.
 
 ## Menjalankan di Windows
 Butuh Python 3.11+ dan Node.js 22+.
@@ -55,12 +59,18 @@ backend/app/
   main.py          API
 frontend/
   app/             halaman depan dan /editor
-  components/      form dan pratinjau
+  components/
+    start/         halaman depan dan galeri template
+    paper/         kertas yang bisa diketik dan alatnya
+    panel/         yang kurang, format, pustaka, data
   lib/             logika draf, API, tipe hasil generate
 docs/              desain dan rencana kerja
 ```
 
-Alur data: form → `ProjectPayload` → `/api/preview`, `/api/export/docx`, `/api/export/pptx`. Pratinjau slide dan file PowerPoint memakai fungsi penyusun yang sama (`core/slides.py`).
+Alur data: kertas → `ProjectPayload` → `/api/preview`, `/api/export/docx`, `/api/export/pptx`. Pratinjau slide dan file PowerPoint memakai fungsi penyusun yang sama (`core/slides.py`).
+
+## Menambah template
+Template baru cukup ditambahkan ke daftar di `frontend/lib/gallery.ts`: nama, kelompok, nama di sampul, dan susunan babnya. Tes memastikan tiap subbab punya petunjuk isi.
 
 ## Menambah jenis laporan
 Susunan bab dan format bawaannya ada di `frontend/lib/templates.ts`. Urutan sampul ada di `backend/app/docx_engine/cover.py`, halaman awal di `front.py`. Pratinjau sampul memakai hasil dari server.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { completeDraft, emptyDraft } from "./draft.ts";
+import { completeDraft, emptyDraft, withoutBlanks } from "./draft.ts";
 import type { Draft } from "./types.ts";
 
 test("draf lama tanpa kolom baru tetap bisa dibuka", () => {
@@ -22,4 +22,17 @@ test("draf lama tetap membuat slide", () => {
   const old = structuredClone(emptyDraft()) as Partial<Draft>;
   old.slides = { theme: "malam", accent: null } as Draft["slides"];
   assert.equal(completeDraft(old).slides.enabled, true);
+});
+
+test("tabel dan gambar kosong tidak dicetak, kecuali sudah dirujuk", () => {
+  const draft = emptyDraft();
+  const section = draft.chapters[0].sections[0];
+  section.blocks = [
+    { type: "table", id: "t1", caption: "", source: "", headers: [""], rows: [[""]] },
+    { type: "figure", id: "g1", caption: "", source: "", image: null },
+    { type: "figure", id: "g2", caption: "Peta", source: "", image: null },
+    { type: "paragraph", id: "p1", text: "Lihat [#t1]." },
+  ];
+  const ids = withoutBlanks(draft).chapters[0].sections[0].blocks.map((block) => block.id);
+  assert.deepEqual(ids, ["t1", "g2", "p1"]);
 });

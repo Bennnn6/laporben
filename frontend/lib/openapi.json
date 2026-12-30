@@ -456,6 +456,13 @@
             "type": "string",
             "title": "Text"
           },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/CoverPiece"
+            },
+            "type": "array",
+            "title": "Parts"
+          },
           "size": {
             "type": "integer",
             "title": "Size"
@@ -478,10 +485,41 @@
         "type": "object",
         "required": [
           "text",
+          "parts",
           "size",
           "bold"
         ],
         "title": "CoverLine"
+      },
+      "CoverPiece": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "caps": {
+            "type": "boolean",
+            "title": "Caps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "field",
+          "caps"
+        ],
+        "title": "CoverPiece"
       },
       "DesignSample": {
         "properties": {
@@ -736,6 +774,12 @@
             ],
             "title": "Capstone Doc",
             "default": "CD-1"
+          },
+          "doc_label": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Doc Label",
+            "default": ""
           },
           "course": {
             "type": "string",

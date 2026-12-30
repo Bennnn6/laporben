@@ -35,6 +35,8 @@ class Identity(Model):
         "praktikum"
     )
     capstone_doc: Literal["CD-1", "CD-2", "CD-3", "CD-4", "CD-5", "buku"] = "CD-1"
+    doc_label: Line = ""
+    """Nama laporan di sampul, misalnya "Proposal Kegiatan". Kosong berarti nama bawaan jenisnya."""
     course: Line = ""
     author: Line = ""
     student_id: Line = ""
@@ -66,6 +68,13 @@ class Identity(Model):
         if self.doc_type == "ta":
             return [first] if first.name else []
         return [member for member in [first, *self.members] if member.name]
+
+    def lecturer_role(self) -> str:
+        """Kegiatan dan proposal didampingi pembimbing, tugas kuliah dinilai pengampu."""
+        guided = ("kegiatan", "masyarakat", "kreativitas", "tugas akhir")
+        label = self.doc_label.lower()
+        is_guided = self.doc_type == "magang" or any(word in label for word in guided)
+        return "Dosen Pembimbing" if is_guided else "Dosen Pengampu"
 
     def is_capstone_document(self) -> bool:
         """Dokumen CD-1 sampai CD-5. Buku Capstone disusun seperti buku TA."""

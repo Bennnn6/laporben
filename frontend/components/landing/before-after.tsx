@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 const pt = (size: number) => `calc(var(--pt) * ${size})`;
 const cm = (size: number) => `calc(var(--cm) * ${size})`;
@@ -88,15 +88,9 @@ function Finished() {
   );
 }
 
-/** Lembar yang sama sebelum dan sesudah diformat. Sekali tampil, lalu dikendalikan pembaca. */
+/** Lembar yang sama sebelum dan sesudah diformat. */
 export function BeforeAfter() {
-  const [done, setDone] = useState(false);
-
-  useEffect(() => {
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = setTimeout(() => setDone(true), calm ? 0 : 1400);
-    return () => clearTimeout(timer);
-  }, []);
+  const [done, setDone] = useState(true);
 
   return (
     <div>
@@ -124,7 +118,7 @@ export function BeforeAfter() {
               key={label}
               type="button"
               aria-pressed={done === value}
-              className="min-h-10 min-w-22 rounded-full px-4 text-sm font-semibold aria-pressed:bg-marker aria-pressed:text-ink"
+              className="min-h-11 min-w-22 rounded-full px-4 text-sm font-semibold aria-pressed:bg-white aria-pressed:text-ink"
               onClick={() => setDone(value)}
             >
               {label}

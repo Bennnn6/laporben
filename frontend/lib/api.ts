@@ -1,3 +1,4 @@
+import { withoutBlanks } from "./draft.ts";
 import type { DesignSample, Draft, Preview } from "./types.ts";
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
@@ -29,7 +30,8 @@ function post(path: string, body: BodyInit, signal?: AbortSignal, packed = false
 }
 
 /** Pratinjau tidak butuh isi gambar. Judul dan nama yang kosong diberi contoh supaya tempatnya terlihat. */
-function forPreview(draft: Draft, withSlides: boolean): Draft {
+function forPreview(source: Draft, withSlides: boolean): Draft {
+  const draft = withoutBlanks(source);
   return {
     ...draft,
     slides: { ...draft.slides, enabled: withSlides },
@@ -73,7 +75,7 @@ export function requestSize(draft: Draft): number {
 }
 
 export async function downloadFile(draft: Draft, kind: FileKind): Promise<void> {
-  const text = JSON.stringify(draft);
+  const text = JSON.stringify(withoutBlanks(draft));
   let body: BodyInit = text;
   let size = new Blob([text]).size;
   const packed = size > MAX_REQUEST_BYTES;
