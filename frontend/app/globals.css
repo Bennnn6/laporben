@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+@theme {
+  --color-desk: #dbe2eb;
+  --color-desk-deep: #c5cfdc;
+  --color-paper: #ffffff;
+  --color-ink: #1d2433;
+  --color-soft: #525d72;
+  --color-cover: #1f458f;
+  --color-cover-deep: #17356f;
+  --color-tint: #edf1f8;
+  --color-marker: #ffe45c;
+  --color-pen: #b3261e;
+  --font-sans: "Schibsted Grotesk Variable", system-ui, sans-serif;
+  --shadow-sheet: 0 1px 1px rgb(29 36 51 / 0.12), 0 10px 24px -8px rgb(23 53 111 / 0.28);
+}
+
+@layer base {
+  body {
+    background: var(--color-desk);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-cover);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: var(--color-marker);
+  }
+}
+
+/* Lembar A4 dan slide memakai satuan yang ikut mengecil bersama lebarnya. */
+.sheet {
+  container-type: inline-size;
+  background: var(--color-paper);
+  box-shadow: var(--shadow-sheet);
+}
+
+.sheet-page {
+  --cm: calc(100cqw / 21);
+  --pt: calc(var(--cm) * 0.03528);
+  min-height: calc(var(--cm) * 29.7);
+  position: relative;
+  color: #000;
+}
+
+.slide-page {
+  --in: calc(100cqw / 13.333);
+  --pt: calc(var(--in) / 72);
+  aspect-ratio: 16 / 9;
+  position: relative;
+  overflow: hidden;
+  font-family: Carlito, Calibri, sans-serif;
+  color: #1d2433;
+}
+
+/* Stabilo: tepinya sedikit tidak rata dan menyapu dari kiri. */
+.marker {
+  background: linear-gradient(var(--color-marker), var(--color-marker)) no-repeat 0 60% / 100% 88%;
+  border-radius: 0.3em 0.1em 0.25em 0.15em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  color: inherit;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .marker {
+    animation: sweep 320ms ease-out;
+  }
+
+  .margin-guide {
+    transition: inset 350ms ease;
+  }
+
+  .sheet-body {
+    transition: padding 350ms ease;
+  }
+}
+
+@keyframes sweep {
+  from {
+    background-size: 0% 88%;
+  }
+}

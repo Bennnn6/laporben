@@ -17,7 +17,8 @@ NEVER_ENDS_SENTENCE = re.compile(
 BOUNDARY = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9“\"'(\[*])")
 CONNECTIVE = re.compile(
     r"^(?:oleh karena itu|oleh sebab itu|dengan demikian|selain itu|di samping itu|"
-    r"berdasarkan hal tersebut|maka dari itu|kemudian|selanjutnya|adapun|namun|akan tetapi|sementara itu|di sisi lain)\s*,\s*",
+    r"berdasarkan hal tersebut|maka dari itu|kemudian|selanjutnya|adapun|"
+    r"namun|akan tetapi|sementara itu|di sisi lain)\s*,\s*",
     re.IGNORECASE,
 )
 CLAUSE = re.compile(r",?\s+(?:sehingga|karena|agar|supaya|sedangkan)\s|,\s+(?:serta|dengan)\s|;\s")
@@ -50,9 +51,9 @@ class Point:
 
 def split_sentences(text: str) -> list[str]:
     sentences: list[str] = []
-    for line in text.splitlines():
+    for line in filter(None, map(str.strip, text.splitlines())):
         current = ""
-        for part in BOUNDARY.split(line.strip()):
+        for part in BOUNDARY.split(line):
             current = f"{current} {part}".strip()
             if not NEVER_ENDS_SENTENCE.search(current):
                 sentences.append(current)

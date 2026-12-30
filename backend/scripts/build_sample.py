@@ -10,6 +10,7 @@ import json
 import math
 from pathlib import Path
 
+# ruff: noqa: E501
 import matplotlib
 
 matplotlib.use("Agg")
@@ -404,6 +405,8 @@ sample = {
     ],
 }
 
+rssi_chart = sample["chapters"][3]["sections"][1]["blocks"][1]["image"]
+TARGET.with_name("contoh-grafik.png").write_bytes(base64.b64decode(rssi_chart.split(",")[1]))
 TARGET.parent.mkdir(parents=True, exist_ok=True)
 TARGET.write_text(json.dumps(sample, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 print(f"{TARGET} {TARGET.stat().st_size // 1024} KB, eksponen {exponent}, turun {loss}%")

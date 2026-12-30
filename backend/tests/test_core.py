@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
@@ -210,3 +213,10 @@ def test_broken_image_is_rejected(bad):
 
 def test_uppercase_keeps_units_and_mixed_case_terms():
     assert upper("Sinyal WiFi 2,4 GHz pada -60 dBm") == "SINYAL WIFI 2,4 GHz PADA -60 dBm"
+
+
+def test_sentence_splitter_matches_the_shared_cases():
+    """Kasus yang sama dipakai oleh frontend/lib/text.test.ts."""
+    path = Path(__file__).parents[2] / "frontend" / "lib" / "sentences.cases.json"
+    for case in json.loads(path.read_text(encoding="utf-8")):
+        assert split_sentences(case["text"]) == case["sentences"]

@@ -1,0 +1,13 @@
+[
+  { "text": "Satu. Dua! Tiga?", "sentences": ["Satu.", "Dua!", "Tiga?"] },
+  {
+    "text": "Menurut Andi dkk. nilainya 2.4 GHz. Dr. Sari setuju. Selesai",
+    "sentences": ["Menurut Andi dkk. nilainya 2.4 GHz.", "Dr. Sari setuju.", "Selesai"]
+  },
+  { "text": "Baris satu\n\n  Baris dua. Lanjut", "sentences": ["Baris satu", "Baris dua.", "Lanjut"] },
+  {
+    "text": "Lihat hlm. 12. [#t1] memuat hasil. *Path loss* naik.",
+    "sentences": ["Lihat hlm. 12.", "[#t1] memuat hasil.", "*Path loss* naik."]
+  },
+  { "text": "   ", "sentences": [] }
+]
