@@ -6,7 +6,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchDesigns, fetchPreview } from "./api";
 import { completeDraft, emptyDraft, hasContent } from "./draft";
 import { findTemplate, putTemplate } from "./gallery";
-import { newReportId, readActive, readReport, saveReport, sweepUntouched } from "./library";
+import {
+  ChangedElsewhere,
+  markActive,
+  newReportId,
+  readActive,
+  readReport,
+  saveReport,
+  sweepUntouched,
+} from "./library";
 import { splitLines } from "./paper";
 import { takePoints, takeQuery } from "./pending";
 import { withPoints } from "./steps";
@@ -77,6 +85,9 @@ async function readSample(name: SampleName): Promise<Draft> {
 
 type Report = { id: string; draft: Draft; untouched: boolean };
 
+/** Tab lain diberi tahu lewat saluran ini setiap kali sebuah laporan tersimpan. */
+const CHANNEL = "laporben";
+
 /** Ketikan yang berdekatan diurungkan sekaligus. */
 const BURST_MS = 900;
 const HISTORY = 100;
@@ -85,7 +96,7 @@ export const kindOf = ({ identity }: Draft) =>
   identity.doc_label || REPORT_TYPE_LABELS[identity.doc_type];
 
 /** Baca alamat: contoh, template, atau laporan tertentu di rak. */
-async function firstReport(): Promise<{ report: Report; notice?: Notice }> {
+async function firstReport(): Promise<{ report: Report; revision?: number; notice?: Notice }> {
   const [sample, template, wanted] = ["contoh", "template", "laporan"].map(takeQuery);
   if (sample) {
     try {
@@ -120,9 +131,16 @@ async function firstReport(): Promise<{ report: Report; notice?: Notice }> {
   }
   try {
     const picked = wanted ? await readReport(wanted) : undefined;
-    if (wanted && picked) return { report: { id: wanted, draft: picked, untouched: false } };
+    if (wanted && picked)
+      return {
+        report: { id: wanted, draft: picked.draft, untouched: false },
+        revision: picked.revision,
+      };
     const active = await readActive();
-    if (active) return { report: { ...active, untouched: !hasContent(active.draft) } };
+    if (active) {
+      const { id, draft, revision } = active;
+      return { report: { id, draft, untouched: !hasContent(draft) }, revision };
+    }
   } catch {
     // Browser melarang penyimpanan. Mulai dari draf kosong.
   }
@@ -141,6 +159,13 @@ export function useDraft() {
     future: [],
     last: 0,
   });
+
+  /** Isi yang sama persis dengan penyimpanan, dan revisi terakhir yang diketahui tab ini. */
+  const stored = useRef<Draft | null>(null);
+  const revisions = useRef(new Map<string, number>());
+  const saving = useRef<Promise<void>>(Promise.resolve());
+  const channel = useRef<BroadcastChannel | null>(null);
+  const asked = useRef(false);
 
   const show = useCallback((next: Report) => {
     current.current = next;
@@ -165,34 +190,94 @@ export function useDraft() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    void firstReport().then(({ report: first, notice: message }) => {
+    void firstReport().then(({ report: first, revision, notice: message }) => {
+      if (revision !== undefined) {
+        stored.current = first.draft;
+        revisions.current.set(first.id, revision);
+      }
       load(first);
       if (message) setNotice(message);
       void sweepUntouched(first.id).catch(() => {});
     });
   }, [load]);
 
+  /** Simpan versi terbaru satu per satu, supaya dua simpanan dari tab ini tidak berebut. */
+  const save = useCallback(() => {
+    saving.current = saving.current.then(async () => {
+      const now = current.current;
+      if (!now || now.draft === stored.current) return;
+      const { id, draft, untouched } = now;
+      const options = { kind: kindOf(draft), untouched };
+      try {
+        const known = revisions.current.get(id) ?? 0;
+        revisions.current.set(id, await saveReport(id, draft, { ...options, known }));
+        stored.current = draft;
+        setSaved(true);
+        channel.current?.postMessage(id);
+      } catch (reason) {
+        if (!(reason instanceof ChangedElsewhere)) {
+          setSaved(false);
+          return;
+        }
+        // Dua tab sama-sama diketik. Keduanya disimpan, tidak ada yang menimpa.
+        if (current.current?.id === id) show({ ...current.current, id: newReportId() });
+        setNotice({
+          message:
+            "Laporan ini juga diubah di tab lain. Versi di tab ini disimpan sebagai laporan terpisah.",
+        });
+      }
+    });
+  }, [show]);
+
+  /** Ambil versi yang disimpan tab lain, selama di sini tidak ada ketikan yang belum tersimpan. */
+  const refresh = useCallback(async () => {
+    const before = current.current;
+    if (!before || before.draft !== stored.current) return;
+    const found = await readReport(before.id).catch(() => undefined);
+    if (!found || current.current !== before) return;
+    if (found.revision <= (revisions.current.get(before.id) ?? 0)) return;
+    stored.current = found.draft;
+    revisions.current.set(before.id, found.revision);
+    load({ id: before.id, draft: found.draft, untouched: false });
+  }, [load]);
+
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    const line = new BroadcastChannel(CHANNEL);
+    channel.current = line;
+    line.onmessage = ({ data }) => {
+      if (data === current.current?.id) void refresh();
+    };
+    return () => {
+      line.close();
+      channel.current = null;
+    };
+  }, [refresh]);
+
+  useEffect(() => {
+    // Tab yang ditutup atau dipindah tidak boleh kehilangan ketikan terakhir.
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") save();
+      else void refresh();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [save, refresh]);
+
   useEffect(() => {
     if (!report) return;
-    const save = () =>
-      saveReport(report.id, report.draft, {
-        kind: kindOf(report.draft),
-        untouched: report.untouched,
-      }).then(
-        () => setSaved(true),
-        () => setSaved(false),
-      );
+    if (report.draft === stored.current) {
+      void markActive(report.id).catch(() => {});
+      return;
+    }
+    // Minta browser tidak membuang laporan saat penyimpanannya penuh.
+    if (!report.untouched && !asked.current) {
+      asked.current = true;
+      void navigator.storage?.persist?.().catch(() => {});
+    }
     const timer = setTimeout(save, 500);
-    // Tab yang ditutup atau dipindah tidak boleh kehilangan ketikan terakhir.
-    const flush = () => {
-      if (document.visibilityState === "hidden") void save();
-    };
-    document.addEventListener("visibilitychange", flush);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", flush);
-    };
-  }, [report]);
+    return () => clearTimeout(timer);
+  }, [report, save]);
 
   useEffect(() => {
     if (!notice) return;

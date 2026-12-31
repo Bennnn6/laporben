@@ -7,6 +7,12 @@ const NEVER_ENDS =
   /(?:(?<!\w)(?:dkk|dr|drs|dra|prof|ir|no|hlm|gbr|tab|vs|yth|st|jl|al)|(?<!\w)[a-z])\.$/i;
 const BOUNDARY = /(?<=[.!?])\s+(?=[A-Z0-9“"'([*])/g;
 
+/** Karakter tak terlihat yang terbawa dari PDF dan ditolak Word. Sama dengan printable di schema.py. */
+export const printable = (text: string) =>
+  text
+    .replace(/[\u000b\u000c]/g, " ")
+    .replace(/[\u0000-\u0008\u000e-\u001f\ufffe\uffff]/g, "");
+
 const CITATION = /\[@([\w-]+)\]/g;
 const ASSET = /\[#([\w-]+)\]/g;
 const ITALIC = /(?<![\w*])\*(\S(?:[^*\n]*\S)?)\*(?![\w*])/g;

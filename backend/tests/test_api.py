@@ -4,8 +4,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+import app.main as api
 from app.main import app
-from tests.factory import raw_payload
+from app.schema import MAX_BLOCKS
+from tests.factory import paragraph, raw_payload
 
 client = TestClient(app)
 
@@ -155,3 +157,66 @@ def test_activity_reports_name_a_supervisor_instead_of_a_lecturer():
 
     assert "Dosen Pembimbing:" in roles("Proposal Kegiatan")
     assert "Dosen Pengampu:" in roles("Studi Kasus")
+
+
+@pytest.mark.parametrize("char", ["\x00", "\x02", "\x0b", "\x0c", "\x1f", "\ufffe", "\ud800"])
+def test_hidden_characters_from_a_pdf_do_not_break_the_file(char):
+    data = raw_payload()
+    data["identity"]["title"] = f"Sinyal{char}WiFi"
+    data["chapters"][0]["sections"][0]["blocks"][0]["text"] = f"Teks{char} dari PDF."
+    data["chapters"][2]["sections"][0]["blocks"][1]["rows"][0][0] = f"1{char}"
+    data["chapters"][0]["sections"][1]["blocks"][0]["items"] = [f"Berapa{char}?"]
+    data["references"][0]["authors"] = [f"Andi{char}"]
+    body = json.dumps(data)
+    for kind in ("docx", "pptx"):
+        response = client.post(
+            f"/api/export/{kind}", content=body, headers={"Content-Type": "application/json"}
+        )
+        assert response.status_code == 200
+
+
+def test_page_break_from_a_pdf_still_separates_words():
+    data = raw_payload()
+    data["identity"]["title"] = "Sinyal\x0cWiFi"
+    title = client.post("/api/preview", json=data).json()["slides"][0]["title"]
+    assert title == "Sinyal WiFi"
+
+
+def test_unexpected_failure_reaches_the_web_app(monkeypatch):
+    def fail(_):
+        raise RuntimeError("rusak")
+
+    monkeypatch.setattr(api, "render_docx", fail)
+    origin = "http://localhost:3000"
+    response = client.post("/api/export/docx", json=raw_payload(), headers={"Origin": origin})
+    assert response.status_code == 500
+    assert response.headers["access-control-allow-origin"] == origin
+    assert response.json()["errors"][0]["message"] == "File gagal dibuat"
+
+
+def with_blocks(count: int) -> dict:
+    data = raw_payload()
+    section = data["chapters"][1]["sections"][0]
+    data["chapters"][1]["sections"] = [
+        {
+            **section,
+            "id": f"x{start}",
+            "blocks": [paragraph(f"b{i}", "") for i in range(start, min(start + 300, count))],
+        }
+        for start in range(0, count, 300)
+    ]
+    return data
+
+
+def test_report_length_is_limited():
+    assert client.post("/api/preview", json=with_blocks(MAX_BLOCKS - 100)).status_code == 200
+    response = client.post("/api/preview", json=with_blocks(MAX_BLOCKS + 1))
+    assert response.status_code == 422
+    assert "terlalu panjang" in response.json()["errors"][0]["message"]
+
+
+def test_repeated_ids_are_named():
+    data = raw_payload()
+    data["chapters"][1]["sections"][0]["blocks"].append(paragraph("p2", "Lagi"))
+    response = client.post("/api/preview", json=data)
+    assert "“p2”" in response.json()["errors"][0]["message"]

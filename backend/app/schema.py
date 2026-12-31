@@ -1,6 +1,8 @@
 """ProjectPayload: satu sumber data untuk laporan Word dan slide PowerPoint."""
 
-from typing import Annotated, Literal
+import re
+from collections import Counter
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     BaseModel,
@@ -19,8 +21,30 @@ LongText = Annotated[str, StringConstraints(max_length=20_000)]
 DataUrl = Annotated[str, StringConstraints(max_length=6_000_000)]
 
 
+MAX_BLOCKS = 3_000
+
+BREAKS = re.compile(r"[\x0b\x0c]")
+UNPRINTABLE = re.compile(r"[\x00-\x08\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
+
+
+def printable(value: Any) -> Any:
+    """Buang karakter yang ditolak XML. Biasanya terbawa saat menyalin teks dari PDF."""
+    if isinstance(value, str):
+        return UNPRINTABLE.sub("", BREAKS.sub(" ", value))
+    if isinstance(value, list):
+        return [printable(item) for item in value]
+    return value
+
+
 class Model(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+    @model_validator(mode="before")
+    @classmethod
+    def drop_unprintable(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        return {name: printable(value) for name, value in data.items()}
 
 
 class Member(Model):
@@ -231,10 +255,12 @@ class ProjectPayload(Model):
     @model_validator(mode="after")
     def unique_ids(self):
         blocks = [b.id for c in self.chapters for s in c.sections for b in s.blocks]
+        if len(blocks) > MAX_BLOCKS:
+            raise ValueError(f"Laporan terlalu panjang, maksimal {MAX_BLOCKS} paragraf dan gambar")
         sections = [s.id for c in self.chapters for s in c.sections]
         for ids in (blocks, sections, [r.key for r in self.references]):
-            for id_ in ids:
-                if ids.count(id_) > 1:
+            for id_, count in Counter(ids).items():
+                if count > 1:
                     raise ValueError(f"ID “{id_}” dipakai lebih dari sekali")
         return self
 

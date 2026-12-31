@@ -101,7 +101,7 @@ function Menu({
           Tempel teks laporan
         </button>
         <button type="button" className={ITEM} onClick={act(onBackup)}>
-          Simpan draf untuk teman sekelompok
+          Simpan draf untuk cadangan atau teman
         </button>
       </div>
     </details>
@@ -134,6 +134,8 @@ function ViewSwitch({ pathname }: { pathname: string }) {
 
 const FILES: Record<FileKind, string> = { docx: "file Word", pptx: "file PowerPoint" };
 
+const isKept = async () => (await navigator.storage?.persisted?.().catch(() => false)) ?? false;
+
 function save(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -152,7 +154,12 @@ export function Workspace({ children }: { children: ReactNode }) {
   /** Pembuatan file yang terasa lama diberi penjelasan tambahan. */
   const [slow, setSlow] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState<{ title: string; detail?: string } | null>(null);
+  const [message, setMessage] = useState<{
+    title: string;
+    detail?: string;
+    action?: { label: string; run: () => void };
+  } | null>(null);
+  const [reminded, setReminded] = useState(false);
   const [target, setTarget] = useState<Target | null>(null);
   const [word, setWord] = useState<{ file: File | null } | null>(null);
   const [pasting, setPasting] = useState(false);
@@ -204,6 +211,21 @@ export function Workspace({ children }: { children: ReactNode }) {
   );
   const clearTarget = useCallback(() => setTarget(null), []);
 
+  const backUp = useCallback(() => {
+    if (!draft) return;
+    const name =
+      draft.identity.title
+        .replaceAll("*", "")
+        .trim()
+        .replace(/[^\p{L}\d]+/gu, "-")
+        .slice(0, 50) || "laporan";
+    save(toBackup(draft), `${name}.laporben`);
+    setMessage({
+      title: "Draf disimpan",
+      detail: "Buka lagi di LaporBen lewat Buka file Word, di sini atau di perangkat temanmu.",
+    });
+  }, [draft]);
+
   const download = useCallback(
     async (kind: FileKind) => {
       if (!draft) return;
@@ -221,21 +243,27 @@ export function Workspace({ children }: { children: ReactNode }) {
       const timer = setTimeout(() => setSlow(true), 4000);
       try {
         await downloadFile(draft, kind);
-        setMessage(
+        const detail =
           kind === "docx"
-            ? {
-                title: "Laporan Word diunduh",
-                detail: "Kalau Word bertanya soal field, pilih Yes supaya daftar isi terisi.",
-              }
-            : { title: "Slide PowerPoint diunduh", detail: "Catatan pembicara ada di tiap slide." },
-        );
+            ? "Kalau Word bertanya soal field, pilih Yes supaya daftar isi terisi."
+            : "Catatan pembicara ada di tiap slide.";
+        // Cukup sekali, dan hanya kalau browser tidak menjamin penyimpanannya.
+        const remind = !reminded && !(await isKept());
+        setReminded(true);
+        setMessage({
+          title: kind === "docx" ? "Laporan Word diunduh" : "Slide PowerPoint diunduh",
+          detail: remind
+            ? `${detail} Laporan ini hanya ada di browser ini, jadi simpan juga drafnya.`
+            : detail,
+          action: remind ? { label: "Simpan draf", run: backUp } : undefined,
+        });
       } catch (reason) {
         setError(reason instanceof ExportError ? `${reason.message}.` : "File gagal dibuat.");
       }
       clearTimeout(timer);
       setMaking(null);
     },
-    [draft, go],
+    [draft, go, backUp, reminded],
   );
 
   const value = useMemo<WorkspaceValue | null>(
@@ -293,7 +321,7 @@ export function Workspace({ children }: { children: ReactNode }) {
             {title || "Laporan tanpa judul"}
           </p>
           <p className="shrink-0 font-mono text-xs text-soft max-lg:hidden">
-            {saved ? "Tersimpan" : "Belum bisa disimpan di browser ini"}
+            {saved ? "Tersimpan di browser ini" : "Belum bisa disimpan di browser ini"}
           </p>
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
             <ViewSwitch pathname={pathname} />
@@ -303,14 +331,7 @@ export function Workspace({ children }: { children: ReactNode }) {
                 setPasting(true);
                 if (onSlides) router.push("/editor");
               }}
-              onBackup={() => {
-                const name = title.replace(/[^\p{L}\d]+/gu, "-").slice(0, 50) || "laporan";
-                save(toBackup(draft), `${name}.laporben`);
-                setMessage({
-                  title: "Draf disimpan",
-                  detail: "Temanmu tinggal membukanya di LaporBen lewat Buka file Word.",
-                });
-              }}
+              onBackup={backUp}
             />
             <Button
               kind="primary"
@@ -368,6 +389,7 @@ export function Workspace({ children }: { children: ReactNode }) {
               kind="success"
               title={message.title}
               detail={message.detail}
+              action={message.action}
               onClose={() => setMessage(null)}
             />
           )}

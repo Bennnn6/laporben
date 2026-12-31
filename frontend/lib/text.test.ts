@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import cases from "./sentences.cases.json" with { type: "json" };
-import { parseInline, sentenceAt, sentenceSpans } from "./text.ts";
+import { parseInline, printable, sentenceAt, sentenceSpans } from "./text.ts";
 
 test("pemisah kalimat sama dengan versi Python", () => {
   for (const { text, sentences } of cases) {
@@ -25,4 +25,8 @@ test("penanda diganti label, dan yang hilang dibuang", () => {
     { text: "path loss", italic: true },
     { text: " di Tabel 3.1 naik [1]. Lihat.", italic: false },
   ]);
+});
+
+test("karakter tak terlihat dari PDF dibuang tanpa menyambung kata", () => {
+  assert.equal(printable("teks\u000cdari\u0002 PDF\u0000\n\tbaru"), "teks dari PDF\n\tbaru");
 });

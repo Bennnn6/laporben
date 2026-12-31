@@ -1,4 +1,4 @@
-import { del, get, set, update } from "idb-keyval";
+import { createStore, del, get, getMany, set, update } from "idb-keyval";
 import { completeDraft } from "./draft.ts";
 import { splitLines } from "./paper.ts";
 import type { Draft } from "./types.ts";
@@ -36,31 +36,73 @@ export async function listReports(): Promise<Shelved[]> {
   return shelf.filter((item) => !item.untouched).sort((a, b) => b.updated - a.updated);
 }
 
-export async function readReport(id: string): Promise<Draft | undefined> {
-  const saved = await get<Partial<Draft>>(draftKey(id));
-  return saved && splitLines(completeDraft(saved));
+/** `revision` adalah waktu simpan terakhir, untuk mengenali perubahan dari tab lain. */
+export type Stored = { draft: Draft; revision: number };
+
+export async function readReport(id: string): Promise<Stored | undefined> {
+  const [saved, shelf] = (await getMany([draftKey(id), SHELF])) as [
+    Partial<Draft> | undefined,
+    Shelved[] | undefined,
+  ];
+  if (!saved) return undefined;
+  const revision = shelf?.find((item) => item.id === id)?.updated ?? 0;
+  return { draft: splitLines(completeDraft(saved)), revision };
 }
+
+export const markActive = (id: string): Promise<void> => set(ACTIVE, id);
 
 /** Laporan yang terakhir dibuka. */
-export async function readActive(): Promise<{ id: string; draft: Draft } | undefined> {
+export async function readActive(): Promise<({ id: string } & Stored) | undefined> {
   await adoptOldDraft();
   const id = await get<string>(ACTIVE);
-  const draft = id && (await readReport(id));
-  return id && draft ? { id, draft } : undefined;
+  const stored = id && (await readReport(id));
+  return id && stored ? { id, ...stored } : undefined;
 }
 
+/** Laporan ini sudah disimpan tab lain sesudah terakhir dibaca di sini. */
+export class ChangedElsewhere extends Error {}
+
+const store = createStore("keyval-store", "keyval");
+
+/**
+ * Simpan laporan dan kembalikan revisinya. Dengan `known`, penyimpanan ditolak kalau ada
+ * yang lebih baru. Semuanya satu transaksi, jadi dua tab tidak bisa saling mendahului.
+ */
 export async function saveReport(
   id: string,
   draft: Draft,
-  { kind, untouched }: { kind: string; untouched?: boolean },
-): Promise<void> {
-  await set(draftKey(id), draft);
+  { kind, untouched, known }: { kind: string; untouched?: boolean; known?: number },
+): Promise<number> {
   const title = draft.identity.title.replaceAll("*", "").trim();
-  await update<Shelved[]>(SHELF, (shelf = []) => [
-    ...shelf.filter((item) => item.id !== id),
-    { id, title, kind, updated: Date.now(), untouched },
-  ]);
-  await set(ACTIVE, id);
+  return store(
+    "readwrite",
+    (keyval) =>
+      new Promise<number>((resolve, reject) => {
+        const { transaction } = keyval;
+        let revision = 0;
+        const reading: IDBRequest<Shelved[] | undefined> = keyval.get(SHELF);
+        reading.onsuccess = () => {
+          const shelf = reading.result ?? [];
+          const last = shelf.find((item) => item.id === id)?.updated ?? 0;
+          if (known !== undefined && last > known) {
+            reject(new ChangedElsewhere());
+            return;
+          }
+          revision = Math.max(Date.now(), last + 1);
+          keyval.put(draft, draftKey(id));
+          keyval.put(
+            [
+              ...shelf.filter((item) => item.id !== id),
+              { id, title, kind, updated: revision, untouched },
+            ],
+            SHELF,
+          );
+          keyval.put(id, ACTIVE);
+        };
+        transaction.oncomplete = () => resolve(revision);
+        transaction.onabort = () => reject(transaction.error);
+      }),
+  );
 }
 
 export async function removeReport(id: string): Promise<void> {

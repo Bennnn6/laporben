@@ -15,6 +15,7 @@ import {
 } from "@/lib/paper";
 import { richLength } from "@/lib/rich";
 import { parseClipboardTable, pasteInto } from "@/lib/table";
+import { printable } from "@/lib/text";
 import { newBlock } from "@/lib/draft";
 import { usePaper, type PaperActions } from "./context";
 import {
@@ -46,7 +47,7 @@ const BULLET = /^(?:[•◦▪●○\-–]\s+|\d{1,2}[.)]\s+|[a-z][.)]\s+)/;
 
 function paste(root: HTMLElement, key: string, data: DataTransfer, actions: PaperActions) {
   const image = [...data.files].find((file) => file.type.startsWith("image/"));
-  const text = data.getData("text/plain");
+  const text = printable(data.getData("text/plain"));
   if (image && !text) {
     actions.addImage(key, image);
     return;

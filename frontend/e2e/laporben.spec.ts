@@ -783,3 +783,82 @@ test.describe("tabel siap pakai, grafik, dan lampiran", () => {
     await expect(paragraphs(page).first()).toHaveText("Analisis risiko");
   });
 });
+
+test("teks salinan PDF dengan karakter tak terlihat tetap bisa diunduh", async ({ page }) => {
+  await openSample(page, "tubes");
+  await paste(paragraphs(page).first(), "Salinan\u000cdari\u0002 PDF ");
+  await expect(paragraphs(page).first()).toContainText("Salinan dari PDF");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Unduh Word" }).click();
+  expect((await download).suggestedFilename()).toMatch(/\.docx$/);
+});
+
+test("kegagalan server tidak disebut masalah koneksi", async ({ page }) => {
+  await openSample(page, "tubes");
+  await page.route("**/api/export/docx", (route) =>
+    route.fulfill({
+      status: 500,
+      headers: { "access-control-allow-origin": "*" },
+      json: { errors: [{ path: "", message: "File gagal dibuat" }] },
+    }),
+  );
+  await page.getByRole("button", { name: "Unduh Word" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "File gagal dibuat" })).toBeVisible();
+});
+
+test("draf ditawarkan untuk disimpan sekali kalau browser tidak menjaminnya", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.storage.persisted = async () => false;
+  });
+  await openSample(page, "tubes");
+  await page.getByRole("button", { name: "Unduh Word" }).click();
+  const download = page.waitForEvent("download", (file) =>
+    file.suggestedFilename().endsWith(".laporben"),
+  );
+  await page.getByRole("button", { name: "Simpan draf", exact: true }).click();
+  await download;
+  await page.getByRole("button", { name: "Unduh Word" }).click();
+  await expect(page.getByText("Laporan Word diunduh")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Simpan draf", exact: true })).toBeHidden();
+});
+
+test.describe("dua tab", () => {
+  const saved = (page: Page) => page.waitForTimeout(900);
+
+  test("perubahan di satu tab muncul di tab lain dan tidak tertimpa", async ({ page, context }) => {
+    await openTemplate(page, "makalah");
+    await write(cover(page, "title"), "Judul awal");
+    await saved(page);
+    const second = await context.newPage();
+    await second.goto("/editor");
+    await expect(cover(second, "title")).toHaveText("Judul awal");
+    await write(cover(second, "title"), " dari tab kedua");
+    await expect(cover(page, "title")).toContainText("dari tab kedua");
+    await write(cover(page, "author"), "Mahasiswa Satu");
+    await expect(cover(second, "author")).toHaveText("Mahasiswa Satu");
+    await second.reload();
+    await expect(cover(second, "title")).toContainText("dari tab kedua");
+    await expect(cover(second, "author")).toHaveText("Mahasiswa Satu");
+  });
+
+  test("ketikan yang bertabrakan disimpan sebagai laporan terpisah", async ({ page, context }) => {
+    // Tanpa saluran antar-tab, seperti tab yang dibekukan browser.
+    await context.addInitScript(() => {
+      Object.defineProperty(window, "BroadcastChannel", { value: undefined });
+    });
+    await openTemplate(page, "makalah");
+    await write(cover(page, "title"), "Asli");
+    await saved(page);
+    const second = await context.newPage();
+    await second.goto("/editor");
+    await expect(cover(second, "title")).toHaveText("Asli");
+    await cover(second, "title").fill("Versi kedua");
+    await saved(second);
+    await cover(page, "title").fill("Versi pertama");
+    await expect(page.getByText("disimpan sebagai laporan terpisah")).toBeVisible();
+    await saved(page);
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: /^Versi pertama/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Versi kedua/ })).toBeVisible();
+  });
+});

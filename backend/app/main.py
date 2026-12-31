@@ -1,5 +1,6 @@
 """API LaporBen."""
 
+import logging
 import os
 import re
 import unicodedata
@@ -27,6 +28,34 @@ DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 
 MAX_BODY = 30_000_000
+
+logger = logging.getLogger("laporben")
+
+
+class ReadableFailure:
+    """Galat tak terduga dijawab dari dalam CORS, supaya web tidak mengiranya koneksi putus."""
+
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        started = False
+
+        async def watched(message: Message) -> None:
+            nonlocal started
+            started = started or message["type"] == "http.response.start"
+            await send(message)
+
+        try:
+            await self.app(scope, receive, watched)
+        except Exception:
+            logger.exception("Gagal melayani %s", scope["path"])
+            if started:
+                raise
+            await error_response([("", "File gagal dibuat")], 500)(scope, receive, send)
 
 
 class CompressedBody:
@@ -64,6 +93,7 @@ class CompressedBody:
 
 
 app = FastAPI(title="LaporBen API", version="0.1.0")
+app.add_middleware(ReadableFailure)
 app.add_middleware(CompressedBody)
 app.add_middleware(
     CORSMiddleware,
