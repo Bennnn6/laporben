@@ -88,6 +88,16 @@ test.describe("halaman depan", () => {
     await expect(cover(page, "title")).toBeVisible();
   });
 
+  test("template menyebutkan apakah formatnya resmi atau umum", async ({ page }) => {
+    await page.goto("/");
+    const internship = page.getByRole("button", { name: /^Kerja praktik atau magang/ });
+    await page.getByText("Kampus lain", { exact: true }).click();
+    await expect(internship).toContainText("Format umum");
+    await page.getByText("Telkom University", { exact: true }).click();
+    await expect(internship).toContainText("Panduan FTE Telkom");
+    await expect(page.getByRole("button", { name: /^Tugas besar/ })).toContainText("Format umum");
+  });
+
   test("pilihan kampus diingat dan dipakai di sampul", async ({ page }) => {
     await page.goto("/");
     await page.getByText("Telkom University", { exact: true }).click();

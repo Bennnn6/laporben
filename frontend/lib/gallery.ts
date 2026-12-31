@@ -456,6 +456,10 @@ export function noteFor(item: GalleryItem, campus: Campus): string {
   return item.note ?? (item.chapters ? COMMON : (templateFor(campus, item.type, item.doc).note ?? COMMON));
 }
 
+/** Susunannya dari dokumen resmi Fakultas Teknik Elektro Telkom University, bukan kebiasaan umum. */
+export const isOfficial = (item: GalleryItem, campus: Campus): boolean =>
+  !item.chapters && Boolean(templateFor(campus, item.type, item.doc).official);
+
 /** Pakai template pada draf. Bab yang sudah berisi tulisan tidak diganti. */
 export function putTemplate(draft: Draft, item: GalleryItem, campus: Campus): void {
   const written = hasWriting(draft);

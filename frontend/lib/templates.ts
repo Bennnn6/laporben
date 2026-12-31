@@ -11,6 +11,8 @@ type Template = {
   hint: string;
   /** Dari mana susunannya, supaya pengguna tahu kapan harus mengecek lagi. */
   note?: string;
+  /** Disusun dari dokumen resmi fakultas, bukan kebiasaan umum. */
+  official?: boolean;
   format?: Partial<Draft["format"]>;
   front?: Partial<Draft["front_matter"]>;
   chapters: () => Chapter[];
@@ -277,6 +279,7 @@ const LISTS = { list_of_figures: true, list_of_tables: true };
 const capstone = (doc: CapstoneDoc): Template => ({
   label: "Capstone Design",
   hint: "CD-1 sampai CD-5 dan buku TA",
+  official: true,
   note: "Dari template dan pedoman Capstone Design Fakultas Teknik Elektro. Cek versi terbaru di halaman Kelengkapan TA fakultas.",
   format: {
     ...BOOK_FORMAT,
@@ -320,6 +323,7 @@ const TEMPLATES: Record<Campus, Record<Exclude<ReportType, "capstone">, Template
     magang: {
       label: "Kerja praktik (KP)",
       hint: "Empat bab dan lembar pengesahan",
+      official: true,
       note: "Dari Buku Panduan KP Fakultas Teknik Elektro 2022. Cek panduan terbaru di fakultasmu.",
       format: { ...BOOK_FORMAT, page_number: "kanan_atas" },
       front: { approval: true, ...LISTS },
@@ -328,6 +332,7 @@ const TEMPLATES: Record<Campus, Record<Exclude<ReportType, "capstone">, Template
     ta: {
       label: "Tugas akhir",
       hint: "Dua pembimbing, orisinalitas, abstract",
+      official: true,
       note: "Dari Format Buku Tugas Akhir Fakultas Teknik Elektro. Fakultas lain bisa berbeda, jadi cek panduan terbaru.",
       format: { ...BOOK_FORMAT, page_number: "kanan_atas" },
       front: { approval: true, originality: true, ...LISTS },

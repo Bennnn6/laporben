@@ -1,10 +1,12 @@
 "use client";
 
+import { BadgeCheck } from "lucide-react";
 import { useState } from "react";
 import {
   findTemplate,
   GALLERY,
   GROUPS,
+  isOfficial,
   searchTemplates,
   type GalleryItem,
   type TemplateGroup,
@@ -125,6 +127,12 @@ export function Gallery({
         </div>
       )}
 
+      <p className="mt-4 max-w-[75ch] text-sm text-soft">
+        <strong className="font-semibold text-cover">Panduan FTE Telkom</strong> disusun dari dokumen
+        resmi Fakultas Teknik Elektro. <strong className="font-semibold text-ink">Format umum</strong>{" "}
+        mengikuti kebiasaan mahasiswa, jadi cocokkan dulu dengan arahan dosenmu.
+      </p>
+
       {shown.length ? (
         <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {shown.map((item) => (
@@ -137,6 +145,14 @@ export function Gallery({
                 <TemplatePaper item={item} campus={campus} />
                 <span className="mt-3 block leading-snug font-semibold">{item.name}</span>
                 <span className="mt-0.5 block text-sm leading-snug text-soft">{item.detail}</span>
+                {isOfficial(item, campus) ? (
+                  <span className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-cover">
+                    <BadgeCheck aria-hidden className="size-4 shrink-0" />
+                    Panduan FTE Telkom
+                  </span>
+                ) : (
+                  <span className="mt-1.5 block text-xs leading-4 text-soft">Format umum</span>
+                )}
               </button>
             </li>
           ))}

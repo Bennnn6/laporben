@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { emptyDraft, hasWriting, withoutBlanks } from "./draft.ts";
 import { guideFor, isSpecific } from "./guide.ts";
-import { findTemplate, GALLERY, putTemplate, searchTemplates } from "./gallery.ts";
+import { findTemplate, GALLERY, isOfficial, putTemplate, searchTemplates } from "./gallery.ts";
 
 test("setiap template punya ID unik dan bab yang bertajuk", () => {
   assert.ok(GALLERY.length >= 70);
@@ -76,4 +76,12 @@ test("template baru tidak dianggap sudah berisi, dan tabelnya siap diisi", () =>
     const printed = withoutBlanks(draft).chapters.flatMap((c) => c.sections.flatMap((s) => s.blocks));
     assert.ok(printed.every((block) => block.type !== "table" && block.type !== "figure"), item.id);
   }
+});
+
+test("hanya template dengan dokumen fakultas yang ditandai resmi", () => {
+  const official = (campus: "telkom" | "umum") =>
+    GALLERY.filter((item) => isOfficial(item, campus)).map((item) => item.id);
+  const capstone = ["capstone-cd-1", "capstone-cd-2", "capstone-cd-3", "capstone-cd-4", "capstone-cd-5", "capstone-buku"];
+  assert.deepEqual(official("telkom").sort(), [...capstone, "kp", "ta"].sort());
+  assert.deepEqual(official("umum").sort(), capstone.sort());
 });

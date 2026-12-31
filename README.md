@@ -1,5 +1,7 @@
 # LaporBen
 
+[![Tes](https://github.com/Bennnn6/laporben/actions/workflows/tes.yml/badge.svg)](https://github.com/Bennnn6/laporben/actions/workflows/tes.yml)
+
 Dari draf jadi laporan akademik & slide presentasi siap kirim.
 
 **[Coba di laporben.vercel.app](https://laporben.vercel.app)**, gratis dan tanpa akun. Mau langsung melihat hasil? Buka [contoh tugas besar di editor](https://laporben.vercel.app/editor?contoh=tubes).
@@ -9,10 +11,17 @@ Dari draf jadi laporan akademik & slide presentasi siap kirim.
 Mahasiswa mengisi satu draf terstruktur. LaporBen membuat laporan Word (`.docx`) dan slide PowerPoint (`.pptx`) dari data yang sama, sesuai format laporan yang umum dipakai kampus di Indonesia.
 
 ## Hasilnya
-| Laporan Word | Slide PowerPoint |
-|---|---|
-| ![Halaman Bab IV dengan tabel dan grafik bernomor](frontend/public/contoh/hasil.webp) | ![Slide judul desain Kampus](frontend/public/contoh/slide-judul.webp) ![Slide analisis dengan grafik dan tiga poin](frontend/public/contoh/slide-hasil.webp) |
-| [Unduh contoh .docx](frontend/public/contoh/laporan-contoh.docx) | [Unduh contoh .pptx](frontend/public/contoh/slide-contoh.pptx) |
+<table>
+  <tr>
+    <td rowspan="2"><img src="frontend/public/contoh/hasil.webp" alt="Halaman Bab IV dengan tabel dan grafik bernomor" width="360"></td>
+    <td><img src="frontend/public/contoh/slide-judul.webp" alt="Slide judul desain Kampus" width="430"></td>
+  </tr>
+  <tr>
+    <td><img src="frontend/public/contoh/slide-hasil.webp" alt="Slide analisis dengan grafik dan tiga poin" width="430"></td>
+  </tr>
+</table>
+
+Unduh contohnya: [laporan Word](https://laporben.vercel.app/contoh/laporan-contoh.docx) dan [slide PowerPoint](https://laporben.vercel.app/contoh/slide-contoh.pptx).
 
 Gambar di atas diambil dari file hasil unduhan. Nama dan angkanya hanya ilustrasi.
 
@@ -29,13 +38,13 @@ Gambar di atas diambil dari file hasil unduhan. Nama dan angkanya hanya ilustras
 - **Satu sumber data.** Skema Pydantic di server menghasilkan OpenAPI, lalu tipe TypeScript. Word, PowerPoint, dan pratinjau memakai data yang sama.
 - **Pratinjau sama dengan hasil.** Pratinjau slide dan file PowerPoint memakai fungsi penyusun yang sama.
 - **Tanpa AI dan tanpa database.** Semua aturan tetap, draf tersimpan di browser, dan isinya dikirim ke server hanya untuk pratinjau dan file.
-- **Diuji menyeluruh.** Ada tes unit di web dan server, serta tes Playwright di layar laptop dan HP.
+- **Diuji menyeluruh.** Ada tes unit di web dan server, serta tes Playwright di layar laptop dan HP. Semuanya berjalan otomatis di GitHub Actions.
 
 Dibuat dengan Next.js, TypeScript, Tailwind CSS, FastAPI, python-docx, dan python-pptx.
 
 ## Fitur
 - Menulis langsung di kertas, seperti di Word. Klik bagian mana pun, termasuk sampul, lalu ketik. Alatnya: gaya teks, miring, sitasi, rujukan, subbab, gambar, tabel, rumus, urungkan, dan ulangi.
-- Lebih dari 70 template: tugas kuliah, proposal, magang dan kegiatan, tugas akhir, Capstone, pendidikan dan kesehatan, serta laporan teknis. Tiap subbab punya petunjuk isi (`frontend/lib/gallery.ts`, `frontend/lib/guide.ts`).
+- Lebih dari 70 template: tugas kuliah, proposal, magang dan kegiatan, tugas akhir, Capstone, pendidikan dan kesehatan, serta laporan teknis. Tiap subbab punya petunjuk isi (`frontend/lib/gallery.ts`, `frontend/lib/guide.ts`). Template yang disusun dari dokumen resmi FTE diberi tanda; sisanya ditulis sebagai format umum.
 - Hampir 30 tabel siap pakai, misalnya anggaran, jadwal, SWOT, dan matriks keputusan. Total, galat, rata-rata, dan peringkat dihitung sendiri (`frontend/lib/ready-tables.ts`, `frontend/lib/table.ts`).
 - Grafik dan diagram dari teks biasa: batang, garis, lingkaran, diagram alir, diagram blok, struktur organisasi, Gantt, sebab akibat, dan use case. Klik gambarnya untuk mengubah isinya (`frontend/lib/drawing.ts`).
 - Lampiran bernomor huruf setelah daftar pustaka.
@@ -126,6 +135,7 @@ cd backend && python -m pytest && ruff check .
 cd frontend && npm run lint && npm test
 cd frontend && npx playwright install chromium && npm run test:e2e
 ```
+Semua tes ini juga berjalan di GitHub Actions setiap kali kode diunggah (`.github/workflows/tes.yml`). Hasilnya tidak menahan deploy Vercel, jadi cek tanda di halaman repositori setelah mengunggah.
 
 ## Memperbarui gambar contoh
 Gambar di halaman depan, README, dan pratinjau tautan dibuat dari hasil yang sebenarnya. Kalau tampilannya berubah, buat ulang:
