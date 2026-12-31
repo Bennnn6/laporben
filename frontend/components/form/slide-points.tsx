@@ -20,7 +20,7 @@ export function SlidePoints({ section }: { section: Section }) {
     });
 
   return (
-    <details className="rounded-md bg-tint px-3 py-1" open={manual || undefined}>
+    <details className="rounded-md border border-line px-3 py-1" open={manual || undefined}>
       <summary className="py-2 text-sm font-semibold">
         {section.title || "Subbab"}
         <span className="font-normal text-soft">
@@ -39,7 +39,7 @@ export function SlidePoints({ section }: { section: Section }) {
             />
             <button
               type="button"
-              className="mt-1 min-h-9 text-sm font-semibold text-cover underline"
+              className="mt-1 min-h-9 text-sm font-semibold underline underline-offset-4"
               onClick={() => set(null)}
             >
               Kembali ke poin otomatis
@@ -58,7 +58,7 @@ export function SlidePoints({ section }: { section: Section }) {
             )}
             <button
               type="button"
-              className="mt-2 min-h-9 text-sm font-semibold text-cover underline"
+              className="mt-2 min-h-9 text-sm font-semibold underline underline-offset-4"
               onClick={() => set(automatic.length ? automatic : [""])}
             >
               Ubah poinnya

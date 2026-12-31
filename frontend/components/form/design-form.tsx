@@ -54,7 +54,7 @@ export function DesignForm() {
             >
               <div
                 aria-hidden
-                className={`[container-type:inline-size] ${theme.id === selected ? "ring-3 ring-cover ring-offset-3" : "ring-1 ring-desk-deep hover:ring-soft"}`}
+                className={`[container-type:inline-size] ${theme.id === selected ? "ring-3 ring-cover ring-offset-3" : "ring-1 ring-line hover:ring-soft"}`}
               >
                 <SlideView slide={slides[0]} number={1} draft={draft} theme={theme} />
               </div>
@@ -62,7 +62,7 @@ export function DesignForm() {
                 <input
                   type="radio"
                   name="desain"
-                  className="mt-1 accent-cover outline-none"
+                  className="mt-1.5 accent-cover outline-none"
                   checked={theme.id === selected}
                   onChange={() => set({ theme: theme.id as SlideDesign["theme"] })}
                 />
@@ -97,7 +97,7 @@ export function DesignForm() {
           <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm font-semibold">
             <input
               type="color"
-              className="size-10 cursor-pointer rounded-md border border-desk-deep bg-paper p-1"
+              className="size-10 cursor-pointer rounded-md border border-line bg-paper p-1"
               value={accent ?? current?.theme.accent ?? "#1F458F"}
               onChange={(event) => set({ accent: event.target.value.toUpperCase() })}
             />

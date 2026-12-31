@@ -33,7 +33,7 @@ function ChapterPicker() {
       <p className="mt-1 text-soft">
         Poinnya diambil dari kalimat laporan. Buka subbabnya kalau mau menulis poin sendiri.
       </p>
-      <ul className="mt-4 divide-y divide-desk-deep border-y border-desk-deep">
+      <ul className="mt-4 divide-y divide-line border-y border-line">
         {draft.chapters.map((chapter, index) => chapter.role !== "appendix" && (
           <li key={chapter.id} className="py-3">
             <label className="flex w-fit cursor-pointer items-center gap-3 py-1 font-semibold">
@@ -94,7 +94,7 @@ export function SlideMaker() {
             role="region"
             aria-label="Pratinjau slide"
             tabIndex={0}
-            className="min-h-0 grow overflow-y-auto px-4 py-6 sm:px-8"
+            className="min-h-0 grow overflow-y-auto bg-well px-4 py-6 sm:px-8"
           >
             {empty ? (
               <div className="mx-auto max-w-md pt-[12vh]">
@@ -104,7 +104,7 @@ export function SlideMaker() {
                 </p>
                 <Link
                   href="/editor"
-                  className="mt-5 inline-flex min-h-11 items-center rounded-md bg-cover px-4 font-semibold text-white hover:bg-cover-deep"
+                  className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-cover px-4 font-semibold text-white hover:bg-cover-deep"
                 >
                   Isi laporan dulu
                 </Link>

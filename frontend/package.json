@@ -15,7 +15,8 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@fontsource-variable/instrument-sans": "^6.0.1",
+    "@fontsource-variable/jetbrains-mono": "^6.0.2",
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.2",
     "@fontsource/arimo": "^6.0.1",
     "@fontsource/caladea": "^6.0.2",
     "@fontsource/carlito": "^6.0.1",
@@ -23,6 +24,7 @@
     "fflate": "^0.8.4",
     "idb-keyval": "^6.3.0",
     "immer": "^11.2.26",
+    "lucide-react": "^1.98.0",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

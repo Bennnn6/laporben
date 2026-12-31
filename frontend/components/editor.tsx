@@ -1,27 +1,53 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Issue } from "@/lib/checks";
-import { findIssues } from "@/lib/checks";
+import type { Issue, StepId } from "@/lib/checks";
+import { stepsOf } from "@/lib/steps";
 import { useOpenTemplate } from "./start/template-dialog";
 import { kindOf, usePreview } from "@/lib/use-draft";
 import { EditorProvider } from "./form/context";
 import { ImportDialog } from "./form/import-dialog";
 import { Outline } from "./outline";
 import { Checklist } from "./panel/checklist";
+import { ExportPanel } from "./panel/export";
+import { FiguresPanel } from "./panel/figures";
 import { FormatPanel } from "./panel/format";
 import { IdentityPanel } from "./panel/identity";
 import { ReferencesPanel } from "./panel/references";
 import { Paper, type PaperHandle } from "./paper/paper";
 import { Toolbar } from "./paper/toolbar";
+import { StepBar, StepList } from "./steps";
+import { Button } from "./ui/controls";
 import { OfflineNotice, useWorkspace, type PanelName } from "./workspace";
 
-const PANELS: [PanelName, label: string, short: string][] = [
-  ["periksa", "Yang kurang", "Kurang"],
-  ["format", "Format", "Format"],
-  ["pustaka", "Pustaka", "Pustaka"],
-  ["data", "Data", "Data"],
-];
+/** Panel yang termasuk tiap langkah. Yang pertama terbuka lebih dulu. */
+const PANELS: Record<StepId, [PanelName, label: string][]> = {
+  identitas: [["data", "Data"]],
+  isi: [
+    ["periksa", "Yang kurang"],
+    ["pustaka", "Pustaka"],
+  ],
+  gambar: [["gambar", "Gambar"]],
+  unduh: [
+    ["unduh", "Unduh"],
+    ["format", "Format"],
+  ],
+};
+
+const TAB =
+  "-mb-px min-h-10 border-b-2 border-transparent text-sm font-medium whitespace-nowrap text-soft hover:text-ink aria-selected:border-cover aria-selected:font-semibold aria-selected:text-ink max-xl:min-h-11";
+
+const TITLES: Record<StepId, string> = {
+  identitas: "Identitas dan kampus",
+  isi: "Isi laporan",
+  gambar: "Gambar dan lampiran",
+  unduh: "Format dan unduh",
+};
+
+const stepOf = (panel: PanelName) =>
+  panel === "isi"
+    ? "isi"
+    : (Object.keys(PANELS) as StepId[]).find((step) => PANELS[step].some(([id]) => id === panel))!;
 
 export function ReportEditor() {
   const workspace = useWorkspace();
@@ -43,9 +69,12 @@ export function ReportEditor() {
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        pane.current
-          ?.querySelector(`[data-outline="${CSS.escape(outline)}"]`)
-          ?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+        const area = pane.current;
+        const page = area?.querySelector(`[data-outline="${CSS.escape(outline)}"]`);
+        if (!area || !page) return;
+        // Hanya kertasnya yang digulir. scrollIntoView ikut menggeser kerangka layar di ponsel.
+        const top = page.getBoundingClientRect().top - area.getBoundingClientRect().top;
+        area.scrollBy({ top: top - 24, behavior: calm ? "auto" : "smooth" });
       }),
     );
   }, []);
@@ -107,7 +136,15 @@ export function ReportEditor() {
     else go({ key: issue.target });
   }
 
-  const missing = findIssues(draft).length;
+  const steps = stepsOf(draft);
+  const step = stepOf(panel);
+  /** Di ponsel, daftar isi ikut di langkah Isi karena tidak ada tempat di samping kertas. */
+  const tabs = PANELS[step];
+
+  function pickStep(id: StepId) {
+    openPanel(PANELS[id][0][0]);
+    if (id === "identitas") show("sampul");
+  }
   const outline = (
     <Outline
       draft={draft}
@@ -123,7 +160,12 @@ export function ReportEditor() {
   return (
     <EditorProvider value={{ draft, preview, update, updateWithUndo }}>
       <div className="relative flex min-h-0 grow">
-        <div className="w-64 shrink-0 overflow-y-auto px-4 py-6 max-xl:hidden">{outline}</div>
+        <div className="flex w-60 shrink-0 flex-col 2xl:w-66 border-r border-line max-xl:hidden">
+          <div className="border-b border-line p-3">
+            <StepList steps={steps} active={step} onPick={pickStep} />
+          </div>
+          <div className="min-h-0 grow overflow-y-auto p-3">{outline}</div>
+        </div>
 
         <main className="flex min-w-0 grow flex-col">
           <Toolbar
@@ -144,7 +186,7 @@ export function ReportEditor() {
             role="region"
             aria-label="Kertas laporan"
             tabIndex={-1}
-            className="min-h-0 grow scroll-pt-6 overflow-y-auto pt-4 pb-32 outline-none sm:px-6 sm:pt-6"
+            className="min-h-0 grow scroll-pt-6 overflow-y-auto bg-well pt-4 pb-32 outline-none sm:px-6 sm:pt-6"
           >
             <h1 className="sr-only">Laporan</h1>
             <div className="mx-auto max-w-[50rem]">
@@ -163,47 +205,58 @@ export function ReportEditor() {
 
         <aside
           aria-label="Panel laporan"
-          className={`flex flex-col bg-paper max-xl:absolute max-xl:inset-x-0 max-xl:bottom-0 max-xl:z-10 max-xl:max-h-[75%] max-xl:rounded-t-2xl max-xl:shadow-pop xl:w-[21rem] xl:shrink-0 xl:border-l xl:border-desk-deep ${open ? "" : "max-xl:hidden"}`}
+          className={`flex flex-col bg-paper max-xl:absolute max-xl:inset-x-0 max-xl:bottom-0 max-xl:z-10 max-xl:max-h-[75%] max-xl:rounded-t-2xl max-xl:shadow-pop xl:w-[19rem] 2xl:w-[21rem] xl:shrink-0 xl:border-l xl:border-line ${open ? "" : "max-xl:hidden"}`}
         >
+          <div className="flex min-h-14 shrink-0 items-center justify-between gap-3 px-5 pt-2 xl:pt-0">
+            <p className="text-lg font-bold tracking-tight">{TITLES[step]}</p>
+            <Button kind="quiet" className="-mr-3 xl:hidden" onClick={() => setOpen(false)}>
+              Lihat kertas
+            </Button>
+          </div>
+          {tabs.length > 1 ? (
           <div
             role="tablist"
             aria-label="Panel"
-            className="flex h-[3.7rem] shrink-0 items-center gap-0.5 border-b border-desk-deep px-3 max-xl:hidden"
+            className="flex shrink-0 gap-5 border-b border-line px-5"
           >
-            {PANELS.map(([id, label]) => (
+            {step === "isi" && (
+              <button
+                type="button"
+                role="tab"
+                id="tab-isi"
+                aria-selected={panel === "isi"}
+                aria-controls="panel-isi"
+                className={`${TAB} xl:hidden`}
+                onClick={() => openPanel("isi")}
+              >
+                Daftar isi
+              </button>
+            )}
+            {tabs.map(([id, label]) => (
               <button
                 key={id}
                 type="button"
                 role="tab"
                 id={`tab-${id}`}
-                aria-selected={panel === id || (panel === "isi" && id === "periksa")}
+                aria-selected={panel === id}
                 aria-controls="panel-isi"
-                className="min-h-10 rounded-lg px-2.5 text-[0.95rem] whitespace-nowrap font-medium text-soft hover:text-ink aria-selected:bg-tint aria-selected:font-semibold aria-selected:text-cover"
+                className={`${TAB} ${panel === "isi" && id === "periksa" ? "xl:border-cover xl:text-ink" : ""}`}
                 onClick={() => openPanel(id)}
               >
                 {label}
               </button>
             ))}
           </div>
-          <div className="flex items-center justify-between px-5 pt-3 xl:hidden">
-            <p className="text-lg font-bold">
-              {panel === "isi" ? "Isi laporan" : PANELS.find(([id]) => id === panel)?.[1]}
-            </p>
-            <button
-              type="button"
-              className="min-h-11 px-2 font-semibold text-cover"
-              onClick={() => setOpen(false)}
-            >
-              Tutup
-            </button>
-          </div>
+          ) : (
+            <div className="shrink-0 border-b border-line" />
+          )}
           <div
             ref={side}
             id="panel-isi"
             role="tabpanel"
             aria-label="Isi panel"
             data-testid="panel"
-            className="min-h-0 grow overflow-y-auto px-5 pt-5 pb-10 max-xl:pt-2"
+            className="relative min-h-0 grow overflow-y-auto px-5 pt-5 pb-10"
           >
             {panel === "isi" && <div className="xl:hidden">{outline}</div>}
             {(panel === "periksa" || panel === "isi") && (
@@ -223,31 +276,17 @@ export function ReportEditor() {
             )}
             {panel === "pustaka" && <ReferencesPanel focus={reference} />}
             {panel === "data" && <IdentityPanel />}
+            {panel === "gambar" && <FiguresPanel onOpen={(key) => go({ key })} />}
+            {panel === "unduh" && <ExportPanel onMissing={() => openPanel("periksa")} />}
           </div>
         </aside>
       </div>
 
-      <nav
-        aria-label="Panel"
-        className="z-20 flex shrink-0 border-t border-desk-deep bg-paper xl:hidden"
-      >
-        {([["isi", "Isi", "Isi"], ...PANELS] as typeof PANELS).map(([id, label, short]) => {
-          const active = open && panel === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={active}
-              aria-label={label}
-              className="min-h-13 flex-1 text-sm font-semibold text-soft aria-pressed:bg-tint aria-pressed:text-cover"
-              onClick={() => (active ? setOpen(false) : openPanel(id))}
-            >
-              {short}
-              {id === "periksa" && missing > 0 && ` (${missing})`}
-            </button>
-          );
-        })}
-      </nav>
+      <StepBar
+        steps={steps}
+        active={open ? step : null}
+        onPick={(id) => (open && step === id ? setOpen(false) : pickStep(id))}
+      />
 
       {workspace.pasting && (
         <ImportDialog

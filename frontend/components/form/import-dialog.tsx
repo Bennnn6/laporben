@@ -55,7 +55,7 @@ export function ImportDialog({
         ref={dialog}
         onClose={onClose}
         aria-labelledby="judul-impor"
-        className="m-auto max-h-[92dvh] w-[min(46rem,calc(100vw-2rem))] overflow-y-auto rounded-xl bg-paper p-5 text-ink shadow-sheet backdrop:bg-ink/60 sm:p-7"
+        className="m-auto max-h-[92dvh] w-[min(46rem,calc(100vw-2rem))] overflow-y-auto rounded-xl bg-paper p-5 text-ink shadow-sheet backdrop:bg-ink/40 sm:p-7"
       >
         <div className="flex items-start justify-between gap-4">
           <h2 id="judul-impor" className="text-xl font-bold tracking-tight">
@@ -85,7 +85,7 @@ export function ImportDialog({
           {chapters.length > 0 ? (
             <>
               <p className="font-semibold">Yang akan dimasukkan</p>
-              <ul className="mt-2 divide-y divide-desk-deep border-y border-desk-deep">
+              <ul className="mt-2 divide-y divide-line border-y border-line">
                 {summarize(chapters).map(({ title, sections, details }, index) => (
                   <li key={index} className="grid gap-x-4 py-2 sm:grid-cols-[1fr_auto]">
                     <span className="min-w-0">
@@ -123,7 +123,7 @@ export function ImportDialog({
           </p>
         </div>
 
-        <details className="mt-6 border-t border-desk-deep pt-4">
+        <details className="mt-6 border-t border-line pt-4">
           <summary className="font-semibold">Isinya masih berupa catatan?</summary>
           <p className="mt-2 text-soft">
             Salin perintah ini ke ChatGPT, Gemini, atau Claude bersama catatanmu, lalu tempel

@@ -74,7 +74,7 @@ function ReferenceEditor({
   });
 
   return (
-    <details open={open} className="group border-t border-desk-deep last-of-type:border-b">
+    <details open={open} className="group border-t border-line last-of-type:border-b">
       <summary className="flex min-h-13 list-none items-start gap-3 py-3 hover:text-cover [&::-webkit-details-marker]:hidden">
         <span aria-hidden className="text-soft transition-transform group-open:rotate-90">
           ›

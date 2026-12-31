@@ -57,7 +57,7 @@ export function WordDialog({
     <dialog
       ref={dialog}
       aria-labelledby="judul-word"
-      className="m-auto max-h-[92dvh] w-[min(42rem,calc(100vw-2rem))] overflow-y-auto rounded-xl bg-paper p-5 text-ink shadow-sheet backdrop:bg-ink/60 sm:p-7"
+      className="m-auto max-h-[92dvh] w-[min(42rem,calc(100vw-2rem))] overflow-y-auto rounded-xl bg-paper p-5 text-ink shadow-sheet backdrop:bg-ink/40 sm:p-7"
       onClose={onClose}
     >
       <div className="flex items-start justify-between gap-4">
@@ -72,7 +72,7 @@ export function WordDialog({
       {state.kind === "pilih" && (
         <>
           <label
-            className="mt-4 grid cursor-pointer place-items-center rounded-lg border-2 border-dashed border-soft/50 px-4 py-10 text-center focus-within:border-cover hover:border-cover hover:bg-tint"
+            className="mt-4 grid cursor-pointer place-items-center rounded-lg border-2 border-dashed border-soft/50 px-4 py-10 text-center focus-within:border-cover hover:border-cover hover:bg-well"
             onDragOver={(event) => event.preventDefault()}
             onDrop={(event) => {
               event.preventDefault();
@@ -166,7 +166,7 @@ function Result({
           </div>
         ))}
       </dl>
-      <ul className="mt-5 divide-y divide-desk-deep border-y border-desk-deep">
+      <ul className="mt-5 divide-y divide-line border-y border-line">
         {summarize(draft.chapters).map(({ title, sections, details }, index) => (
           <li key={index} className="grid gap-x-4 py-2 sm:grid-cols-[1fr_auto]">
             <span className="font-semibold">{title}</span>
@@ -187,7 +187,7 @@ function Result({
           </ul>
         </div>
       )}
-      <div className="sticky -bottom-5 -mx-5 mt-6 -mb-5 flex flex-wrap items-center gap-3 border-t border-desk-deep bg-paper px-5 py-4 sm:-bottom-7 sm:-mx-7 sm:-mb-7 sm:px-7">
+      <div className="sticky -bottom-5 -mx-5 mt-6 -mb-5 flex flex-wrap items-center gap-3 border-t border-line bg-paper px-5 py-4 sm:-bottom-7 sm:-mx-7 sm:-mb-7 sm:px-7">
         <Button kind="primary" onClick={onOpen}>
           Edit laporan ini
         </Button>

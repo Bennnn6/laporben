@@ -8,7 +8,8 @@ import { completeDraft, emptyDraft, hasContent } from "./draft";
 import { findTemplate, putTemplate } from "./gallery";
 import { newReportId, readActive, readReport, saveReport, sweepUntouched } from "./library";
 import { splitLines } from "./paper";
-import { takeQuery } from "./pending";
+import { takePoints, takeQuery } from "./pending";
+import { withPoints } from "./steps";
 import { applyTemplate, REPORT_TYPE_LABELS, type Campus } from "./templates";
 import type { DesignSample, Draft, Preview } from "./types";
 
@@ -100,13 +101,23 @@ async function firstReport(): Promise<{ report: Report; notice?: Notice }> {
       };
     }
   }
-  if (template)
+  if (template) {
+    const draft = await newDraft(template);
+    const points = takePoints();
+    if (points) {
+      withPoints(draft, points.title, points.text);
+      return {
+        report: { id: newReportId(), draft, untouched: false },
+        notice: { message: "Poinmu sudah masuk ke Bab I. Lanjutkan menulis di kertasnya." },
+      };
+    }
     return {
-      report: { id: newReportId(), draft: await newDraft(template), untouched: true },
+      report: { id: newReportId(), draft, untouched: true },
       notice: {
         message: "Klik tulisan abu-abu di kertas, lalu ketik. Yang dibiarkan kosong tidak ikut tercetak.",
       },
     };
+  }
   try {
     const picked = wanted ? await readReport(wanted) : undefined;
     if (wanted && picked) return { report: { id: wanted, draft: picked, untouched: false } };

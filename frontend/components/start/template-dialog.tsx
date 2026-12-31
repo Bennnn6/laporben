@@ -18,7 +18,7 @@ function TemplateDialog({ onClose }: { onClose: () => void }) {
     <dialog
       ref={dialog}
       aria-labelledby="judul-template"
-      className="m-auto max-h-[92dvh] w-[min(64rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl bg-desk p-5 text-ink shadow-pop backdrop:bg-ink/60 sm:p-7"
+      className="m-auto max-h-[92dvh] w-[min(64rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl bg-desk p-5 text-ink shadow-pop backdrop:bg-ink/40 sm:p-7"
       onClose={onClose}
     >
       <div className="mb-4 flex items-start justify-between gap-4">

@@ -10,8 +10,7 @@ import {
   type TemplateGroup,
 } from "@/lib/gallery";
 import { REPORT_TYPE_LABELS, templateFor, type Campus } from "@/lib/templates";
-import { isAppendix, numberChapters } from "@/lib/headings";
-import { roman } from "@/lib/text";
+import { MiniPaper } from "./mini-paper";
 
 const POPULAR = [
   "tubes",
@@ -33,44 +32,24 @@ const nameOnCover = (item: GalleryItem) =>
       ? `Dokumen ${item.doc}`
       : (item.label ?? REPORT_TYPE_LABELS[item.type]);
 
-/** Lembar kecil berisi susunan babnya, supaya template terlihat bedanya sebelum dibuka. */
-function MiniPaper({ item, campus }: { item: GalleryItem; campus: Campus }) {
+function TemplatePaper({ item, campus }: { item: GalleryItem; campus: Campus }) {
   const { chapters, format } = {
     ...templateFor(campus, item.type, item.doc),
     ...(item.chapters && { chapters: item.chapters }),
     ...(item.format && { format: item.format }),
   };
-  const titles = numberChapters(chapters());
   return (
-    <span
-      aria-hidden
-      className="block aspect-[1/1.2] w-full overflow-hidden rounded-sm bg-paper px-[9%] pt-[11%] text-black shadow-sheet transition-transform group-hover:-translate-y-1 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
-      style={{ fontFamily: "Tinos, serif" }}
-    >
-      <span className="block text-center text-[0.84rem] leading-tight font-bold wrap-break-word uppercase">
-        {nameOnCover(item)}
-      </span>
-      <span className="mt-[11%] block space-y-1.5 text-[0.78rem] leading-tight">
-        {titles.map(({ number, chapter }) => (
-          <span key={number} className="flex gap-1.5">
-            <span className="w-4 shrink-0">
-              {isAppendix(number) || format?.chapter_style === "angka"
-                ? number
-                : roman(Number(number))}
-            </span>
-            <span className="min-w-0">
-              {isAppendix(number) && "Lampiran: "}
-              {chapter.title}
-            </span>
-          </span>
-        ))}
-      </span>
-    </span>
+    <MiniPaper
+      name={nameOnCover(item)}
+      chapters={chapters()}
+      arabic={format?.chapter_style === "angka"}
+      className="transition-shadow group-hover:shadow-[0_0_0_2px_var(--color-cover)]"
+    />
   );
 }
 
 const CHIP =
-  "min-h-11 shrink-0 rounded-full border border-transparent px-4 text-[0.95rem] font-medium whitespace-nowrap text-soft hover:text-ink aria-pressed:bg-ink aria-pressed:text-white";
+  "min-h-11 shrink-0 border-b-2 border-transparent px-3 text-[0.95rem] font-medium whitespace-nowrap text-soft hover:text-ink aria-pressed:border-cover aria-pressed:font-semibold aria-pressed:text-ink";
 
 /** Pilihan template dengan pencarian. Dipakai di halaman depan dan di editor. */
 export function Gallery({
@@ -93,7 +72,7 @@ export function Gallery({
   return (
     <div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <fieldset className="flex rounded-full bg-paper p-1 shadow-sheet">
+        <fieldset className="flex rounded-lg bg-well p-1">
           <legend className="sr-only">Format kampus</legend>
           {(
             [
@@ -103,7 +82,7 @@ export function Gallery({
           ).map(([value, label]) => (
             <label
               key={value}
-              className="flex min-h-10 cursor-pointer items-center rounded-full px-4 text-[0.95rem] font-medium text-soft has-checked:bg-cover has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-cover"
+              className="flex min-h-10 cursor-pointer items-center rounded-md px-4 text-[0.95rem] font-medium text-soft has-checked:bg-paper has-checked:font-semibold has-checked:text-ink has-checked:shadow-sheet has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-cover"
             >
               <input
                 type="radio"
@@ -120,7 +99,7 @@ export function Gallery({
           type="search"
           aria-label="Cari template"
           placeholder={`Cari di ${GALLERY.length} template`}
-          className="min-h-12 min-w-0 grow rounded-full bg-paper px-5 text-base shadow-sheet placeholder:text-soft sm:max-w-xs"
+          className="min-h-12 min-w-0 grow rounded-lg border border-edge bg-paper px-4 text-base placeholder:text-soft sm:max-w-xs"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -130,7 +109,7 @@ export function Gallery({
         <div
           role="group"
           aria-label="Kelompok template"
-          className="mt-4 flex gap-1 overflow-x-auto [scrollbar-width:none]"
+          className="mt-4 flex overflow-x-auto border-b border-line [scrollbar-width:none]"
         >
           {(["Sering dipakai", ...GROUPS] as const).map((name) => (
             <button
@@ -155,7 +134,7 @@ export function Gallery({
                 className="group block w-full rounded-md text-left"
                 onClick={() => onPick(item)}
               >
-                <MiniPaper item={item} campus={campus} />
+                <TemplatePaper item={item} campus={campus} />
                 <span className="mt-3 block leading-snug font-semibold">{item.name}</span>
                 <span className="mt-0.5 block text-sm leading-snug text-soft">{item.detail}</span>
               </button>

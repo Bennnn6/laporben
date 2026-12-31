@@ -289,7 +289,7 @@ export function IdentityPanel() {
           berikutnya.
         </p>
       </div>
-      <details className="border-t border-desk-deep pt-4">
+      <details className="border-t border-line pt-4">
         <summary className="py-1 font-semibold">Detail tambahan, boleh dilewati</summary>
         <div className="mt-4 space-y-4">
           <div className="grid gap-4">

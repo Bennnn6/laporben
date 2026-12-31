@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BeforeAfter } from "@/components/landing/before-after";
+import { HowItWorks } from "@/components/landing/how-it-works";
 import { Start } from "@/components/start/start";
 
 const REPO = "https://github.com/Bennnn6/laporben";
@@ -10,71 +10,83 @@ const RULES: [string, string][] = [
   ["Halaman awal", "Lembar pengesahan, abstrak, kata pengantar, dan daftar isi tinggal dicentang."],
   ["Tabel, grafik, dan diagram", "Pilih tabel siap pakai, atau tulis datanya dan gambarnya langsung jadi."],
   ["Daftar pustaka", "Cari judulnya atau tempel DOI, lalu tersusun dalam IEEE atau APA."],
+  ["Slide", "Tujuh desain PowerPoint yang isinya diambil dari laporan yang sama."],
 ];
 
 const SAMPLES: [id: string, name: string][] = [
-  ["tubes", "tugas besar"],
-  ["praktikum", "praktikum"],
-  ["kp", "kerja praktik"],
+  ["tubes", "Tugas besar"],
+  ["praktikum", "Praktikum"],
+  ["kp", "Kerja praktik"],
   ["capstone", "Capstone CD-3"],
 ];
+
+const NAV = "flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-soft hover:text-ink";
 
 export default function Home() {
   return (
     <>
-      <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-        <span className="text-xl font-bold tracking-tight">LaporBen</span>
-        <Link
-          href="/editor?contoh=tubes"
-          className="flex min-h-11 items-center font-semibold underline-offset-4 hover:underline"
-        >
-          Lihat contoh jadi
-        </Link>
+      <header className="border-b border-line bg-paper">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+          <span className="text-lg font-bold tracking-tight">LaporBen</span>
+          <nav aria-label="Utama" className="-mr-3 flex items-center">
+            <a href="#template" className={NAV}>
+              Template
+            </a>
+            <a href="#contoh" className={NAV}>
+              Contoh jadi
+            </a>
+            <a href={REPO} className={`${NAV} max-sm:hidden`}>
+              GitHub
+            </a>
+          </nav>
+        </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-5 pb-20 sm:px-8">
-        <Start />
+      <main className="mx-auto max-w-6xl px-5 pb-24 sm:px-8">
+        <Start>
+          <HowItWorks />
+        </Start>
 
-        <section className="mt-20 grid items-center gap-x-14 gap-y-10 lg:grid-cols-[5fr_6fr]">
+        <section
+          id="contoh"
+          className="mt-20 grid scroll-mt-6 gap-x-16 gap-y-8 border-t border-line pt-12 sm:mt-28 lg:grid-cols-[4fr_8fr]"
+        >
           <div>
-            <h2 className="text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl">
-              Kamu menulis isinya, tampilannya beres sendiri
+            <h2 className="text-3xl leading-tight font-bold tracking-tight text-balance">
+              Yang tidak perlu kamu atur sendiri
             </h2>
-            <dl className="mt-7 space-y-5">
-              {RULES.map(([term, detail]) => (
-                <div key={term}>
-                  <dt className="font-semibold">{term}</dt>
-                  <dd className="mt-0.5 max-w-[46ch] leading-relaxed text-soft">{detail}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="mt-7 leading-relaxed">
-              Buka contoh{" "}
-              {SAMPLES.map(([id, name], index) => (
-                <span key={id}>
-                  {index > 0 && (index === SAMPLES.length - 1 ? ", atau " : ", ")}
+            <p className="mt-4 text-soft">Lihat hasilnya di laporan contoh:</p>
+            <ul className="mt-2">
+              {SAMPLES.map(([id, name]) => (
+                <li key={id}>
                   <Link
                     href={`/editor?contoh=${id}`}
-                    className="font-semibold text-cover underline underline-offset-4"
+                    className="inline-flex min-h-11 items-center font-semibold underline decoration-edge decoration-2 underline-offset-4 hover:decoration-ink"
                   >
                     {name}
                   </Link>
-                </span>
+                </li>
               ))}
-              . Laporan yang sudah jadi juga bisa diubah menjadi slide PowerPoint.
-            </p>
+            </ul>
           </div>
-          <BeforeAfter />
+          <dl className="grid gap-x-10 gap-y-7 sm:grid-cols-2">
+            {RULES.map(([term, detail]) => (
+              <div key={term}>
+                <dt className="font-bold">{term}</dt>
+                <dd className="mt-1 leading-relaxed text-soft">{detail}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
       </main>
 
-      <footer className="bg-ink text-white [&_:focus-visible]:outline-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-start justify-between gap-x-12 gap-y-5 px-5 py-10 sm:px-8">
-          <p className="max-w-[60ch] leading-relaxed text-white/85">
+      <footer className="border-t border-line bg-paper">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-start justify-between gap-x-12 gap-y-4 px-5 py-10 sm:px-8">
+          <p className="max-w-[64ch] text-sm leading-relaxed text-soft">
             Tanpa akun dan gratis. Laporanmu tersimpan di browser ini, dan dikirim ke server hanya
             untuk membuat pratinjau dan file. Pencarian pustaka memakai data Crossref.
           </p>
-          <a href={REPO} className="py-2 font-semibold underline underline-offset-4">
+          <a href={REPO} className="py-1 text-sm font-semibold underline underline-offset-4">
             Lihat kodenya di GitHub
           </a>
         </div>

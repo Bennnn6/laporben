@@ -90,7 +90,7 @@ function FigureView({
           data-key={block.id}
           aria-label="Ubah isi gambar"
           title="Klik untuk mengubah isinya"
-          className="block w-full rounded-sm hover:bg-tint"
+          className="block w-full rounded-sm hover:bg-well"
           onClick={() => actions.draw(`ket:${block.id}`, drawing.kind)}
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- gambar buatan sendiri */}
@@ -115,7 +115,7 @@ function FigureView({
               style={{ maxHeight: cm(12) }}
             />
           ) : (
-            <span className="grid min-h-40 place-items-center rounded-lg border-2 border-dashed border-desk-deep px-4 text-center font-sans text-[0.95rem] leading-snug text-soft hover:border-cover hover:bg-tint">
+            <span className="grid min-h-40 place-items-center rounded-lg border-2 border-dashed border-line px-4 text-center font-sans text-[0.95rem] leading-snug text-soft hover:border-cover hover:bg-well">
               <span>
                 <span className="font-semibold text-cover underline underline-offset-4">
                   Pilih gambar
@@ -454,6 +454,7 @@ const BlockView = memo(function BlockView({
 const SectionView = memo(function SectionView({
   section,
   chapterTitle,
+  chapterRole,
   number,
   level,
   first,
@@ -462,13 +463,14 @@ const SectionView = memo(function SectionView({
   section: Section;
   first: boolean;
   chapterTitle: string;
+  chapterRole: Chapter["role"];
   number: string;
   level: SectionNumber["level"];
   layout: Layout;
 }) {
   const { actions } = usePaper();
   const empty = !section.blocks.some(isFilled);
-  const hint = empty ? guideFor(section, { title: chapterTitle }).ask : "";
+  const hint = empty ? guideFor(section, { title: chapterTitle, role: chapterRole }).ask : "";
   const last = section.blocks.at(-1);
   const needsText = last && last.type !== "paragraph" && last.type !== "list";
   const firstText = section.blocks.find((b) => b.type === "paragraph" || b.type === "list");
@@ -536,6 +538,7 @@ export function ChapterBody({
       first={index === 0}
       section={section}
       chapterTitle={chapter.title}
+      chapterRole={chapter.role}
       number={numbers[section.id]?.number ?? ""}
       level={numbers[section.id]?.level ?? 2}
       layout={layout}

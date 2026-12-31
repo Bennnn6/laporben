@@ -91,7 +91,7 @@ export function Heading({ children }: { children: ReactNode }) {
 }
 
 const PAPER_BUTTON =
-  "inline-flex min-h-9 items-center rounded-md bg-tint px-3 font-sans text-sm leading-none font-semibold text-cover not-italic hover:bg-tint-deep disabled:opacity-45";
+  "inline-flex min-h-9 items-center rounded-md border border-line bg-paper px-3 font-sans text-sm leading-none font-semibold text-ink not-italic hover:bg-well disabled:opacity-45";
 
 /** Tombol di atas kertas. Tidak ikut tercetak, dan tidak mengambil kursor dari teksnya. */
 export function PaperButton({

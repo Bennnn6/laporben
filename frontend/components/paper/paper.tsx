@@ -284,7 +284,7 @@ export function Paper({
   const bibliography = (
     <button
       type="button"
-      className="block w-full cursor-pointer rounded-sm text-left hover:bg-tint"
+      className="block w-full cursor-pointer rounded-sm text-left hover:bg-well"
       aria-label="Ubah daftar pustaka"
       onClick={onReferences}
     >

@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown, Download, FileText, LoaderCircle, Presentation } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -20,9 +21,10 @@ import { isReportFile, takeFile, takeQuery } from "@/lib/pending";
 import type { Draft } from "@/lib/types";
 import { useDraft, type Update } from "@/lib/use-draft";
 import { Button } from "./ui/controls";
+import { Toast } from "./ui/toast";
 import { WordDialog } from "./word-dialog";
 
-export type PanelName = "isi" | "periksa" | "format" | "pustaka" | "data";
+export type PanelName = "data" | "isi" | "periksa" | "pustaka" | "gambar" | "format" | "unduh";
 /** Tempat yang dituju di editor laporan. */
 type Target = { key?: string; at?: number; panel?: PanelName; reference?: string };
 
@@ -43,6 +45,9 @@ type WorkspaceValue = {
   pasting: boolean;
   setPasting: (open: boolean) => void;
   fail: (message: string) => void;
+  download: (kind: FileKind) => void;
+  /** Jenis file yang sedang dibuat server. */
+  making: FileKind | null;
 };
 
 const WorkspaceContext = createContext<WorkspaceValue | null>(null);
@@ -54,7 +59,7 @@ export function useWorkspace(): WorkspaceValue {
 }
 
 const ITEM =
-  "flex min-h-11 w-full items-center rounded-lg px-3 text-left font-medium whitespace-nowrap hover:bg-tint";
+  "flex min-h-11 w-full items-center rounded-lg px-3 text-left font-medium whitespace-nowrap hover:bg-well";
 
 function Menu({
   onWord,
@@ -81,13 +86,11 @@ function Menu({
         if (event.key === "Escape") event.currentTarget.open = false;
       }}
     >
-      <summary className="flex min-h-11 list-none items-center gap-1.5 rounded-lg px-3 font-semibold whitespace-nowrap hover:bg-tint [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 list-none items-center gap-1.5 rounded-lg px-3 text-sm font-semibold whitespace-nowrap hover:bg-well max-sm:px-2 [&::-webkit-details-marker]:hidden">
         File
-        <svg aria-hidden viewBox="0 0 24 24" className="size-4 fill-none stroke-current stroke-2">
-          <path d="m6 9 6 6 6-6" />
-        </svg>
+        <ChevronDown aria-hidden className="size-4 text-soft" />
       </summary>
-      <div className="absolute top-full right-0 z-30 mt-1.5 w-max rounded-xl bg-paper p-1.5 text-ink shadow-pop">
+      <div className="absolute top-full right-0 z-30 mt-1.5 w-max rounded-lg bg-paper p-1.5 text-sm text-ink shadow-pop">
         <Link href="/" className={ITEM}>
           Laporan baru atau laporan lain
         </Link>
@@ -100,13 +103,36 @@ function Menu({
         <button type="button" className={ITEM} onClick={act(onBackup)}>
           Simpan draf untuk teman sekelompok
         </button>
-        <Link href="/editor/slide" className={`${ITEM} sm:hidden`}>
-          Buat slide
-        </Link>
       </div>
     </details>
   );
 }
+
+const VIEWS = [
+  { href: "/editor", label: "Laporan", icon: FileText },
+  { href: "/editor/slide", label: "Slide", icon: Presentation },
+];
+
+/** Dua hasil dari draf yang sama. */
+function ViewSwitch({ pathname }: { pathname: string }) {
+  return (
+    <nav aria-label="Hasil" className="flex rounded-lg bg-well p-1">
+      {VIEWS.map(({ href, label, icon: Icon }) => (
+        <Link
+          key={href}
+          href={href}
+          aria-current={pathname === href ? "page" : undefined}
+          className="flex min-h-9 items-center gap-2 rounded-md px-3 text-sm font-medium text-soft hover:text-ink aria-[current]:bg-paper aria-[current]:font-semibold aria-[current]:text-ink aria-[current]:shadow-sheet max-sm:px-2.5"
+        >
+          <Icon aria-hidden className="size-4 max-sm:hidden" />
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+const FILES: Record<FileKind, string> = { docx: "file Word", pptx: "file PowerPoint" };
 
 function save(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
@@ -122,9 +148,11 @@ export function Workspace({ children }: { children: ReactNode }) {
   const { draft, saved, notice, update, updateWithUndo, undo, redo, canUndo, canRedo } = editor;
   const pathname = usePathname();
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
+  const [making, setMaking] = useState<FileKind | null>(null);
+  /** Pembuatan file yang terasa lama diberi penjelasan tambahan. */
+  const [slow, setSlow] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<{ title: string; detail?: string } | null>(null);
   const [target, setTarget] = useState<Target | null>(null);
   const [word, setWord] = useState<{ file: File | null } | null>(null);
   const [pasting, setPasting] = useState(false);
@@ -140,7 +168,7 @@ export function Workspace({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!message) return;
-    const timer = setTimeout(() => setMessage(""), 10_000);
+    const timer = setTimeout(() => setMessage(null), 10_000);
     return () => clearTimeout(timer);
   }, [message]);
 
@@ -150,7 +178,7 @@ export function Workspace({ children }: { children: ReactNode }) {
       const key = event.key.toLowerCase();
       if (key === "s") {
         event.preventDefault();
-        setMessage("Sudah tersimpan otomatis di browser ini.");
+        setMessage({ title: "Sudah tersimpan otomatis di browser ini." });
         return;
       }
       const field = (event.target as HTMLElement).closest("input, textarea, select");
@@ -176,6 +204,40 @@ export function Workspace({ children }: { children: ReactNode }) {
   );
   const clearTarget = useCallback(() => setTarget(null), []);
 
+  const download = useCallback(
+    async (kind: FileKind) => {
+      if (!draft) return;
+      const blocking = findIssues(draft).find((issue) => issue.blocking);
+      if (blocking) {
+        if (blocking.place === "pustaka") go({ panel: "pustaka", reference: blocking.target });
+        else go({ panel: "periksa", key: blocking.target });
+        setError(`${blocking.message}. Isi dulu, lalu unduh lagi.`);
+        return;
+      }
+      setMaking(kind);
+      setSlow(false);
+      setError("");
+      setMessage(null);
+      const timer = setTimeout(() => setSlow(true), 4000);
+      try {
+        await downloadFile(draft, kind);
+        setMessage(
+          kind === "docx"
+            ? {
+                title: "Laporan Word diunduh",
+                detail: "Kalau Word bertanya soal field, pilih Yes supaya daftar isi terisi.",
+              }
+            : { title: "Slide PowerPoint diunduh", detail: "Catatan pembicara ada di tiap slide." },
+        );
+      } catch (reason) {
+        setError(reason instanceof ExportError ? `${reason.message}.` : "File gagal dibuat.");
+      }
+      clearTimeout(timer);
+      setMaking(null);
+    },
+    [draft, go],
+  );
+
   const value = useMemo<WorkspaceValue | null>(
     () =>
       draft && {
@@ -193,37 +255,18 @@ export function Workspace({ children }: { children: ReactNode }) {
         pasting,
         setPasting,
         fail: setError,
+        download,
+        making,
       },
-    [draft, saved, update, updateWithUndo, undo, redo, canUndo, canRedo, go, target, clearTarget, pasting],
+    [draft, saved, update, updateWithUndo, undo, redo, canUndo, canRedo, go, target, clearTarget, pasting, download, making],
   );
 
   if (!value || !draft) {
     return <p className="grid min-h-dvh place-items-center text-soft">Membuka laporan…</p>;
   }
 
-  async function download(kind: FileKind) {
-    if (!draft) return;
-    const blocking = findIssues(draft).find((issue) => issue.blocking);
-    if (blocking) {
-      if (blocking.place === "pustaka") go({ panel: "pustaka", reference: blocking.target });
-      else go({ panel: "periksa", key: blocking.target });
-      setError(`${blocking.message}. Isi dulu, lalu unduh lagi.`);
-      return;
-    }
-    setBusy(true);
-    setError("");
-    try {
-      await downloadFile(draft, kind);
-      if (kind === "docx")
-        setMessage("Laporan diunduh. Kalau Word bertanya soal field, pilih Yes supaya daftar isi terisi.");
-    } catch (reason) {
-      setError(reason instanceof ExportError ? `${reason.message}.` : "File gagal dibuat.");
-    }
-    setBusy(false);
-  }
-
   const title = draft.identity.title.replaceAll("*", "").trim();
-  const shown = notice ?? (message ? { message, undo: undefined } : null);
+  const kind: FileKind = onSlides ? "pptx" : "docx";
 
   return (
     <WorkspaceContext.Provider value={value}>
@@ -240,17 +283,20 @@ export function Workspace({ children }: { children: ReactNode }) {
           if (file && isReportFile(file)) setWord({ file });
         }}
       >
-        <header className="z-20 flex h-16 shrink-0 items-center gap-1 border-b border-desk-deep bg-paper px-3 sm:gap-2 sm:px-5">
-          <Link href="/" className="rounded-lg px-1 py-2 text-lg font-bold tracking-tight">
-            LaporBen
+        <header className="z-20 flex h-14 shrink-0 items-center gap-1 border-b border-line bg-paper px-3 sm:gap-3 sm:px-4">
+          <Link href="/" className="rounded-md px-1 py-2 font-bold tracking-tight" aria-label="LaporBen">
+            <span className="max-sm:hidden">LaporBen</span>
+            <span aria-hidden className="sm:hidden">LB</span>
           </Link>
-          <p className="ml-3 min-w-0 truncate font-medium max-md:hidden">
+          <span aria-hidden className="h-5 w-px bg-line max-md:hidden" />
+          <p className="min-w-0 truncate text-sm font-medium max-md:hidden">
             {title || "Laporan tanpa judul"}
           </p>
-          <p className="shrink-0 text-sm text-soft max-lg:hidden">
+          <p className="shrink-0 font-mono text-xs text-soft max-lg:hidden">
             {saved ? "Tersimpan" : "Belum bisa disimpan di browser ini"}
           </p>
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
+            <ViewSwitch pathname={pathname} />
             <Menu
               onWord={() => setWord({ file: null })}
               onPaste={() => {
@@ -260,38 +306,30 @@ export function Workspace({ children }: { children: ReactNode }) {
               onBackup={() => {
                 const name = title.replace(/[^\p{L}\d]+/gu, "-").slice(0, 50) || "laporan";
                 save(toBackup(draft), `${name}.laporben`);
-                setMessage("Draf disimpan. Temanmu tinggal membukanya di LaporBen lewat Pilih file.");
+                setMessage({
+                  title: "Draf disimpan",
+                  detail: "Temanmu tinggal membukanya di LaporBen lewat Buka file Word.",
+                });
               }}
             />
-            <Link
-              href={onSlides ? "/editor" : "/editor/slide"}
-              className="flex min-h-11 items-center rounded-lg px-3 font-semibold whitespace-nowrap hover:bg-tint max-sm:hidden"
-            >
-              {onSlides ? "Kembali ke laporan" : "Buat slide"}
-            </Link>
             <Button
               kind="primary"
-              className="min-h-11 px-4 text-base max-sm:px-3.5"
-              disabled={busy}
-              onClick={() => download(onSlides ? "pptx" : "docx")}
+              aria-label={onSlides ? "Unduh PowerPoint" : "Unduh Word"}
+              className="px-4 max-sm:px-3"
+              disabled={making !== null}
+              onClick={() => download(kind)}
             >
-              {busy ? "Membuat…" : onSlides ? "Unduh PowerPoint" : "Unduh Word"}
+              {making ? (
+                <LoaderCircle aria-hidden className="size-4 motion-safe:animate-spin" />
+              ) : (
+                <Download aria-hidden className="size-4" />
+              )}
+              <span>
+                Unduh<span className="max-sm:hidden">{onSlides ? " PowerPoint" : " Word"}</span>
+              </span>
             </Button>
           </div>
         </header>
-
-        {error && (
-          <div role="alert" className="flex items-center gap-3 bg-pen px-5 py-1.5 text-white">
-            <p className="grow">{error}</p>
-            <button
-              type="button"
-              className="min-h-11 px-2 font-semibold focus-visible:outline-white"
-              onClick={() => setError("")}
-            >
-              Tutup
-            </button>
-          </div>
-        )}
 
         {children}
 
@@ -312,34 +350,36 @@ export function Workspace({ children }: { children: ReactNode }) {
           />
         )}
 
-        {shown && (
-          <div
-            role="status"
-            className="fixed bottom-20 left-1/2 z-40 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-xl bg-ink py-1.5 pr-1.5 pl-4 text-sm text-white shadow-pop xl:bottom-6 [&_:focus-visible]:outline-white"
-          >
-            <p className="py-2">{shown.message}</p>
-            {shown.undo && (
-              <button
-                type="button"
-                className="min-h-11 rounded-lg px-3 font-semibold underline underline-offset-4 hover:bg-white/10"
-                onClick={shown.undo}
-              >
-                Urungkan
-              </button>
-            )}
-            <button
-              type="button"
-              aria-label="Tutup pemberitahuan"
-              className="size-11 shrink-0 rounded-lg text-lg hover:bg-white/10"
-              onClick={() => {
-                editor.dismissNotice();
-                setMessage("");
-              }}
-            >
-              ×
-            </button>
-          </div>
-        )}
+        <div className="pointer-events-none fixed inset-x-4 bottom-20 z-40 mx-auto flex max-w-md flex-col gap-2 xl:bottom-6">
+          {error && <Toast kind="error" title={error} onClose={() => setError("")} />}
+          {making && (
+            <Toast
+              kind="progress"
+              title={`Membuat ${FILES[making]}…`}
+              detail={
+                slow
+                  ? "Masih disusun di server. Laporan dengan banyak gambar butuh waktu lebih lama."
+                  : "Halaman, nomor, dan daftar isi sedang disusun."
+              }
+            />
+          )}
+          {message && (
+            <Toast
+              kind="success"
+              title={message.title}
+              detail={message.detail}
+              onClose={() => setMessage(null)}
+            />
+          )}
+          {notice && (
+            <Toast
+              kind="info"
+              title={notice.message}
+              action={notice.undo && { label: "Urungkan", run: notice.undo }}
+              onClose={editor.dismissNotice}
+            />
+          )}
+        </div>
       </div>
     </WorkspaceContext.Provider>
   );
@@ -356,13 +396,13 @@ export function ViewTabs<View extends string>({
   onChange: (view: View) => void;
 }) {
   return (
-    <nav aria-label="Tampilan" className="flex border-t border-desk-deep bg-paper lg:hidden">
+    <nav aria-label="Tampilan" className="flex border-t border-line bg-paper lg:hidden">
       {views.map(([id, label]) => (
         <button
           key={id}
           type="button"
           aria-pressed={view === id}
-          className="min-h-13 flex-1 text-sm font-semibold text-soft aria-pressed:bg-tint aria-pressed:text-cover"
+          className="min-h-13 flex-1 text-sm font-semibold text-soft aria-pressed:text-ink aria-pressed:shadow-[inset_0_2px_0_var(--color-cover)]"
           onClick={() => onChange(id)}
         >
           {label}

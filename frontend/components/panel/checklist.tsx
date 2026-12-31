@@ -17,7 +17,7 @@ function Guidance({ spot }: { spot: string }) {
   if (!place) return null;
   const guide = guideFor(place.section, place.chapter);
   return (
-    <section className="mb-6 rounded-xl bg-tint px-4 py-3.5" aria-label="Petunjuk isi">
+    <section className="mb-6 rounded-lg border border-line bg-desk px-4 py-3.5" aria-label="Petunjuk isi">
       <h2 className="font-bold">{place.section.title || place.chapter.title || "Bagian ini"}</h2>
       <p className="mt-1 text-[0.95rem] leading-relaxed">{guide.ask}</p>
       {guide.example && !place.section.blocks.some(isFilled) && (
@@ -39,7 +39,7 @@ function Spelling() {
       fixWords(next, only),
     );
   return (
-    <section className="mt-6 border-t border-desk-deep pt-5" aria-label="Kata tidak baku">
+    <section className="mt-6 border-t border-line pt-5" aria-label="Kata tidak baku">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-bold">Kata tidak baku</h2>
         {words.length > 1 && (
@@ -76,7 +76,7 @@ function Rows({ issues, onOpen }: { issues: Issue[]; onOpen: (issue: Issue) => v
         <li key={index}>
           <button
             type="button"
-            className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-start gap-3 rounded-lg px-2 py-2 text-left hover:bg-tint"
+            className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-start gap-3 rounded-lg px-2 py-2 text-left hover:bg-well"
             onClick={() => onOpen(issue)}
           >
             <svg
@@ -107,7 +107,7 @@ export function Checklist({ spot, onOpen }: { spot: string; onOpen: (issue: Issu
   return (
     <div>
       <Guidance spot={spot} />
-      <h2 className="text-2xl leading-tight font-bold tracking-tight">
+      <h2 className="text-xl leading-tight font-bold tracking-tight">
         {issues.length ? `Tinggal ${issues.length} lagi` : "Siap diunduh"}
       </h2>
       <div
@@ -116,14 +116,14 @@ export function Checklist({ spot, onOpen }: { spot: string; onOpen: (issue: Issu
         aria-valuenow={done}
         aria-valuemin={0}
         aria-valuemax={total}
-        className="mt-3 h-2 overflow-hidden rounded-full bg-desk"
+        className="mt-3 h-1.5 overflow-hidden rounded-full bg-well"
       >
         <div
           className="h-full rounded-full bg-cover transition-[width] motion-reduce:transition-none"
           style={{ width: `${(done / total) * 100}%` }}
         />
       </div>
-      <p className="mt-2 mb-3 text-sm text-soft">
+      <p className="mt-2 mb-3 font-mono text-xs text-soft">
         {done} dari {total} bagian sudah terisi
       </p>
       <Rows issues={sorted.slice(0, SHOWN)} onOpen={onOpen} />

@@ -63,7 +63,7 @@ function Tool({
       title={label}
       aria-expanded={pressed}
       disabled={disabled}
-      className={`flex h-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 text-xs font-medium hover:bg-tint disabled:opacity-40 aria-expanded:bg-tint aria-expanded:text-cover ${text ? "min-w-14" : "min-w-10 max-xl:min-w-11"}`}
+      className={`flex h-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 text-xs font-medium hover:bg-well disabled:opacity-40 aria-expanded:bg-tint aria-expanded:text-cover ${text ? "min-w-14 xl:max-2xl:min-w-12 xl:max-2xl:px-1" : "min-w-10 max-xl:min-w-11"}`}
       // Kursor tetap di teks, supaya tombolnya tahu harus bekerja di mana.
       onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
@@ -86,7 +86,7 @@ function Tool({
   );
 }
 
-const Gap = () => <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-desk-deep" />;
+const Gap = () => <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-line" />;
 
 const STYLES: [TextStyle, string][] = [
   ["paragraph", "Teks biasa"],
@@ -141,7 +141,7 @@ function Popover({
 }
 
 const OPTION =
-  "flex w-full flex-col items-start rounded-md px-3 py-2 text-left hover:bg-tint focus-visible:bg-tint disabled:opacity-50";
+  "flex w-full flex-col items-start rounded-md px-3 py-2 text-left hover:bg-well focus-visible:bg-well disabled:opacity-50";
 
 function CitePopover({
   draft,
@@ -195,7 +195,7 @@ function CitePopover({
           id={inputId}
           autoFocus
           type="search"
-          className="min-w-0 grow rounded-md border border-desk-deep px-3 py-2 text-base sm:text-[0.95rem]"
+          className="min-w-0 grow rounded-md border border-edge px-3 py-2 text-base sm:text-[0.95rem]"
           placeholder="Judul, penulis, atau tempel DOI"
           value={query}
           onChange={(event) => {
@@ -373,7 +373,7 @@ function TablePopover({
       <input
         type="search"
         aria-label="Cari tabel siap pakai"
-        className="mt-2 w-full rounded-md border border-desk-deep px-3 py-2 text-base sm:text-[0.95rem]"
+        className="mt-2 w-full rounded-md border border-edge px-3 py-2 text-base sm:text-[0.95rem]"
         placeholder="Cari tabel, misalnya anggaran"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
@@ -513,20 +513,20 @@ export function Toolbar({
   const what = owner?.kind === "bab" ? "bab" : isHeading ? "subbab" : "bagian ini";
 
   return (
-    <div className="relative z-10 shrink-0 border-b border-desk-deep bg-paper">
+    <div className="relative z-10 shrink-0 border-b border-line bg-paper">
       <div
         role="toolbar"
         aria-label="Alat menulis"
         // Bisa digulir dengan papan ketik walau semua alatnya sedang mati.
         tabIndex={owner ? undefined : 0}
-        className="flex items-center overflow-x-auto px-2 py-1.5 [scrollbar-width:none] xl:justify-center"
+        className="flex items-center overflow-x-auto px-2 py-1.5 [scrollbar-width:none] xl:justify-center-safe"
       >
         <Tool icon="undo" label="Urungkan (Ctrl+Z)" disabled={!canUndo} onClick={undo} />
         <Tool icon="redo" label="Ulangi (Ctrl+Y)" disabled={!canRedo} onClick={redo} />
         <label className="shrink-0">
           <span className="sr-only">Gaya teks</span>
           <select
-            className="mx-1 h-11 rounded-lg border border-desk-deep bg-paper px-2 text-sm font-medium disabled:opacity-45"
+            className="mx-1 h-11 rounded-lg xl:max-2xl:w-34 border border-edge bg-paper px-2 text-sm font-medium disabled:opacity-45"
             value={style ?? ""}
             disabled={style === null}
             onChange={(event) =>

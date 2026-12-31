@@ -1,5 +1,6 @@
 "use client";
 
+import { Tag } from "@/components/ui/controls";
 import type { Draft, Preview } from "@/lib/types";
 import { SlideView, type Pick } from "./slide-view";
 
@@ -14,7 +15,13 @@ export function SlidePreview({
 }) {
   if (!preview) return <p className="py-6 text-soft">Menyusun slide…</p>;
   return (
-    <ol className="mx-auto grid max-w-[74rem] gap-x-6 gap-y-5 2xl:grid-cols-2">
+    <>
+      <p className="mx-auto mb-4 flex max-w-[74rem] items-center gap-2">
+        <Tag>{preview.slides.length} slide</Tag>
+        <Tag>{preview.theme.name}</Tag>
+        <span className="text-sm text-soft">Klik kalimat di slide untuk mengubahnya di laporan.</span>
+      </p>
+      <ol className="mx-auto grid max-w-[74rem] gap-x-6 gap-y-5 2xl:grid-cols-2">
       {preview.slides.map((slide, index) => (
         <li key={index}>
           <div className="sheet">
@@ -32,6 +39,7 @@ export function SlidePreview({
           </details>
         </li>
       ))}
-    </ol>
+      </ol>
+    </>
   );
 }

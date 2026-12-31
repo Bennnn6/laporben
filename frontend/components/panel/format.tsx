@@ -2,6 +2,7 @@
 
 import { useEditor } from "@/components/form/context";
 import { Button, Field, Select, TextInput } from "@/components/ui/controls";
+import { MiniPaper } from "@/components/start/mini-paper";
 import { starterPreface } from "@/lib/preface";
 import type { FrontText } from "@/lib/paper";
 import type { Draft, ReportFormat } from "@/lib/types";
@@ -105,7 +106,7 @@ function FrontPages({ onShow }: { onShow: (outline: string) => void }) {
   }
 
   return (
-    <fieldset className="border-t border-desk-deep pt-5">
+    <fieldset className="border-t border-line pt-5">
       <legend className="float-left mb-1 font-bold">Halaman awal</legend>
       <ul className="clear-both">
         {PAGES.map(([key, label]) => (
@@ -150,7 +151,7 @@ function Revisions() {
   const { revisions } = draft.front_matter;
 
   return (
-    <fieldset className="border-t border-desk-deep pt-5">
+    <fieldset className="border-t border-line pt-5">
       <legend className="float-left mb-1 font-bold">Pengesahan dan revisi</legend>
       <Field label="Tanggal pengesahan" className="clear-both pt-3">
         <TextInput
@@ -235,16 +236,24 @@ export function FormatPanel({
 
   return (
     <div className="space-y-5">
-      <div>
-        <p className="font-bold">{name}</p>
-        <p className="mb-3 text-sm text-soft">
-          {format.guideline === "telkom" ? "Format Telkom University" : "Format umum"}
-        </p>
-        <Button className="w-full" onClick={onTemplate}>
-          Ganti template
-        </Button>
+      <div className="flex gap-4">
+        <div className="w-28 shrink-0 max-sm:w-24">
+          <MiniPaper
+            name={name}
+            chapters={draft.chapters}
+            arabic={format.chapter_style === "angka"}
+            small
+          />
+        </div>
+        <div className="min-w-0">
+          <p className="leading-snug font-bold">{name}</p>
+          <p className="mt-1 mb-3 text-sm text-soft">
+            {format.guideline === "telkom" ? "Format Telkom University" : "Format umum"}
+          </p>
+          <Button onClick={onTemplate}>Ganti template</Button>
+        </div>
       </div>
-      <div className="space-y-3 border-t border-desk-deep pt-5">
+      <div className="space-y-3 border-t border-line pt-5">
         {OPTIONS.map(([key, label, options]) => (
           <Field key={key} label={label}>
             <Select

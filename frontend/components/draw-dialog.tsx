@@ -70,7 +70,7 @@ export function DrawDialog({
     <dialog
       ref={dialog}
       aria-labelledby={titleId}
-      className="m-auto max-h-[94dvh] w-[min(70rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl bg-paper p-5 text-ink shadow-pop backdrop:bg-ink/60 sm:p-7"
+      className="m-auto max-h-[94dvh] w-[min(70rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl bg-paper p-5 text-ink shadow-pop backdrop:bg-ink/40 sm:p-7"
       onClose={onClose}
     >
       <div className="mb-4 flex items-start justify-between gap-4">
@@ -88,7 +88,7 @@ export function DrawDialog({
             key={kind}
             type="button"
             aria-pressed={kind === drawing.kind}
-            className="flex min-h-12 items-center gap-2 rounded-lg border border-desk-deep px-3 py-2 text-left text-sm leading-tight font-semibold hover:border-soft aria-pressed:border-cover aria-pressed:bg-tint aria-pressed:text-cover"
+            className="flex min-h-12 items-center gap-2 rounded-lg border border-line px-3 py-2 text-left text-sm leading-tight font-semibold hover:border-soft aria-pressed:border-cover aria-pressed:bg-tint aria-pressed:text-cover"
             onClick={() => {
               if (kind === drawing.kind) return;
               setKept((all) => ({ ...all, [drawing.kind]: drawing }));
@@ -168,7 +168,7 @@ export function DrawDialog({
         </div>
 
         <div>
-          <div className="grid min-h-64 place-items-center rounded-lg border border-desk-deep bg-white p-3">
+          <div className="grid min-h-64 place-items-center rounded-lg border border-line bg-white p-3">
             {result.picture ? (
               // eslint-disable-next-line @next/next/no-img-element -- gambar dibuat di browser
               <img

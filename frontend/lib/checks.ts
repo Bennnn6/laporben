@@ -4,7 +4,15 @@ import type { Draft, Section } from "./types.ts";
 
 /** Tempat memperbaikinya: di kertas, atau di panel pustaka. */
 export type Place = "kertas" | "pustaka";
-export type Issue = { message: string; place: Place; target?: string; blocking: boolean };
+export type StepId = "identitas" | "isi" | "gambar" | "unduh";
+export type Issue = {
+  message: string;
+  place: Place;
+  target?: string;
+  blocking: boolean;
+  /** Langkah tempat kekurangan ini dibereskan. */
+  step: Exclude<StepId, "unduh">;
+};
 
 export const coverKey = (field: string) => `sampul:${field}`;
 
@@ -17,8 +25,13 @@ function firstKey({ id, blocks: [first] }: Section): string {
 
 export function findIssues(draft: Draft): Issue[] {
   const issues: Issue[] = [];
-  const add = (message: string, place: Place, target?: string, blocking = false) =>
-    issues.push({ message, place, target, blocking });
+  const add = (
+    message: string,
+    place: Place,
+    target?: string,
+    blocking = false,
+    step: Issue["step"] = target?.startsWith("sampul:") ? "identitas" : "isi",
+  ) => issues.push({ message, place, target, blocking, step });
 
   if (!draft.identity.title.trim()) add("Judul belum diisi", "kertas", coverKey("title"), true);
   if (!draft.identity.author.trim()) add("Nama belum diisi", "kertas", coverKey("author"), true);
@@ -42,11 +55,17 @@ export function findIssues(draft: Draft): Issue[] {
       }
       for (const block of section.blocks) {
         if (block.type === "figure" && !block.image)
-          add(`Gambar di ${name} belum diunggah`, "kertas", block.id);
+          add(`Gambar di ${name} belum diunggah`, "kertas", block.id, false, "gambar");
         if (block.type === "figure" || (block.type === "table" && isFilled(block))) {
           const kind = block.type === "figure" ? "Gambar" : "Tabel";
           if (!block.caption.trim())
-            add(`${kind} di ${name} belum punya keterangan`, "kertas", `ket:${block.id}`);
+            add(
+              `${kind} di ${name} belum punya keterangan`,
+              "kertas",
+              `ket:${block.id}`,
+              false,
+              block.type === "figure" ? "gambar" : "isi",
+            );
         }
         if (block.type === "equation" && !isFilled(block))
           add(`Rumus di ${name} masih kosong`, "kertas", block.id);
