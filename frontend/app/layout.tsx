@@ -12,6 +12,7 @@ import "@fontsource/tinos/latin-700-italic.css";
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { SITE_URL } from "@/lib/site";
 
 const jakarta = localFont({
   src: "../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2",
@@ -25,10 +26,24 @@ const jetbrains = localFont({
   preload: false,
 });
 
+const TITLE = "LaporBen: ketik poinnya, jadi laporan dan slide";
+const DESCRIPTION =
+  "Tulis sekali, unduh laporan Word dan slide PowerPoint berformat kampus. Margin, nomor bab, daftar isi, dan sitasi dirapikan otomatis. Gratis, tanpa akun.";
+
 export const metadata: Metadata = {
-  title: { default: "LaporBen: ketik poinnya, jadi laporan dan slide", template: "%s | LaporBen" },
-  description:
-    "Tulis sekali, unduh laporan Word dan slide PowerPoint berformat kampus. Margin, nomor bab, daftar isi, dan sitasi dirapikan otomatis. Gratis, tanpa akun.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: TITLE, template: "%s | LaporBen" },
+  description: DESCRIPTION,
+  // Gambarnya diambil dari opengraph-image.png di folder ini.
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    siteName: "LaporBen",
+    url: "/",
+    title: TITLE,
+    description: DESCRIPTION,
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

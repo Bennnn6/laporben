@@ -1,5 +1,6 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { HowItWorks } from "@/components/landing/how-it-works";
+import { Results } from "@/components/landing/results";
 import { Start } from "@/components/start/start";
 
 const REPO = "https://github.com/Bennnn6/laporben";
@@ -13,12 +14,7 @@ const RULES: [string, string][] = [
   ["Slide", "Tujuh desain PowerPoint yang isinya diambil dari laporan yang sama."],
 ];
 
-const SAMPLES: [id: string, name: string][] = [
-  ["tubes", "Tugas besar"],
-  ["praktikum", "Praktikum"],
-  ["kp", "Kerja praktik"],
-  ["capstone", "Capstone CD-3"],
-];
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const NAV = "flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-soft hover:text-ink";
 
@@ -44,31 +40,17 @@ export default function Home() {
 
       <main className="mx-auto max-w-6xl px-5 pb-24 sm:px-8">
         <Start>
+          <Results />
           <HowItWorks />
         </Start>
 
         <section
-          id="contoh"
-          className="mt-20 grid scroll-mt-6 gap-x-16 gap-y-8 border-t border-line pt-12 sm:mt-28 lg:grid-cols-[4fr_8fr]"
+          aria-labelledby="otomatis"
+          className="mt-20 grid gap-x-16 gap-y-8 border-t border-line pt-12 sm:mt-28 lg:grid-cols-[4fr_8fr]"
         >
-          <div>
-            <h2 className="text-3xl leading-tight font-bold tracking-tight text-balance">
-              Yang tidak perlu kamu atur sendiri
-            </h2>
-            <p className="mt-4 text-soft">Lihat hasilnya di laporan contoh:</p>
-            <ul className="mt-2">
-              {SAMPLES.map(([id, name]) => (
-                <li key={id}>
-                  <Link
-                    href={`/editor?contoh=${id}`}
-                    className="inline-flex min-h-11 items-center font-semibold underline decoration-edge decoration-2 underline-offset-4 hover:decoration-ink"
-                  >
-                    {name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <h2 id="otomatis" className="text-3xl leading-tight font-bold tracking-tight text-balance">
+            Yang tidak perlu kamu atur sendiri
+          </h2>
           <dl className="grid gap-x-10 gap-y-7 sm:grid-cols-2">
             {RULES.map(([term, detail]) => (
               <div key={term}>

@@ -2,7 +2,36 @@
 
 Dari draf jadi laporan akademik & slide presentasi siap kirim.
 
+**[Coba di laporben.vercel.app](https://laporben.vercel.app)**, gratis dan tanpa akun. Mau langsung melihat hasil? Buka [contoh tugas besar di editor](https://laporben.vercel.app/editor?contoh=tubes).
+
+![Editor laporan dengan daftar bab di kiri, kertas berisi rumus dan sitasi di tengah, dan daftar yang masih kurang di kanan](docs/gambar/editor.png)
+
 Mahasiswa mengisi satu draf terstruktur. LaporBen membuat laporan Word (`.docx`) dan slide PowerPoint (`.pptx`) dari data yang sama, sesuai format laporan yang umum dipakai kampus di Indonesia.
+
+## Hasilnya
+| Laporan Word | Slide PowerPoint |
+|---|---|
+| ![Halaman Bab IV dengan tabel dan grafik bernomor](frontend/public/contoh/hasil.webp) | ![Slide judul desain Kampus](frontend/public/contoh/slide-judul.webp) ![Slide analisis dengan grafik dan tiga poin](frontend/public/contoh/slide-hasil.webp) |
+| [Unduh contoh .docx](frontend/public/contoh/laporan-contoh.docx) | [Unduh contoh .pptx](frontend/public/contoh/slide-contoh.pptx) |
+
+Gambar di atas diambil dari file hasil unduhan. Nama dan angkanya hanya ilustrasi.
+
+<details>
+<summary>Halaman slide dan tampilan di HP</summary>
+
+![Halaman slide dengan pilihan desain di kiri dan pratinjau di kanan](docs/gambar/slide.png)
+
+<img src="docs/gambar/hp.png" alt="Editor laporan di layar HP" width="300">
+
+</details>
+
+## Cara kerjanya
+- **Satu sumber data.** Skema Pydantic di server menghasilkan OpenAPI, lalu tipe TypeScript. Word, PowerPoint, dan pratinjau memakai data yang sama.
+- **Pratinjau sama dengan hasil.** Pratinjau slide dan file PowerPoint memakai fungsi penyusun yang sama.
+- **Tanpa AI dan tanpa database.** Semua aturan tetap, draf tersimpan di browser, dan isinya dikirim ke server hanya untuk pratinjau dan file.
+- **Diuji menyeluruh.** Ada tes unit di web dan server, serta tes Playwright di layar laptop dan HP.
+
+Dibuat dengan Next.js, TypeScript, Tailwind CSS, FastAPI, python-docx, dan python-pptx.
 
 ## Fitur
 - Menulis langsung di kertas, seperti di Word. Klik bagian mana pun, termasuk sampul, lalu ketik. Alatnya: gaya teks, miring, sitasi, rujukan, subbab, gambar, tabel, rumus, urungkan, dan ulangi.
@@ -29,7 +58,8 @@ Mahasiswa mengisi satu draf terstruktur. LaporBen membuat laporan Word (`.docx`)
 - Slide terpisah dari laporan. Tekan Buat slide hanya kalau perlu presentasi; isinya diambil dari laporan yang sama.
 - Tujuh desain slide (Kampus, Akademik, Panel, Jurnal, Malam, Kartu, Poster) dengan warna utama yang bisa diganti. Teks selalu dijaga tetap terbaca.
 - Slide 16:9, paling banyak lima poin per slide, teks lengkap di catatan pembicara. Poin bisa ditulis ulang sendiri.
-- Contoh laporan jadi di halaman depan untuk mencoba tanpa mengetik.
+- Contoh laporan jadi di halaman depan: gambar halamannya, file yang bisa diunduh, dan versi yang bisa dibuka di editor.
+- Laporan yang dibuka di dua tab tetap sama. Ketikan yang bertabrakan disimpan sebagai laporan terpisah.
 
 ## Menjalankan di Windows
 Butuh Python 3.11+ dan Node.js 22+.
@@ -97,6 +127,13 @@ cd frontend && npm run lint && npm test
 cd frontend && npx playwright install chromium && npm run test:e2e
 ```
 
+## Memperbarui gambar contoh
+Gambar di halaman depan, README, dan pratinjau tautan dibuat dari hasil yang sebenarnya. Kalau tampilannya berubah, buat ulang:
+```bash
+cd backend && python scripts/build_showcase.py   # butuh LibreOffice dan Poppler
+cd ../frontend && node scripts/gambar.mjs        # butuh web dan API lokal yang sedang jalan
+```
+
 ## Deploy ke Vercel
 Buat dua proyek dari repositori yang sama.
 
@@ -110,8 +147,8 @@ Deploy API dulu, isi alamatnya di proyek web, lalu isi alamat web di `ALLOWED_OR
 ## Batasan
 - Nomor halaman daftar isi dihitung oleh Word. Pilih Yes saat Word menawarkan pembaruan field, atau klik daftar isi lalu tekan F9.
 - Poin slide dipilih dan dipendekkan dari kalimat asli, tidak ditulis ulang.
-- Total kiriman dibatasi 4,3 MB. Gambar sudah dikecilkan di browser sebelum dikirim.
+- Satu laporan paling banyak 3.000 blok (paragraf, daftar, gambar, tabel, dan rumus). Total kiriman dibatasi 4,3 MB. Gambar sudah dikecilkan di browser sebelum dikirim.
 - Format KP mengikuti Buku Panduan Kerja Praktik FTE 2022, Capstone mengikuti template dokumen CD, dan TA mengikuti Format Buku Tugas Akhir FTE. Fakultas lain bisa berbeda. Tugas besar dan makalah mengikuti kebiasaan umum, bukan aturan resmi.
 - Tanda "(lanjutan)" pada tabel yang terpotong halaman belum otomatis. Logo kampus diunggah sendiri.
 - Saat membuka file Word, lampiran, catatan kaki, dan diagram dari Shapes belum ikut. Judul tingkat empat menjadi paragraf biasa.
-- Belum ada editor rumus. Halaman persembahan dan lampiran belum tersedia.
+- Rumus diketik sebagai teks, belum ada editor visualnya. Halaman persembahan belum tersedia.

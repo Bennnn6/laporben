@@ -131,6 +131,43 @@ test.describe("halaman depan", () => {
   });
 });
 
+test.describe("contoh hasil di halaman depan", () => {
+  test("gambarnya termuat dan kedua filenya bisa diunduh", async ({ page }) => {
+    await page.goto("/#contoh");
+    const results = page.getByRole("region", { name: "Satu draf, dua file seperti ini" });
+    const images = results.getByRole("img");
+    await expect(images).toHaveCount(4);
+    for (const image of await images.all()) {
+      await image.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth))
+        .toBeGreaterThan(0);
+    }
+    for (const [name, file] of [
+      ["Unduh contoh Word", "laporan-contoh.docx"],
+      ["Unduh contoh slide", "slide-contoh.pptx"],
+    ]) {
+      const download = page.waitForEvent("download");
+      await results.getByRole("link", { name }).click();
+      expect((await download).suggestedFilename()).toBe(file);
+    }
+  });
+
+  test("tautan yang dibagikan punya judul dan gambar pratinjau", async ({ page, request }) => {
+    await page.goto("/");
+    const image = page.locator('meta[property="og:image"]');
+    const address = new URL((await image.getAttribute("content"))!);
+    expect(address.origin).toBe("https://laporben.vercel.app");
+    const response = await request.get(address.pathname + address.search);
+    expect(response.headers()["content-type"]).toBe("image/png");
+    // Gambar yang ringan lebih aman ditampilkan aplikasi pesan.
+    expect((await response.body()).length).toBeLessThan(300_000);
+    await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute("content", "1200");
+    expect(await (await request.get("/robots.txt")).text()).toContain("/sitemap.xml");
+    expect((await request.get("/sitemap.xml")).ok()).toBeTruthy();
+  });
+});
+
 test.describe("coba di halaman depan", () => {
   test("yang diketik langsung terlihat di kertas dan slide, lalu ikut ke editor", async ({ page }) => {
     await page.goto("/");
