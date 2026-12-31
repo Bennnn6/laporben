@@ -7,7 +7,7 @@ from docx.shared import Cm, Pt
 from app.core.document import PreparedDocument
 from app.core.numbering import number_chapters
 from app.core.runs import unmark, upper
-from app.docx_engine.oxml import add_field, begin_field, end_field
+from app.docx_engine.oxml import add_bookmark, add_field, begin_field, end_field
 from app.docx_engine.styles import text_width
 from app.schema import Figure, Table
 
@@ -29,12 +29,17 @@ class FrontWriter:
         self.front = prepared.payload.front_matter
         self.pages = pages
         self.first = True
+        self.sheets: list[tuple[str, str, str]] = []
+        """Kunci, judul, dan bookmark tiap halaman awal. Kuncinya sama dengan front.tsx."""
 
-    def title(self, text: str, style: str) -> None:
+    def title(self, key: str, text: str, style: str) -> None:
         self.pages.open_part()
         paragraph = self.document.add_paragraph(text, style=style)
         # Pedoman umum memakai satu bagian, jadi pindah halamannya ditulis di judul.
         paragraph.paragraph_format.page_break_before = not (self.first or self.pages.separate)
+        number = len(self.sheets) + 1
+        self.sheets.append((key, text, f"_Awal{number:03d}"))
+        add_bookmark(paragraph, self.sheets[-1][2], 20_000 + number)
         self.first = False
 
     def center(self, text: str, *, size=12, bold=False, italic=False, before=0) -> None:
@@ -70,7 +75,7 @@ class FrontWriter:
             self.document_approval(identity)
             self.revision_timeline()
             return
-        self.title("LEMBAR PENGESAHAN", "Judul Awal")
+        self.title("pengesahan", "LEMBAR PENGESAHAN", "Judul Awal")
         if identity.is_thesis_book():
             self.book_approval(identity)
             return
@@ -143,7 +148,7 @@ class FrontWriter:
 
     def document_approval(self, identity) -> None:
         """Lembar pengesahan dokumen CD, menurut template FTE-CD Universitas Telkom."""
-        self.title("Lembar Pengesahan Dokumen", "Judul Awal")
+        self.title("pengesahan", "Lembar Pengesahan Dokumen", "Judul Awal")
         width = text_width(self.payload.format)
         revisions = [revision for revision in self.front.revisions if revision.version]
         details = [
@@ -192,7 +197,7 @@ class FrontWriter:
             self.write_cell(cell, [label])
 
     def revision_timeline(self) -> None:
-        self.title("Timeline Revisi Dokumen", "Judul Awal")
+        self.title("revisi", "Timeline Revisi Dokumen", "Judul Awal")
         rows = [
             [", ".join(filter(None, [r.version, r.date])), r.note, r.fix, r.pages]
             for r in self.front.revisions
@@ -213,7 +218,7 @@ class FrontWriter:
     def originality(self) -> None:
         """Data pribadi sengaja dikosongkan supaya diisi tangan oleh penandatangan."""
         identity = self.payload.identity
-        self.title("LEMBAR PERNYATAAN ORISINALITAS", "Judul Awal")
+        self.title("orisinalitas", "LEMBAR PERNYATAAN ORISINALITAS", "Judul Awal")
         blank = "." * 50
         rows = [("Nama", identity.author), ("NIM", identity.student_id)]
         rows += [("Program Studi", identity.study_program), ("Alamat", blank)]
@@ -248,8 +253,8 @@ class FrontWriter:
             paragraph.paragraph_format.left_indent = Cm(text_width(self.payload.format) / 2)
             paragraph.paragraph_format.space_before = Pt((30, 60, 0)[index])
 
-    def prose(self, title: str, text: str) -> None:
-        self.title(title, "Judul Awal")
+    def prose(self, key: str, title: str, text: str) -> None:
+        self.title(key, title, "Judul Awal")
         for line in filter(str.strip, text.splitlines()):
             paragraph = self.document.add_paragraph(style="Body Text")
             for run in self.prepared.runs(line.strip()):
@@ -274,7 +279,7 @@ class FrontWriter:
             paragraph.alignment = WD_ALIGN_PARAGRAPH.RIGHT
             paragraph.paragraph_format.space_before = Pt(24 if index == 0 else 42)
 
-    def listing(self, title: str, kind: str, block_type) -> None:
+    def listing(self, key: str, title: str, kind: str, block_type) -> None:
         blocks = [
             block
             for _, chapter in number_chapters(self.payload)
@@ -284,7 +289,7 @@ class FrontWriter:
         ]
         if not blocks:
             return
-        self.title(title, "Judul Daftar")
+        self.title(key, title, "Judul Daftar")
         paragraph = None
         for index, block in enumerate(blocks):
             paragraph = self.document.add_paragraph(style="table of figures")
@@ -300,20 +305,21 @@ class FrontWriter:
         if self.front.originality:
             self.originality()
         if self.front.abstract.strip():
-            self.prose("ABSTRAK", self.front.abstract)
+            self.prose("abstract", "ABSTRAK", self.front.abstract)
             self.keywords("Kata Kunci", self.front.keywords)
         if self.front.abstract_en.strip():
-            self.prose("ABSTRACT", self.front.abstract_en)
+            self.prose("abstract_en", "ABSTRACT", self.front.abstract_en)
             self.keywords("Keywords", self.front.keywords_en)
         if self.front.preface.strip():
-            self.prose("KATA PENGANTAR", self.front.preface)
+            self.prose("preface", "KATA PENGANTAR", self.front.preface)
             self.signature()
         if self.front.thanks.strip():
-            self.prose("UCAPAN TERIMA KASIH", self.front.thanks)
+            self.prose("thanks", "UCAPAN TERIMA KASIH", self.front.thanks)
         if self.front.contents:
-            self.title("DAFTAR ISI", "Judul Daftar")
-            add_contents()
+            titled = [(text, mark) for _, text, mark in self.sheets]
+            self.title("isi", "DAFTAR ISI", "Judul Daftar")
+            add_contents(titled)
         if self.front.list_of_figures:
-            self.listing("DAFTAR GAMBAR", "Gambar", Figure)
+            self.listing("figure", "DAFTAR GAMBAR", "Gambar", Figure)
         if self.front.list_of_tables:
-            self.listing("DAFTAR TABEL", "Tabel", Table)
+            self.listing("table", "DAFTAR TABEL", "Tabel", Table)

@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 from app.core.citations import Bibliography
-from app.core.images import InvalidImage, PreparedImage, load_image
+from app.core.images import InvalidImage, PreparedImage, load_image, placeholder
 from app.core.inline import parse_inline, plain_text
 from app.core.numbering import AssetLabel, number_assets
 from app.core.runs import Run
@@ -86,3 +86,23 @@ def prepare(payload: ProjectPayload) -> PreparedDocument:
     if errors:
         raise DraftError(errors)
     return PreparedDocument(payload, labels, make_bibliography(payload), images, logo, footer)
+
+
+def prepare_preview(payload: ProjectPayload) -> PreparedDocument:
+    """Sama seperti prepare, tetapi isian boleh kosong dan gambar cukup ukurannya."""
+    images = {
+        block.id: placeholder(block.image)
+        for chapter in payload.chapters
+        for section in chapter.sections
+        for block in section.blocks
+        if isinstance(block, Figure) and block.image
+    }
+    footer = payload.identity.footer_image
+    return PreparedDocument(
+        payload,
+        number_assets(payload),
+        make_bibliography(payload),
+        images,
+        None,
+        placeholder(footer) if footer else None,
+    )

@@ -11,6 +11,8 @@ import { IdentityText } from "./cover";
 import { RichText } from "./rich-text";
 import { cm, Heading, Lines, pt, type Line } from "./sheet";
 
+type Pages = Record<string, string>;
+
 const NO_LABELS: Labels = { assets: {}, citations: {} };
 
 /** Sama dengan Identity.authors di backend/app/schema.py. */
@@ -109,7 +111,7 @@ function DocumentApproval({ draft }: { draft: Draft }) {
     ["Tanggal Pengesahan", identity.approved_on || dots],
     ["Fakultas", identity.faculty],
     ["Program Studi", identity.study_program],
-    ["Jumlah Halaman", "diisi Word"],
+    ["Jumlah Halaman", "dihitung otomatis"],
   ];
   const people = [
     ...authorsOf(identity).map((member) => ({
@@ -344,18 +346,27 @@ function Prose({ title, field, text }: { title: string; field: FrontText; text: 
   );
 }
 
-function Listing({ title, rows }: { title: string; rows: string[] }) {
+/** Judul, titik-titik, dan nomor halamannya. */
+function Leader({ text, page }: { text: string; page?: string }) {
+  return (
+    <>
+      <span>{text}</span>
+      <span aria-hidden className="mb-[0.3em] grow border-b-2 border-dotted border-black/60" />
+      {page && <span className="self-end tabular-nums">{page}</span>}
+    </>
+  );
+}
+
+type Row = { id: string; text: string };
+
+function Listing({ title, rows, pages }: { title: string; rows: Row[]; pages: Pages }) {
   return (
     <>
       <Heading>{title}</Heading>
       <ul className="leading-snug">
-        {rows.map((row, index) => (
-          <li key={index} className="flex gap-1">
-            <span>{row}</span>
-            <span
-              aria-hidden
-              className="mb-[0.3em] grow border-b-2 border-dotted border-black/60"
-            />
+        {rows.map(({ id, text }) => (
+          <li key={id} className="flex gap-1">
+            <Leader text={text} page={pages[id]} />
           </li>
         ))}
       </ul>
@@ -367,7 +378,11 @@ const isCapstoneDocument = ({ doc_type, capstone_doc }: Draft["identity"]) =>
   doc_type === "capstone" && capstone_doc !== "buku";
 
 /** Urutannya sama dengan backend/app/docx_engine/front.py. */
-export function frontPages(draft: Draft, labels: Labels): { key: string; content: ReactNode }[] {
+export function frontPages(
+  draft: Draft,
+  labels: Labels,
+  numbers: Pages = {},
+): { key: string; content: ReactNode }[] {
   const { front_matter: front, identity } = draft;
   const pages: { key: string; content: ReactNode }[] = [];
   const isGroup = authorsOf(identity).length > 1;
@@ -414,7 +429,7 @@ export function frontPages(draft: Draft, labels: Labels): { key: string; content
           </>
         ),
       });
-  if (front.contents) pages.push({ key: "isi", content: <Contents draft={draft} /> });
+  if (front.contents) pages.push({ key: "isi", content: <Contents draft={draft} pages={numbers} /> });
 
   const blocks = draft.chapters.flatMap((chapter) => chapter.sections.flatMap((s) => s.blocks));
   for (const [wanted, type, title] of [
@@ -423,16 +438,16 @@ export function frontPages(draft: Draft, labels: Labels): { key: string; content
   ] as const) {
     const rows = blocks.flatMap((block) =>
       block.type === type
-        ? [`${labels.assets[block.id] ?? ""} ${plain(block.caption, labels)}`]
+        ? [{ id: block.id, text: `${labels.assets[block.id] ?? ""} ${plain(block.caption, labels)}` }]
         : [],
     );
     if (wanted && rows.length)
-      pages.push({ key: type, content: <Listing title={title} rows={rows} /> });
+      pages.push({ key: type, content: <Listing title={title} rows={rows} pages={numbers} /> });
   }
   return pages;
 }
 
-function Contents({ draft }: { draft: Draft }) {
+function Contents({ draft, pages }: { draft: Draft; pages: Pages }) {
   const { front_matter: front } = draft;
   const chapters = numberChapters(printedChapters(draft.chapters));
   const line = (text: string, level: number, key: string) => (
@@ -441,8 +456,7 @@ function Contents({ draft }: { draft: Draft }) {
       className={`flex gap-1 ${level === 1 ? "font-bold" : ""}`}
       style={{ paddingLeft: cm(0.75 * (level - 1)), marginTop: level === 1 ? pt(6) : 0 }}
     >
-      <span>{text}</span>
-      <span aria-hidden className="mb-[0.3em] grow border-b-2 border-dotted border-black/60" />
+      <Leader text={text} page={pages[key]} />
     </li>
   );
   const entry = ({ number, chapter }: (typeof chapters)[number]) => (
@@ -463,15 +477,18 @@ function Contents({ draft }: { draft: Draft }) {
       <ul className="leading-snug">
         {front.approval &&
           line(
-            `LEMBAR PENGESAHAN${isCapstoneDocument(draft.identity) ? " DOKUMEN" : ""}`,
+            isCapstoneDocument(draft.identity) ? "Lembar Pengesahan Dokumen" : "LEMBAR PENGESAHAN",
             1,
             "pengesahan",
           )}
+        {front.approval &&
+          isCapstoneDocument(draft.identity) &&
+          line("Timeline Revisi Dokumen", 1, "revisi")}
         {front.originality && line("LEMBAR PERNYATAAN ORISINALITAS", 1, "orisinalitas")}
-        {front.abstract && line("ABSTRAK", 1, "abstrak")}
-        {front.abstract_en && line("ABSTRACT", 1, "abstract")}
-        {front.preface && line("KATA PENGANTAR", 1, "pengantar")}
-        {front.thanks && line("UCAPAN TERIMA KASIH", 1, "terima-kasih")}
+        {front.abstract && line("ABSTRAK", 1, "abstract")}
+        {front.abstract_en && line("ABSTRACT", 1, "abstract_en")}
+        {front.preface && line("KATA PENGANTAR", 1, "preface")}
+        {front.thanks && line("UCAPAN TERIMA KASIH", 1, "thanks")}
         {chapters.filter(({ number }) => !isAppendix(number)).map(entry)}
         {draft.references.length > 0 &&
           line(referencesTitle(draft).filter(Boolean).join(" "), 1, "pustaka")}

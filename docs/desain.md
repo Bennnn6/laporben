@@ -23,7 +23,8 @@ Di luar cakupan: akun, database, kolaborasi, AI, editor rumus.
 - Judul bab memakai Heading 1 dua baris (`BAB I`, lalu judul), subbab memakai Heading 2 (`1.1 Latar Belakang`).
 - Sampul tanpa nomor halaman, daftar isi memakai i, ii, dan isi mulai dari 1.
 - Caption gambar di bawah gambar, caption tabel di atas tabel, nomor `bab.urutan`.
-- Daftar isi berupa field Word. Nomor halamannya dihitung Word saat file dibuka.
+- Daftar isi berupa field Word. Nomornya diisi `docx_engine/pagination.py` dari gaya, lebar huruf, gambar, dan tabel di dokumen, supaya tetap terlihat di Google Docs, WPS, dan HP. Word memperbaruinya saat file dibuka.
+- Nomor di kertas editor memakai perhitungan yang sama lewat `/api/pages`, terpisah dari `/api/preview` karena seluruh dokumen harus disusun dulu.
 
 ## Pedoman KP FTE Telkom University
 Sumber: Buku Panduan Kerja Praktik FTE Universitas Telkom 2022, https://bpe.telkomuniversity.ac.id/wp-content/uploads/2022/03/Buku-Panduan-KP-2022.pdf

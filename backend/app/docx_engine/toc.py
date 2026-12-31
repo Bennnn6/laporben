@@ -18,20 +18,6 @@ SETTINGS_AFTER_UPDATE = (
 )
 
 
-def front_entries(payload: ProjectPayload) -> list[str]:
-    front = payload.front_matter
-    pages = [
-        ("LEMBAR PENGESAHAN", front.approval and not payload.identity.is_capstone_document()),
-        ("LEMBAR PENGESAHAN DOKUMEN", front.approval and payload.identity.is_capstone_document()),
-        ("LEMBAR PERNYATAAN ORISINALITAS", front.originality),
-        ("ABSTRAK", front.abstract.strip()),
-        ("ABSTRACT", front.abstract_en.strip()),
-        ("KATA PENGANTAR", front.preface.strip()),
-        ("UCAPAN TERIMA KASIH", front.thanks.strip()),
-    ]
-    return [title for title, present in pages if present]
-
-
 def toc_entries(payload: ProjectPayload, has_references: bool) -> list[tuple[int, str]]:
     entries = []
     chapters = number_chapters(payload)
@@ -52,9 +38,11 @@ def toc_entries(payload: ProjectPayload, has_references: bool) -> list[tuple[int
     return entries
 
 
-def add_toc(document, payload: ProjectPayload, has_references: bool) -> None:
-    """Daftar isi berupa field. Judulnya sudah terisi, nomor halaman dihitung Word."""
-    rows = [(1, title, "") for title in front_entries(payload)]
+def add_toc(
+    document, payload: ProjectPayload, has_references: bool, front: list[tuple[str, str]]
+) -> None:
+    """Daftar isi berupa field. Nomornya diisi pagination.py, lalu diperbarui Word."""
+    rows = [(1, title, f"PAGEREF {mark} \\h") for title, mark in front]
     rows += [
         (level, text, f"PAGEREF _Toc{index:06d} \\h")
         for index, (level, text) in enumerate(toc_entries(payload, has_references), start=1)
@@ -65,8 +53,7 @@ def add_toc(document, payload: ProjectPayload, has_references: bool) -> None:
         if index == 0:
             begin_field(paragraph, 'TOC \\o "1-3" \\h \\z \\u')
         paragraph.add_run(f"{text}\t")
-        if page:
-            add_field(paragraph, page, dirty=True)
+        add_field(paragraph, page, dirty=True)
     end_field(paragraph)
 
     settings = document.settings.element

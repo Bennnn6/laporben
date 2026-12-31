@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Issue, StepId } from "@/lib/checks";
 import { stepsOf } from "@/lib/steps";
 import { useOpenTemplate } from "./start/template-dialog";
-import { kindOf, usePreview } from "@/lib/use-draft";
+import { kindOf, usePages, usePreview } from "@/lib/use-draft";
 import { EditorProvider } from "./form/context";
 import { ImportDialog } from "./form/import-dialog";
 import { Outline } from "./outline";
@@ -53,6 +53,7 @@ export function ReportEditor() {
   const workspace = useWorkspace();
   const { draft, update, updateWithUndo, target, clearTarget, go } = workspace;
   const { preview, failed, retry } = usePreview(draft, false);
+  const pages = usePages(draft);
   const [panel, setPanel] = useState<PanelName>("periksa");
   /** Di layar sempit, panel menutupi kertas dan hanya dibuka saat perlu. */
   const [open, setOpen] = useState(false);
@@ -194,6 +195,7 @@ export function ReportEditor() {
                 ref={paper}
                 draft={draft}
                 preview={preview}
+                pages={pages}
                 update={update}
                 onSpot={setSpot}
                 onError={workspace.fail}

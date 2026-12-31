@@ -3,7 +3,7 @@
 import { get, update as updateStored } from "idb-keyval";
 import { produce } from "immer";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchDesigns, fetchPreview } from "./api";
+import { fetchDesigns, fetchPages, fetchPreview } from "./api";
 import { completeDraft, emptyDraft, hasContent } from "./draft";
 import { findTemplate, putTemplate } from "./gallery";
 import {
@@ -19,7 +19,7 @@ import { splitLines } from "./paper";
 import { takePoints, takeQuery } from "./pending";
 import { withPoints } from "./steps";
 import { applyTemplate, REPORT_TYPE_LABELS, type Campus } from "./templates";
-import type { DesignSample, Draft, Preview } from "./types";
+import type { DesignSample, Draft, PageNumbers, Preview } from "./types";
 
 const PROFILE_KEY = "laporben-kampus";
 
@@ -429,6 +429,29 @@ function keepSame(shown: Preview | null, next: Preview): Preview {
     if (JSON.stringify(shown[key]) === JSON.stringify(next[key]))
       Object.assign(result, { [key]: shown[key] });
   return result;
+}
+
+/** Nomor halaman menyusul setelah berhenti mengetik, karena seluruh dokumen harus dihitung. */
+export function usePages(draft: Draft): PageNumbers | null {
+  const [pages, setPages] = useState<PageNumbers | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const next = await fetchPages(draft, controller.signal);
+        setPages((shown) => (JSON.stringify(shown) === JSON.stringify(next) ? shown : next));
+      } catch {
+        // Pemberitahuan server mati sudah ditampilkan oleh pratinjau.
+      }
+    }, 900);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [draft]);
+
+  return pages;
 }
 
 /** Contoh slide pengguna dalam semua desain. Hanya diminta di halaman slide. */

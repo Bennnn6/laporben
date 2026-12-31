@@ -93,7 +93,7 @@ export function ExportPanel({ onMissing }: { onMissing: () => void }) {
       <Output
         kind="docx"
         title="Laporan Word"
-        detail="Bagian yang dibiarkan kosong tidak ikut tercetak. Nomor halaman daftar isi terisi saat file dibuka di Word."
+        detail="Bagian yang dibiarkan kosong tidak ikut tercetak. Nomor halaman di daftar isi sudah terisi. Kalau Word menawarkan pembaruan, pilih Yes."
         primary
       />
       <Output

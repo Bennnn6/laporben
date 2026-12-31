@@ -155,7 +155,7 @@ Buat dua proyek dari repositori yang sama.
 Deploy API dulu, isi alamatnya di proyek web, lalu isi alamat web di `ALLOWED_ORIGINS` dan deploy ulang API.
 
 ## Batasan
-- Nomor halaman daftar isi dihitung oleh Word. Pilih Yes saat Word menawarkan pembaruan field, atau klik daftar isi lalu tekan F9.
+- Nomor halaman daftar isi sudah terisi dari perhitungan server, dan bisa meleset satu halaman. Pilih Yes saat Word menawarkan pembaruan field, atau klik daftar isi lalu tekan F9, supaya pas.
 - Poin slide dipilih dan dipendekkan dari kalimat asli, tidak ditulis ulang.
 - Satu laporan paling banyak 3.000 blok (paragraf, daftar, gambar, tabel, dan rumus). Total kiriman dibatasi 4,3 MB. Gambar sudah dikecilkan di browser sebelum dikirim.
 - Format KP mengikuti Buku Panduan Kerja Praktik FTE 2022, Capstone mengikuti template dokumen CD, dan TA mengikuti Format Buku Tugas Akhir FTE. Fakultas lain bisa berbeda. Tugas besar dan makalah mengikuti kebiasaan umum, bukan aturan resmi.

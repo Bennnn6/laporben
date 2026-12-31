@@ -124,6 +124,21 @@ test.describe("halaman depan", () => {
     await expect(page.getByRole("link", { name: /Laporan kedua/ })).toHaveCount(0);
   });
 
+  test("kertas dan daftar isi memakai nomor halaman seperti di Word", async ({ page }) => {
+    await openSample(page, "tubes");
+    const number = (outline: string) =>
+      paper(page).locator(`[data-outline="${outline}"] [data-page-number]`);
+    await expect(number("depan:isi")).toHaveText("ii");
+    await expect(number("bab-1")).toHaveText("1");
+    await expect(number("bab-1")).toBeVisible();
+    await expect(number("pustaka")).toHaveText("7");
+    const contents = paper(page).locator('[data-outline="depan:isi"] li');
+    await expect(contents.filter({ hasText: "DASAR TEORI" })).toHaveText(/2$/);
+    await expect(contents.filter({ hasText: "KATA PENGANTAR" })).toHaveText(/i$/);
+    await expect(paper(page).locator('[data-outline="depan:figure"] li').first()).toHaveText(/4$/);
+    await expect(number("sampul")).toHaveCount(0);
+  });
+
   test("contoh yang hanya dilihat tidak masuk ke rak", async ({ page }) => {
     await openSample(page, "tubes");
     await page.waitForTimeout(800);

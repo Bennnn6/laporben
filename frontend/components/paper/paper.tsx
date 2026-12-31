@@ -18,7 +18,7 @@ import { compressImage } from "@/lib/images";
 import { addSection, insertNear, locate, ownerOf, writeText } from "@/lib/paper";
 import { TELKOM_PROGRAMS } from "@/lib/telkom";
 import { roman } from "@/lib/text";
-import type { Draft, Preview } from "@/lib/types";
+import type { Draft, PageNumbers, Preview } from "@/lib/types";
 import { REMEMBERED, rememberProfile, type Update } from "@/lib/use-draft";
 import { BOOK, ChapterBody, COURSEWORK } from "./blocks";
 import { PaperContext, type PaperActions } from "./context";
@@ -85,6 +85,7 @@ export function Paper({
   ref,
   draft,
   preview,
+  pages,
   update,
   onSpot,
   onError,
@@ -93,6 +94,7 @@ export function Paper({
   ref?: Ref<PaperHandle>;
   draft: Draft;
   preview: Preview | null;
+  pages: PageNumbers | null;
   update: Update;
   /** Alamat teks tempat kursor berada. */
   onSpot: (key: string) => void;
@@ -265,7 +267,13 @@ export function Paper({
   );
 
   const chapterSheet = ({ number, chapter }: Numbered) => (
-    <Sheet key={chapter.id} draft={draft} outline={chapter.id}>
+    <Sheet
+      key={chapter.id}
+      draft={draft}
+      number={pages?.sheets[chapter.id]}
+      opening
+      outline={chapter.id}
+    >
       <Heading>
         {chapterHeading(draft.format, number, "")[0]}
         <RichText
@@ -330,11 +338,11 @@ export function Paper({
         <Sheet draft={draft} plainFooter outline="sampul">
           <Cover draft={draft} preview={preview} />
         </Sheet>
-        {frontPages(draft, labels).map(({ key, content }, index) => (
+        {frontPages(draft, labels, pages?.starts).map(({ key, content }, index) => (
           <Sheet
             key={key}
             draft={draft}
-            number={roman(index + 1).toLowerCase()}
+            number={pages?.sheets[key] ?? roman(index + 1).toLowerCase()}
             opening={!running}
             outline={`depan:${key}`}
           >
@@ -342,7 +350,7 @@ export function Paper({
           </Sheet>
         ))}
         {running ? (
-          <Sheet draft={draft}>
+          <Sheet draft={draft} number={pages?.sheets.naskah}>
             {main.map(runningChapter)}
             {cited && (
               <div data-outline="pustaka">
@@ -361,7 +369,7 @@ export function Paper({
           <>
             {main.map(chapterSheet)}
             {cited && (
-              <Sheet draft={draft} outline="pustaka">
+              <Sheet draft={draft} number={pages?.sheets.pustaka} opening outline="pustaka">
                 <Heading>DAFTAR PUSTAKA</Heading>
                 {bibliography}
               </Sheet>

@@ -20,6 +20,7 @@ export function Sheet({
   children,
 }: {
   draft: Draft;
+  /** Nomor halaman, atau rentangnya kalau lembar ini lebih dari satu halaman di Word. */
   number?: string;
   /** Halaman berjudul bab memakai nomor di bawah walau pilihannya kanan atas. */
   opening?: boolean;
@@ -51,7 +52,8 @@ export function Sheet({
         )}
         {number && (
           <span
-            className={`absolute max-sm:hidden ${isTopRight ? "" : "inset-x-0 text-center"}`}
+            data-page-number
+            className={`absolute max-sm:static max-sm:mt-8 max-sm:block max-sm:text-center ${isTopRight ? "" : "inset-x-0 text-center"}`}
             style={
               isTopRight
                 ? { top: cm(1.3), right: edge(right) }

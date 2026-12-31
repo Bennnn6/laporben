@@ -19,6 +19,7 @@ export type BlockType = Block["type"];
 export type BlockOf<Type extends BlockType> = Extract<Block, { type: Type }>;
 export type Reference = Draft["references"][number];
 export type Preview = Schemas["Preview"];
+export type PageNumbers = Schemas["PageNumbers"];
 export type Slide = Preview["slides"][number];
 export type Theme = Preview["theme"];
 export type DesignSample = Schemas["DesignSample"];

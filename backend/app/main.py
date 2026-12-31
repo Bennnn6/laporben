@@ -19,7 +19,7 @@ from app.core.formula import MathNode, parse_formula
 from app.core.numbering import number_assets
 from app.core.slides import Slide, build_slides
 from app.core.themes import THEMES, ResolvedTheme, resolve_theme
-from app.docx_engine import render_docx
+from app.docx_engine import preview_pages, render_docx
 from app.docx_engine.cover import cover_template
 from app.pptx_engine import render_pptx
 from app.schema import Equation, ProjectPayload, SlideDesign
@@ -140,6 +140,13 @@ class Preview(BaseModel):
     theme: ResolvedTheme
 
 
+class PageNumbers(BaseModel):
+    starts: dict[str, str]
+    """Nomor halaman menurut id bab, subbab, gambar, tabel, dan halaman awal."""
+    sheets: dict[str, str]
+    """Nomor halaman tiap lembar di editor, misalnya "3-5"."""
+
+
 class DesignSample(BaseModel):
     theme: ResolvedTheme
     slides: list[Slide]
@@ -222,6 +229,13 @@ def preview(payload: ProjectPayload) -> Preview:
         slides=build_slides(payload) if payload.slides.enabled else [],
         theme=resolve_theme(payload.slides),
     )
+
+
+@app.post("/api/pages")
+def pages(payload: ProjectPayload) -> PageNumbers:
+    """Terpisah dari pratinjau, karena seluruh dokumen Word harus disusun dulu."""
+    numbering = preview_pages(payload)
+    return PageNumbers(starts=numbering.starts, sheets=numbering.sheets)
 
 
 @app.post("/api/designs")

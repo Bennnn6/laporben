@@ -65,6 +65,45 @@
         }
       }
     },
+    "/api/pages": {
+      "post": {
+        "summary": "Pages",
+        "description": "Terpisah dari pratinjau, karena seluruh dokumen Word harus disusun dulu.",
+        "operationId": "pages_api_pages_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageNumbers"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/designs": {
       "post": {
         "summary": "Designs",
@@ -1042,6 +1081,30 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Member"
+      },
+      "PageNumbers": {
+        "properties": {
+          "starts": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Starts"
+          },
+          "sheets": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Sheets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "starts",
+          "sheets"
+        ],
+        "title": "PageNumbers"
       },
       "Paragraph": {
         "properties": {

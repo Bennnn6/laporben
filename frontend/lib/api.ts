@@ -1,5 +1,5 @@
 import { withoutBlanks } from "./draft.ts";
-import type { DesignSample, Draft, Preview } from "./types.ts";
+import type { DesignSample, Draft, PageNumbers, Preview } from "./types.ts";
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
@@ -29,8 +29,11 @@ function post(path: string, body: BodyInit, signal?: AbortSignal, packed = false
   });
 }
 
+/** Awal file gambar sudah memuat ukurannya. */
+const imageHead = (image: string | null) => image && image.slice(0, 4_000);
+
 /** Pratinjau tidak butuh isi gambar. Judul dan nama yang kosong diberi contoh supaya tempatnya terlihat. */
-function forPreview(source: Draft, withSlides: boolean): Draft {
+function forPreview(source: Draft, withSlides: boolean, withSizes = false): Draft {
   const draft = withoutBlanks(source);
   return {
     ...draft,
@@ -40,14 +43,16 @@ function forPreview(source: Draft, withSlides: boolean): Draft {
       title: draft.identity.title.trim() || "Judul laporan",
       author: draft.identity.author.trim() || "Nama",
       logo: draft.identity.logo ? "ada" : null,
-      footer_image: null,
+      footer_image: withSizes ? imageHead(draft.identity.footer_image) : null,
     },
     chapters: draft.chapters.map((chapter) => ({
       ...chapter,
       sections: chapter.sections.map((section) => ({
         ...section,
         blocks: section.blocks.map((block) =>
-          block.type === "figure" ? { ...block, image: block.image ? "ada" : null } : block,
+          block.type === "figure"
+            ? { ...block, image: withSizes ? imageHead(block.image) : block.image ? "ada" : null }
+            : block,
         ),
       })),
     })),
@@ -61,6 +66,13 @@ export async function fetchPreview(
 ): Promise<Preview> {
   const response = await post("preview", JSON.stringify(forPreview(draft, withSlides)), signal);
   if (!response.ok) throw new Error(`Pratinjau gagal: ${response.status}`);
+  return response.json();
+}
+
+/** Nomor halaman seperti di file Word. */
+export async function fetchPages(draft: Draft, signal: AbortSignal): Promise<PageNumbers> {
+  const response = await post("pages", JSON.stringify(forPreview(draft, false, true)), signal);
+  if (!response.ok) throw new Error(`Nomor halaman gagal dihitung: ${response.status}`);
   return response.json();
 }
 

@@ -40,6 +40,8 @@ class BodyWriter:
         self.lists = ListNumbering(document)
         self.width = text_width(prepared.payload.format)
         self.bookmarks = 0
+        self.marks: dict[str, str] = {}
+        """Bookmark tiap bab, subbab, dan daftar pustaka menurut kuncinya."""
         self.captions = 0
         self.numbered_headings = prepared.payload.format.chapter_style == "angka"
         self.open_part = open_part
@@ -64,20 +66,21 @@ class BodyWriter:
         else:
             heading.add_run(label).add_break()
             heading.add_run(title)
-        self.bookmark(heading)
+        self.bookmark(heading, chapter.id)
         numbers = number_sections(chapter, number)
         for section in chapter.sections:
             if section.id in numbers:
                 level, position = numbers[section.id]
                 heading = self.document.add_paragraph(style=f"Heading {level}")
                 heading.add_run(f"{position}\t{section.title}")
-                self.bookmark(heading)
+                self.bookmark(heading, section.id)
             for block in section.blocks:
                 self.block(block)
 
-    def bookmark(self, paragraph) -> None:
+    def bookmark(self, paragraph, key: str) -> None:
         self.bookmarks += 1
-        add_bookmark(paragraph, f"_Toc{self.bookmarks:06d}", self.bookmarks)
+        self.marks[key] = f"_Toc{self.bookmarks:06d}"
+        add_bookmark(paragraph, self.marks[key], self.bookmarks)
 
     def block(self, block) -> None:
         if isinstance(block, Paragraph):
@@ -225,7 +228,7 @@ class BodyWriter:
         self.open_part()
         title = "\t".join(filter(None, references_title(self.prepared.payload)))
         heading = self.document.add_paragraph(title, style="Heading 1")
-        self.bookmark(heading)
+        self.bookmark(heading, "pustaka")
         numbered = self.prepared.payload.format.citation_style == "ieee"
         for entry in entries:
             paragraph = self.document.add_paragraph(style="Pustaka")
