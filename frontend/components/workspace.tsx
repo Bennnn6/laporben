@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Download, FileText, LoaderCircle, Presentation } from "lucide-react";
+import { Check, ChevronDown, CircleHelp, Download, FileText, LoaderCircle, Presentation } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -14,12 +14,14 @@ import {
   type ReactNode,
 } from "react";
 import { downloadFile, ExportError, type FileKind } from "@/lib/api";
-import { findIssues } from "@/lib/checks";
+import { findIssues, type StepId } from "@/lib/checks";
 import { hasContent } from "@/lib/draft";
 import { toBackup } from "@/lib/library";
+import type { Feature } from "@/lib/features";
 import { isReportFile, takeFile, takeQuery } from "@/lib/pending";
 import type { Draft } from "@/lib/types";
 import { useDraft, type Update } from "@/lib/use-draft";
+import { GuideDialog, Spotlight } from "./guide";
 import { Button } from "./ui/controls";
 import { Toast } from "./ui/toast";
 import { WordDialog } from "./word-dialog";
@@ -45,6 +47,8 @@ type WorkspaceValue = {
   pasting: boolean;
   setPasting: (open: boolean) => void;
   fail: (message: string) => void;
+  /** Petunjuk singkat, bukan kesalahan. */
+  hint: (message: string) => void;
   download: (kind: FileKind) => void;
   /** Jenis file yang sedang dibuat server. */
   making: FileKind | null;
@@ -65,10 +69,12 @@ function Menu({
   onWord,
   onPaste,
   onBackup,
+  onGuide,
 }: {
   onWord: () => void;
   onPaste: () => void;
   onBackup: () => void;
+  onGuide: () => void;
 }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const act = (action: () => void) => () => {
@@ -86,7 +92,7 @@ function Menu({
         if (event.key === "Escape") event.currentTarget.open = false;
       }}
     >
-      <summary className="flex min-h-11 list-none items-center gap-1.5 rounded-lg px-3 text-sm font-semibold whitespace-nowrap hover:bg-well max-sm:px-2 [&::-webkit-details-marker]:hidden">
+      <summary data-fitur="file" className="flex min-h-11 list-none items-center gap-1.5 rounded-lg px-3 text-sm font-semibold whitespace-nowrap hover:bg-well max-sm:px-2 [&::-webkit-details-marker]:hidden">
         File
         <ChevronDown aria-hidden className="size-4 text-soft" />
       </summary>
@@ -102,6 +108,9 @@ function Menu({
         </button>
         <button type="button" className={ITEM} onClick={act(onBackup)}>
           Simpan draf untuk cadangan atau teman
+        </button>
+        <button type="button" className={`${ITEM} sm:hidden`} onClick={act(onGuide)}>
+          Panduan fitur
         </button>
       </div>
     </details>
@@ -121,6 +130,7 @@ function ViewSwitch({ pathname }: { pathname: string }) {
         <Link
           key={href}
           href={href}
+          data-fitur={href === "/editor/slide" ? "slide" : undefined}
           aria-current={pathname === href ? "page" : undefined}
           className="flex min-h-9 items-center gap-2 rounded-md px-3 text-sm font-medium text-soft hover:text-ink aria-[current]:bg-paper aria-[current]:font-semibold aria-[current]:text-ink aria-[current]:shadow-sheet max-sm:px-2.5"
         >
@@ -131,6 +141,13 @@ function ViewSwitch({ pathname }: { pathname: string }) {
     </nav>
   );
 }
+
+const PANEL_OF: Record<StepId, PanelName> = {
+  identitas: "data",
+  isi: "periksa",
+  gambar: "gambar",
+  unduh: "format",
+};
 
 const FILES: Record<FileKind, string> = { docx: "file Word", pptx: "file PowerPoint" };
 
@@ -156,6 +173,7 @@ export function Workspace({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState<{
     title: string;
+    kind?: "info";
     detail?: string;
     action?: { label: string; run: () => void };
   } | null>(null);
@@ -163,6 +181,8 @@ export function Workspace({ children }: { children: ReactNode }) {
   const [target, setTarget] = useState<Target | null>(null);
   const [word, setWord] = useState<{ file: File | null } | null>(null);
   const [pasting, setPasting] = useState(false);
+  const [guiding, setGuiding] = useState(false);
+  const [shown, setShown] = useState<Feature | null>(null);
   const onSlides = pathname === "/editor/slide";
 
   useEffect(() => {
@@ -210,6 +230,8 @@ export function Workspace({ children }: { children: ReactNode }) {
     [onSlides, router],
   );
   const clearTarget = useCallback(() => setTarget(null), []);
+  const hint = useCallback((title: string) => setMessage({ title, kind: "info" }), []);
+  const endSpotlight = useCallback(() => setShown(null), []);
 
   const backUp = useCallback(() => {
     if (!draft) return;
@@ -283,10 +305,11 @@ export function Workspace({ children }: { children: ReactNode }) {
         pasting,
         setPasting,
         fail: setError,
+        hint,
         download,
         making,
       },
-    [draft, saved, update, updateWithUndo, undo, redo, canUndo, canRedo, go, target, clearTarget, pasting, download, making],
+    [draft, saved, update, updateWithUndo, undo, redo, canUndo, canRedo, go, target, clearTarget, pasting, hint, download, making],
   );
 
   if (!value || !draft) {
@@ -320,12 +343,18 @@ export function Workspace({ children }: { children: ReactNode }) {
           <p className="min-w-0 truncate text-sm font-medium max-md:hidden">
             {title || "Laporan tanpa judul"}
           </p>
-          <p className="shrink-0 font-mono text-xs text-soft max-lg:hidden">
+          <p className="flex shrink-0 items-center gap-1 text-xs text-soft max-lg:hidden">
+            {saved && <Check aria-hidden className="size-3.5 text-cover" strokeWidth={2.5} />}
             {saved ? "Tersimpan di browser ini" : "Belum bisa disimpan di browser ini"}
           </p>
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
             <ViewSwitch pathname={pathname} />
+            <Button kind="quiet" className="px-3 max-sm:hidden" onClick={() => setGuiding(true)}>
+              <CircleHelp aria-hidden className="size-4" />
+              Panduan
+            </Button>
             <Menu
+              onGuide={() => setGuiding(true)}
               onWord={() => setWord({ file: null })}
               onPaste={() => {
                 setPasting(true);
@@ -335,6 +364,7 @@ export function Workspace({ children }: { children: ReactNode }) {
             />
             <Button
               kind="primary"
+              data-fitur="unduh-file"
               aria-label={onSlides ? "Unduh PowerPoint" : "Unduh Word"}
               className="px-4 max-sm:px-3"
               disabled={making !== null}
@@ -371,6 +401,21 @@ export function Workspace({ children }: { children: ReactNode }) {
           />
         )}
 
+        {guiding && (
+          <GuideDialog
+            onClose={() => setGuiding(false)}
+            onShow={(feature) => {
+              editor.dismissNotice();
+              setMessage(null);
+              // Alat menulis dan langkahnya hanya ada di halaman laporan.
+              if (feature.step) go({ panel: PANEL_OF[feature.step] });
+              else if (onSlides && !["slide", "file", "unduh-file"].includes(feature.spot)) go({});
+              setShown(feature);
+            }}
+          />
+        )}
+        {shown && <Spotlight feature={shown} onDone={endSpotlight} />}
+
         <div className="pointer-events-none fixed inset-x-4 bottom-20 z-40 mx-auto flex max-w-md flex-col gap-2 xl:bottom-6">
           {error && <Toast kind="error" title={error} onClose={() => setError("")} />}
           {making && (
@@ -386,7 +431,7 @@ export function Workspace({ children }: { children: ReactNode }) {
           )}
           {message && (
             <Toast
-              kind="success"
+              kind={message.kind ?? "success"}
               title={message.title}
               detail={message.detail}
               action={message.action}
@@ -397,7 +442,13 @@ export function Workspace({ children }: { children: ReactNode }) {
             <Toast
               kind="info"
               title={notice.message}
-              action={notice.undo && { label: "Urungkan", run: notice.undo }}
+              action={
+                notice.undo
+                  ? { label: "Urungkan", run: notice.undo }
+                  : notice.guide
+                    ? { label: "Lihat panduan", run: () => setGuiding(true) }
+                    : undefined
+              }
               onClose={editor.dismissNotice}
             />
           )}

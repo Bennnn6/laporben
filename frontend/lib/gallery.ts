@@ -1,7 +1,7 @@
 import { hasWriting, openingChapter } from "./draft.ts";
 import { EDUCATION, MORE_COURSE, MORE_FIELD, MORE_FINAL, MORE_PROPOSALS, MORE_TECHNICAL } from "./gallery-extra.ts";
 import { background, chapter, closing, COMMON, figure, goals, list, LISTS, problems, table, type GalleryItem } from "./gallery-kit.ts";
-import { applyTemplate, CAPSTONE_DOCS, chaptersFor, templateFor, type Campus } from "./templates.ts";
+import { applyTemplate, CAPSTONE_DOCS, chaptersFor, REPORT_TYPE_LABELS, templateFor, type Campus } from "./templates.ts";
 import type { Draft } from "./types.ts";
 
 export type { GalleryItem, TemplateGroup } from "./gallery-kit.ts";
@@ -441,6 +441,29 @@ export const GALLERY: GalleryItem[] = [
   ...MORE_TECHNICAL,
 ];
 export const GROUPS = [...new Set(GALLERY.map((item) => item.group))];
+
+/** Pilihan pertama. Dokumen Capstone hanya untuk yang memakai format Telkom. */
+export const popularFor = (campus: Campus): GalleryItem[] =>
+  [
+    "tubes",
+    "makalah",
+    "praktikum",
+    "proposal-kegiatan",
+    "kp",
+    "proposal-ta",
+    "ta",
+    campus === "telkom" ? "capstone-cd-1" : "review-jurnal",
+    "iot",
+    "analisis-data",
+  ].map((id) => findTemplate(id)!);
+
+/** Nama laporan seperti yang tercetak di sampul. */
+export const nameOnCover = (item: GalleryItem): string =>
+  item.doc === "buku"
+    ? "Buku Capstone Design"
+    : item.doc
+      ? `Dokumen ${item.doc}`
+      : (item.label ?? REPORT_TYPE_LABELS[item.type]);
 
 export const findTemplate = (id: string) => GALLERY.find((item) => item.id === id);
 

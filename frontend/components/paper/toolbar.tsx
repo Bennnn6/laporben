@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { searchWorks, toReference, type Work } from "@/lib/crossref";
 import { newReference } from "@/lib/draft";
 import { DRAWINGS, type DrawingKind } from "@/lib/drawing";
+import type { FeatureId } from "@/lib/features";
 import {
   addSection,
   insertNear,
@@ -46,6 +47,9 @@ function Tool({
   text,
   disabled,
   pressed,
+  spot,
+  why,
+  onHint,
   onClick,
 }: {
   icon: keyof typeof ICONS;
@@ -54,19 +58,27 @@ function Tool({
   text?: string;
   disabled?: boolean;
   pressed?: boolean;
+  /** Tempat fitur ini di panduan. */
+  spot?: FeatureId;
+  /** Yang harus dilakukan dulu. Dengan ini, alat yang mati tetap bisa ditekan dan memberi tahu. */
+  why?: string;
+  onHint?: (message: string) => void;
   onClick: () => void;
 }) {
+  const explains = disabled && Boolean(why);
   return (
     <button
       type="button"
       aria-label={label}
-      title={label}
+      title={explains ? why : label}
+      data-fitur={spot}
       aria-expanded={pressed}
-      disabled={disabled}
-      className={`flex h-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 text-xs font-medium hover:bg-well disabled:opacity-40 aria-expanded:bg-tint aria-expanded:text-cover ${text ? "min-w-14 xl:max-2xl:min-w-12 xl:max-2xl:px-1" : "min-w-10 max-xl:min-w-11"}`}
+      disabled={disabled && !explains}
+      aria-disabled={explains || undefined}
+      className={`flex h-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 text-xs font-medium hover:bg-well disabled:opacity-40 aria-disabled:opacity-55 aria-expanded:bg-tint aria-expanded:text-cover ${text ? "min-w-14 xl:max-2xl:min-w-12 xl:max-2xl:px-1" : "min-w-10 max-xl:min-w-11"}`}
       // Kursor tetap di teks, supaya tombolnya tahu harus bekerja di mana.
       onMouseDown={(event) => event.preventDefault()}
-      onClick={onClick}
+      onClick={explains ? () => onHint?.(why!) : onClick}
     >
       <svg
         aria-hidden
@@ -417,6 +429,7 @@ export function Toolbar({
   canRedo,
   updateWithUndo,
   onReferences,
+  onHint,
 }: {
   draft: Draft;
   preview: Preview | null;
@@ -428,6 +441,8 @@ export function Toolbar({
   canRedo: boolean;
   updateWithUndo: (message: string, recipe: (draft: Draft) => void) => void;
   onReferences: (key?: string) => void;
+  /** Beri tahu cara memakai alat yang sedang mati. */
+  onHint: (message: string) => void;
 }) {
   const [menu, setMenu] = useState<{ kind: "@" | "#" | "gambar" | "tabel"; key: string; at: number } | null>(null);
   const owner = spot ? ownerOf(spot) : null;
@@ -510,6 +525,13 @@ export function Toolbar({
     updateWithUndo(`${name} dihapus.`, (next) => removeAt(next, owner.id));
   }
 
+  const inText = {
+    why: owner
+      ? "Alat ini untuk teks. Klik paragrafnya dulu, lalu tekan lagi."
+      : "Klik dulu tempat menulisnya di kertas, lalu tekan lagi.",
+    onHint,
+  };
+  const inChapter = { why: "Klik dulu bagian bab di kertas, lalu tekan lagi.", onHint };
   const what = owner?.kind === "bab" ? "bab" : isHeading ? "subbab" : "bagian ini";
 
   return (
@@ -521,7 +543,7 @@ export function Toolbar({
         tabIndex={owner ? undefined : 0}
         className="flex items-center overflow-x-auto px-2 py-1.5 [scrollbar-width:none] xl:justify-center-safe"
       >
-        <Tool icon="undo" label="Urungkan (Ctrl+Z)" disabled={!canUndo} onClick={undo} />
+        <Tool icon="undo" spot="urungkan" label="Urungkan (Ctrl+Z)" disabled={!canUndo} onClick={undo} />
         <Tool icon="redo" label="Ulangi (Ctrl+Y)" disabled={!canRedo} onClick={redo} />
         <label className="shrink-0">
           <span className="sr-only">Gaya teks</span>
@@ -547,6 +569,7 @@ export function Toolbar({
         <Tool
           icon="italic"
           label="Huruf miring (Ctrl+I)"
+          {...inText}
           text="Miring"
           disabled={!canMark && spot !== "sampul:title"}
           onClick={italic}
@@ -554,6 +577,8 @@ export function Toolbar({
         <Tool
           icon="cite"
           label="Sisipkan sitasi"
+          spot="sitasi"
+          {...inText}
           text="Sitasi"
           disabled={!canMark}
           pressed={menu?.kind === "@"}
@@ -562,6 +587,8 @@ export function Toolbar({
         <Tool
           icon="link"
           label="Rujuk gambar, tabel, atau rumus"
+          spot="rujuk"
+          {...inText}
           text="Rujuk"
           disabled={!canMark}
           pressed={menu?.kind === "#"}
@@ -571,6 +598,7 @@ export function Toolbar({
         <Tool
           icon="section"
           label="Tambah subbab"
+          {...inChapter}
           text="Subbab"
           disabled={!owner}
           onClick={() => paper.current?.run((next) => addSection(next, owner!.id), true)}
@@ -578,6 +606,8 @@ export function Toolbar({
         <Tool
           icon="figure"
           label="Sisipkan gambar"
+          spot="sisip-gambar"
+          {...inChapter}
           text="Gambar"
           disabled={!owner}
           pressed={menu?.kind === "gambar"}
@@ -586,6 +616,8 @@ export function Toolbar({
         <Tool
           icon="table"
           label="Sisipkan tabel"
+          spot="tabel"
+          {...inChapter}
           text="Tabel"
           disabled={!owner}
           pressed={menu?.kind === "tabel"}
@@ -594,6 +626,8 @@ export function Toolbar({
         <Tool
           icon="equation"
           label="Sisipkan rumus"
+          spot="rumus"
+          {...inChapter}
           text="Rumus"
           disabled={!owner}
           onClick={() => insert("equation")}

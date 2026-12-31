@@ -180,6 +180,7 @@ export function ReportEditor() {
             canRedo={workspace.canRedo}
             updateWithUndo={updateWithUndo}
             onReferences={(key) => openPanel("pustaka", key)}
+            onHint={workspace.hint}
           />
           <OfflineNotice failed={failed} retry={retry} />
           <div

@@ -10,7 +10,6 @@ const SAMPLES: [id: string, name: string][] = [
   ["tubes", "Tugas besar"],
   ["praktikum", "Praktikum"],
   ["kp", "Kerja praktik"],
-  ["capstone", "Capstone CD-3"],
 ];
 
 function Result({
@@ -58,7 +57,7 @@ function Result({
 /** Halaman dan slide asli dari file unduhan. Gambarnya dibuat `backend/scripts/build_showcase.py`. */
 export function Results() {
   return (
-    <section aria-labelledby="hasil" id="contoh" className="mt-20 scroll-mt-6 sm:mt-28">
+    <section aria-labelledby="hasil" id="contoh" className="mt-24 scroll-mt-20 sm:mt-32">
       <h2 id="hasil" className="text-3xl font-bold tracking-tight">
         Satu draf, dua file seperti ini
       </h2>

@@ -54,7 +54,8 @@ Dibuat dengan Next.js, TypeScript, Tailwind CSS, FastAPI, python-docx, dan pytho
 - Semua laporan tersimpan di browser dan bisa dibuka lagi dari halaman depan. Draf bisa disimpan sebagai file `.laporben` untuk teman sekelompok atau perangkat lain.
 - Margin 4-3-3-3, 3-3-3-3, atau 2,54 cm, Times New Roman 12 atau Arial 11, spasi 1,15 atau 1,5.
 - Sampul, daftar isi, nomor halaman, nomor gambar dan tabel, serta daftar pustaka IEEE atau APA.
-- Jenis laporan utama punya susunan khusus Telkom University dan susunan umum.
+- Format umum jadi bawaan. Jenis laporan utama juga punya susunan khusus Telkom University.
+- Panduan di editor menjelaskan guna tiap fitur dan menunjukkan letaknya di layar.
 - Laporan kelompok sampai 10 orang. Semua nama dan NIM masuk ke sampul, lembar pengesahan, dan slide judul.
 - Capstone Design FTE: dokumen CD-1 sampai CD-5 dengan tabel pengesahan dan timeline revisi, serta buku Capstone.
 - Tugas akhir: dua pembimbing, lembar pengesahan, pernyataan orisinalitas, abstrak, abstract, kata kunci, dan ucapan terima kasih.

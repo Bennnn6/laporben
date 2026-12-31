@@ -67,12 +67,13 @@ async function newDraft(template?: string): Promise<Draft> {
 
 /** `separate` membuat perubahannya jadi satu langkah sendiri saat diurungkan. */
 export type Update = (recipe: (draft: Draft) => void, separate?: boolean) => void;
-export type Notice = { message: string; undo?: () => void };
+/** `guide` menawarkan panduan fitur, untuk yang baru membuka kertasnya. */
+export type Notice = { message: string; undo?: () => void; guide?: boolean };
 
 export const SAMPLES = {
   praktikum: { file: "/contoh.json", label: "Laporan praktikum" },
   capstone: { file: "/contoh-capstone.json", label: "Capstone CD-3 Telkom" },
-  tubes: { file: "/contoh-tubes.json", label: "Tugas besar kelompok Telkom" },
+  tubes: { file: "/contoh-tubes.json", label: "Tugas besar kelompok" },
   kp: { file: "/contoh-kp.json", label: "Kerja praktik Telkom" },
 } as const;
 export type SampleName = keyof typeof SAMPLES;
@@ -103,7 +104,7 @@ async function firstReport(): Promise<{ report: Report; revision?: number; notic
       const draft = await readSample(sample in SAMPLES ? (sample as SampleName) : "praktikum");
       return {
         report: { id: newReportId(), draft, untouched: true },
-        notice: { message: "Contoh data dimuat. Nama dan angkanya hanya ilustrasi." },
+        notice: { message: "Contoh data dimuat. Nama dan angkanya hanya ilustrasi.", guide: true },
       };
     } catch {
       return {
@@ -125,7 +126,8 @@ async function firstReport(): Promise<{ report: Report; revision?: number; notic
     return {
       report: { id: newReportId(), draft, untouched: true },
       notice: {
-        message: "Klik tulisan abu-abu di kertas, lalu ketik. Yang dibiarkan kosong tidak ikut tercetak.",
+        message: "Klik tulisan abu-abu di kertas, lalu ketik. Yang kosong tidak ikut tercetak.",
+        guide: true,
       },
     };
   }

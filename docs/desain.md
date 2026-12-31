@@ -17,6 +17,12 @@ Di luar cakupan: akun, database, kolaborasi, AI, editor rumus.
 | Pratinjau | `/api/preview` memakai fungsi penyusun slide yang sama dengan export | Pratinjau dan file tidak bisa berbeda |
 | Penyimpanan draf | IndexedDB di browser | Tanpa server, dan cukup besar untuk gambar |
 
+## Antarmuka
+- Halaman depan memakai papan hijau berpola kertas milimeter blok. Warna punggung jilid menandai kelompok template (`--color-jilid-*`).
+- Format bawaan adalah Umum. Format Telkom University dipilih lewat menu Format; tandanya hanya muncul di template yang disusun dari dokumen resmi.
+- `frontend/lib/features.ts` adalah satu-satunya daftar fitur: guna dan letaknya. Dipakai peta di halaman depan dan Panduan di editor. Tempatnya ditandai `data-fitur` di elemennya.
+- Kalau letak alat di editor berubah, jalankan `node scripts/gambar.mjs` supaya gambar dan nomor di peta ikut berubah.
+
 ## Aturan dokumen Word
 - A4. Margin 4-3-3-3 berarti kiri 4 cm, sisi lain 3 cm.
 - Times New Roman 12 atau Arial 11; spasi 1,15 atau 1,5; rata kanan-kiri; baris pertama menjorok 1 cm.

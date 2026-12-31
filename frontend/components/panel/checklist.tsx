@@ -123,7 +123,7 @@ export function Checklist({ spot, onOpen }: { spot: string; onOpen: (issue: Issu
           style={{ width: `${(done / total) * 100}%` }}
         />
       </div>
-      <p className="mt-2 mb-3 font-mono text-xs text-soft">
+      <p className="mt-2 mb-3 text-sm text-soft tabular-nums">
         {done} dari {total} bagian sudah terisi
       </p>
       <Rows issues={sorted.slice(0, SHOWN)} onOpen={onOpen} />

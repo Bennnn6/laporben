@@ -1,38 +1,29 @@
 "use client";
 
-import { BadgeCheck } from "lucide-react";
+import { BadgeCheck, Search } from "lucide-react";
 import { useState } from "react";
 import {
   findTemplate,
   GALLERY,
   GROUPS,
   isOfficial,
+  nameOnCover,
+  popularFor,
   searchTemplates,
   type GalleryItem,
   type TemplateGroup,
 } from "@/lib/gallery";
-import { REPORT_TYPE_LABELS, templateFor, type Campus } from "@/lib/templates";
+import { templateFor, type Campus } from "@/lib/templates";
 import { MiniPaper } from "./mini-paper";
 
-const POPULAR = [
-  "tubes",
-  "praktikum",
-  "makalah",
-  "kp",
-  "proposal-kegiatan",
-  "proposal-ta",
-  "ta",
-  "capstone-cd-1",
-  "iot",
-  "analisis-data",
-].map((id) => findTemplate(id)!);
-
-const nameOnCover = (item: GalleryItem) =>
-  item.doc === "buku"
-    ? "Buku Capstone Design"
-    : item.doc
-      ? `Dokumen ${item.doc}`
-      : (item.label ?? REPORT_TYPE_LABELS[item.type]);
+const SPINES: Record<TemplateGroup, string> = {
+  "Tugas kuliah": "var(--color-jilid-kuliah)",
+  Proposal: "var(--color-jilid-proposal)",
+  "Magang dan kegiatan": "var(--color-jilid-magang)",
+  "Tugas akhir": "var(--color-jilid-akhir)",
+  "Pendidikan dan kesehatan": "var(--color-jilid-ajar)",
+  Teknis: "var(--color-jilid-teknis)",
+};
 
 function TemplatePaper({ item, campus }: { item: GalleryItem; campus: Campus }) {
   const { chapters, format } = {
@@ -45,6 +36,7 @@ function TemplatePaper({ item, campus }: { item: GalleryItem; campus: Campus }) 
       name={nameOnCover(item)}
       chapters={chapters()}
       arabic={format?.chapter_style === "angka"}
+      spine={SPINES[item.group]}
       className="transition-shadow group-hover:shadow-[0_0_0_2px_var(--color-cover)]"
     />
   );
@@ -68,43 +60,38 @@ export function Gallery({
   const shown = query.trim()
     ? searchTemplates(query)
     : group === "Sering dipakai"
-      ? POPULAR
+      ? popularFor(campus)
       : GALLERY.filter((item) => item.group === group);
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <fieldset className="flex rounded-lg bg-well p-1">
-          <legend className="sr-only">Format kampus</legend>
-          {(
-            [
-              ["telkom", "Telkom University"],
-              ["umum", "Kampus lain"],
-            ] as [Campus, string][]
-          ).map(([value, label]) => (
-            <label
-              key={value}
-              className="flex min-h-10 cursor-pointer items-center rounded-md px-4 text-[0.95rem] font-medium text-soft has-checked:bg-paper has-checked:font-semibold has-checked:text-ink has-checked:shadow-sheet has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-cover"
-            >
-              <input
-                type="radio"
-                name="kampus"
-                className="sr-only"
-                checked={campus === value}
-                onChange={() => onCampus(value)}
-              />
-              {label}
-            </label>
-          ))}
-        </fieldset>
-        <input
-          type="search"
-          aria-label="Cari template"
-          placeholder={`Cari di ${GALLERY.length} template`}
-          className="min-h-12 min-w-0 grow rounded-lg border border-edge bg-paper px-4 text-base placeholder:text-soft sm:max-w-xs"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <label className="relative min-w-0 grow basis-64 sm:max-w-md">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-soft"
+          />
+          <input
+            type="search"
+            aria-label="Cari template"
+            placeholder={`Cari di ${GALLERY.length} template`}
+            className="min-h-12 w-full rounded-lg border border-edge bg-paper pr-4 pl-11 text-base placeholder:text-soft hover:border-soft"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
+        <label className="flex items-center gap-2 text-[0.95rem] text-soft">
+          Format
+          <select
+            aria-label="Format"
+            className="min-h-12 rounded-lg border border-edge bg-paper px-3 font-semibold text-ink hover:border-soft"
+            value={campus}
+            onChange={(event) => onCampus(event.target.value as Campus)}
+          >
+            <option value="umum">Umum</option>
+            <option value="telkom">Telkom University</option>
+          </select>
+        </label>
       </div>
 
       {!query.trim() && (
@@ -121,6 +108,13 @@ export function Gallery({
               className={CHIP}
               onClick={() => setGroup(name)}
             >
+              {name !== "Sering dipakai" && (
+                <span
+                  aria-hidden
+                  className="mr-2 inline-block h-3.5 w-1.5 rounded-xs align-[-0.1em]"
+                  style={{ background: SPINES[name] }}
+                />
+              )}
               {name}
             </button>
           ))}
@@ -128,9 +122,14 @@ export function Gallery({
       )}
 
       <p className="mt-4 max-w-[75ch] text-sm text-soft">
-        <strong className="font-semibold text-cover">Panduan FTE Telkom</strong> disusun dari dokumen
-        resmi Fakultas Teknik Elektro. <strong className="font-semibold text-ink">Format umum</strong>{" "}
-        mengikuti kebiasaan mahasiswa, jadi cocokkan dulu dengan arahan dosenmu.
+        Susunannya mengikuti kebiasaan mahasiswa dan bisa diubah, jadi cocokkan dengan arahan dosenmu.
+        {shown.some((item) => isOfficial(item, campus)) && (
+          <>
+            {" "}
+            Yang bertanda <strong className="font-semibold text-cover">Panduan FTE Telkom</strong>{" "}
+            disusun dari dokumen resmi Fakultas Teknik Elektro.
+          </>
+        )}
       </p>
 
       {shown.length ? (
@@ -145,13 +144,11 @@ export function Gallery({
                 <TemplatePaper item={item} campus={campus} />
                 <span className="mt-3 block leading-snug font-semibold">{item.name}</span>
                 <span className="mt-0.5 block text-sm leading-snug text-soft">{item.detail}</span>
-                {isOfficial(item, campus) ? (
+                {isOfficial(item, campus) && (
                   <span className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-cover">
                     <BadgeCheck aria-hidden className="size-4 shrink-0" />
                     Panduan FTE Telkom
                   </span>
-                ) : (
-                  <span className="mt-1.5 block text-xs leading-4 text-soft">Format umum</span>
                 )}
               </button>
             </li>

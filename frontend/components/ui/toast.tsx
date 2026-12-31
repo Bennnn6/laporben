@@ -28,7 +28,7 @@ export function Toast({
   return (
     <div
       role={kind === "error" ? "alert" : "status"}
-      className="rise pointer-events-auto flex w-full items-start gap-3 rounded-lg bg-paper py-2 pr-2 pl-3.5 text-sm shadow-pop"
+      className="rise pointer-events-auto grid w-full grid-cols-[auto_1fr_auto] items-start gap-x-3 sm:flex rounded-lg bg-paper py-2 pr-2 pl-3.5 text-sm shadow-pop"
     >
       <span className="py-2">{ICONS[kind]}</span>
       <div className="min-w-0 grow py-2 leading-snug wrap-break-word">
@@ -38,7 +38,7 @@ export function Toast({
       {action && (
         <button
           type="button"
-          className="min-h-9 shrink-0 rounded-md border border-edge px-3 font-semibold hover:bg-well max-xl:min-h-11"
+          className="min-h-9 shrink-0 rounded-md max-sm:col-start-2 max-sm:row-start-2 max-sm:mb-2 max-sm:justify-self-start border border-edge px-3 font-semibold hover:bg-well max-xl:min-h-11"
           onClick={action.run}
         >
           {action.label}

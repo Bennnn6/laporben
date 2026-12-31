@@ -4,20 +4,42 @@ import { ArrowRight } from "lucide-react";
 import { Button, Tag } from "@/components/ui/controls";
 import { pointsOf } from "@/lib/steps";
 import type { Points } from "@/lib/pending";
+import { findTemplate } from "@/lib/gallery";
+import { templateFor } from "@/lib/templates";
 
 const pt = (size: number) => `calc(var(--pt) * ${size})`;
 const cm = (size: number) => `calc(var(--cm) * ${size})`;
 
 export const SAMPLE: Points = {
-  title: "Pengaruh Jarak terhadap Kuat Sinyal WiFi",
+  title: "Pengaruh Jam Tidur terhadap Konsentrasi Belajar",
   text: [
-    "- Sinyal WiFi di laboratorium melemah saat jarak bertambah.",
-    "- RSSI turun dari -40 dBm di 1 meter ke -74 dBm di 15 meter.",
-    "- Partisi dan lemari menambah redaman.",
+    "- Banyak mahasiswa tidur kurang dari enam jam saat minggu ujian.",
+    "- Kurang tidur membuat fokus di kelas pagi menurun.",
+    "- Laporan ini membandingkan jam tidur dan nilai kuis.",
   ].join("\n"),
 };
 
-function CoverPage({ title }: { title: string }) {
+export type DemoType = "tubes" | "makalah" | "praktikum" | "proposal-kegiatan" | "ta";
+
+/** Nama di tombol, dan tulisan di sampulnya. */
+const TYPES: [id: DemoType, name: string, cover: string][] = [
+  ["tubes", "Tugas besar", "LAPORAN TUGAS BESAR"],
+  ["makalah", "Makalah", "MAKALAH"],
+  ["praktikum", "Praktikum", "LAPORAN PRAKTIKUM"],
+  ["proposal-kegiatan", "Proposal", "PROPOSAL KEGIATAN"],
+  ["ta", "Skripsi", "TUGAS AKHIR"],
+];
+
+/** Bab pertama dari template yang sebenarnya. */
+function openingOf(id: DemoType) {
+  const item = findTemplate(id)!;
+  const [chapter] = (item.chapters ?? templateFor("umum", item.type).chapters)();
+  const [first, second] = chapter.sections.map(({ title }) => title);
+  return { chapter: chapter.title, first: first || chapter.title, second };
+}
+type Opening = ReturnType<typeof openingOf>;
+
+function CoverPage({ name, title }: { name: string; title: string }) {
   return (
     <div className="sheet">
       <div
@@ -29,7 +51,7 @@ function CoverPage({ title }: { title: string }) {
           padding: `${cm(2.4)} ${cm(1.8)} ${cm(2.4)}`,
         }}
       >
-        <p>LAPORAN TUGAS BESAR</p>
+        <p>{name}</p>
         <p className="w-full uppercase wrap-anywhere" style={{ marginTop: cm(1.2), fontSize: pt(27), lineHeight: 1.2 }}>
           {title}
         </p>
@@ -48,7 +70,7 @@ function CoverPage({ title }: { title: string }) {
   );
 }
 
-function ContentPage({ points }: { points: string[] }) {
+function ContentPage({ opening, points }: { opening: Opening; points: string[] }) {
   return (
     <div className="sheet">
       <div
@@ -63,19 +85,21 @@ function ContentPage({ points }: { points: string[] }) {
         <p className="text-center font-bold" style={{ fontSize: pt(21), lineHeight: 1.3 }}>
           BAB I
           <br />
-          PENDAHULUAN
+          {opening.chapter.toUpperCase()}
         </p>
         <p className="font-bold" style={{ marginTop: cm(0.8) }}>
-          1.1&ensp;Latar Belakang
+          1.1&ensp;{opening.first}
         </p>
         {points.map((point, index) => (
           <p key={index} className="text-justify wrap-anywhere" style={{ textIndent: cm(1) }}>
             {point}
           </p>
         ))}
-        <p className="font-bold text-soft" style={{ marginTop: cm(0.6) }}>
-          1.2&ensp;Rumusan Masalah
-        </p>
+        {opening.second && (
+          <p className="font-bold text-soft" style={{ marginTop: cm(0.6) }}>
+            1.2&ensp;{opening.second}
+          </p>
+        )}
         <span className="absolute inset-x-0 text-center" style={{ bottom: cm(1.4), paddingLeft: cm(1) }}>
           1
         </span>
@@ -84,7 +108,7 @@ function ContentPage({ points }: { points: string[] }) {
   );
 }
 
-function SlidePage({ points }: { points: string[] }) {
+function SlidePage({ opening, points }: { opening: Opening; points: string[] }) {
   return (
     <div className="sheet">
       <div
@@ -92,7 +116,7 @@ function SlidePage({ points }: { points: string[] }) {
         style={{ fontFamily: "Carlito, sans-serif", padding: "6% 6.5% 4%" }}
       >
         <p className="font-bold" style={{ fontSize: pt(46), lineHeight: 1.1, color: "#1f458f" }}>
-          Latar Belakang
+          {opening.first}
         </p>
         <ul className="space-y-[2.5%]" style={{ marginTop: "5%", fontSize: pt(33), lineHeight: 1.2 }}>
           {points.slice(0, 4).map((point, index) => (
@@ -117,21 +141,47 @@ const FIELD =
 
 /** Ketik di kiri, hasilnya langsung terlihat di kanan. Isinya ikut terbawa ke editor. */
 export function Demo({
+  type,
+  onType,
   value,
   onChange,
   onStart,
 }: {
+  type: DemoType;
+  onType: (type: DemoType) => void;
   value: Points;
   onChange: (value: Points) => void;
   onStart: () => void;
 }) {
   const points = pointsOf(value.text);
   const title = value.title.trim() || "Judul laporan";
+  const opening = openingOf(type);
+  const cover = TYPES.find(([id]) => id === type)![2];
   return (
-    <div className="grid overflow-hidden rounded-xl bg-paper shadow-sheet lg:grid-cols-[5fr_7fr]">
+    <div className="grid overflow-hidden rounded-xl bg-paper shadow-pop lg:grid-cols-[5fr_7fr]">
       <div className="flex flex-col p-5 sm:p-7">
         <p className="text-lg font-bold">Coba ketik di sini</p>
-        <label className="mt-5 block">
+        <fieldset className="mt-4">
+          <legend className="mb-1.5 text-sm font-semibold">Jenis laporan</legend>
+          <div className="flex flex-wrap gap-2">
+            {TYPES.map(([id, name]) => (
+              <label
+                key={id}
+                className="flex min-h-11 cursor-pointer items-center rounded-lg border border-edge px-3 text-[0.95rem] font-medium hover:border-soft has-checked:border-cover has-checked:bg-tint has-checked:font-semibold has-checked:text-cover-deep has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-cover"
+              >
+                <input
+                  type="radio"
+                  name="jenis"
+                  className="sr-only"
+                  checked={type === id}
+                  onChange={() => onType(id)}
+                />
+                {name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <label className="mt-4 block">
           <span className="mb-1.5 block text-sm font-semibold">Judul</span>
           <input
             type="text"
@@ -145,7 +195,7 @@ export function Demo({
           <span className="mb-1.5 block text-sm font-semibold">Poin, satu per baris</span>
           <textarea
             maxLength={1200}
-            className={`${FIELD} min-h-44 grow resize-none leading-relaxed`}
+            className={`${FIELD} min-h-40 grow resize-none leading-relaxed`}
             value={value.text}
             onChange={(event) => onChange({ ...value, text: event.target.value })}
           />
@@ -158,21 +208,21 @@ export function Demo({
 
       <div
         role="img"
-        aria-label={`Pratinjau hasil: sampul dan Bab I berjudul ${title}, ditambah slide Latar Belakang`}
+        aria-label={`Pratinjau hasil: sampul dan Bab I berjudul ${title}, ditambah slide ${opening.first}`}
         className="relative overflow-hidden border-line bg-well p-5 max-lg:border-t sm:p-8 lg:border-l"
       >
         <div className="relative mx-auto aspect-[1/0.98] max-w-[38rem]">
-          <div className="absolute top-0 left-0 w-[46%]">
-            <CoverPage title={title} />
+          <div className="deal absolute top-0 left-0 w-[46%]">
+            <CoverPage name={cover} title={title} />
           </div>
-          <div className="absolute top-[4%] right-0 w-[55.5%]">
-            <ContentPage points={points} />
+          <div className="deal absolute top-[4%] right-0 w-[55.5%] [animation-delay:110ms]">
+            <ContentPage opening={opening} points={points} />
           </div>
-          <div className="absolute bottom-0 left-0 w-[66%] shadow-pop">
-            <SlidePage points={points} />
+          <div className="deal absolute bottom-0 left-0 w-[66%] shadow-pop [animation-delay:220ms]">
+            <SlidePage opening={opening} points={points} />
           </div>
-          <Tag className="absolute top-0 right-0">.DOCX</Tag>
-          <Tag className="absolute bottom-0 left-[68%]">.PPTX</Tag>
+          <Tag className="absolute top-0 right-0">Word</Tag>
+          <Tag className="absolute bottom-0 left-[68%]">PowerPoint</Tag>
         </div>
       </div>
     </div>

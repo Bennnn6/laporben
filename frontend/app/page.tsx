@@ -1,18 +1,11 @@
 import type { Metadata } from "next";
-import { HowItWorks } from "@/components/landing/how-it-works";
+import Link from "next/link";
+import { Features } from "@/components/landing/features";
+import { Questions } from "@/components/landing/questions";
 import { Results } from "@/components/landing/results";
 import { Start } from "@/components/start/start";
 
 const REPO = "https://github.com/Bennnn6/laporben";
-
-const RULES: [string, string][] = [
-  ["Margin dan huruf", "A4 dengan margin dan ukuran huruf sesuai jenis laporannya."],
-  ["Nomor", "Bab, subbab, gambar, tabel, dan rumus bernomor sendiri dan ikut berubah saat dipindah."],
-  ["Halaman awal", "Lembar pengesahan, abstrak, kata pengantar, dan daftar isi tinggal dicentang."],
-  ["Tabel, grafik, dan diagram", "Pilih tabel siap pakai, atau tulis datanya dan gambarnya langsung jadi."],
-  ["Daftar pustaka", "Cari judulnya atau tempel DOI, lalu tersusun dalam IEEE atau APA."],
-  ["Slide", "Tujuh desain PowerPoint yang isinya diambil dari laporan yang sama."],
-];
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -21,56 +14,68 @@ const NAV = "flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text
 export default function Home() {
   return (
     <>
-      <header className="border-b border-line bg-paper">
+      <header className="sticky top-0 z-20 border-b border-line bg-paper">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
-          <span className="text-lg font-bold tracking-tight">LaporBen</span>
-          <nav aria-label="Utama" className="-mr-3 flex items-center">
-            <a href="#template" className={NAV}>
-              Template
-            </a>
-            <a href="#contoh" className={NAV}>
+          <Link href="/" className="rounded-md py-2 text-lg font-bold tracking-tight">
+            LaporBen
+          </Link>
+          <nav aria-label="Utama" className="flex items-center">
+            <a href="#contoh" className={`${NAV} max-md:hidden`}>
               Contoh jadi
             </a>
-            <a href={REPO} className={`${NAV} max-sm:hidden`}>
-              GitHub
+            <a href="#fitur" className={`${NAV} max-sm:hidden`}>
+              Fitur
+            </a>
+            <a href="#tanya" className={`${NAV} max-md:hidden`}>
+              Tanya jawab
+            </a>
+            <a
+              href="#template"
+              className="ml-2 flex min-h-11 items-center rounded-lg bg-cover px-4 text-sm font-semibold text-white hover:bg-cover-deep"
+            >
+              Pilih template
             </a>
           </nav>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-5 pb-24 sm:px-8">
-        <Start>
+      <main className="overflow-x-clip pb-24 sm:pb-32">
+        <Start />
+        <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <Results />
-          <HowItWorks />
-        </Start>
-
-        <section
-          aria-labelledby="otomatis"
-          className="mt-20 grid gap-x-16 gap-y-8 border-t border-line pt-12 sm:mt-28 lg:grid-cols-[4fr_8fr]"
-        >
-          <h2 id="otomatis" className="text-3xl leading-tight font-bold tracking-tight text-balance">
-            Yang tidak perlu kamu atur sendiri
-          </h2>
-          <dl className="grid gap-x-10 gap-y-7 sm:grid-cols-2">
-            {RULES.map(([term, detail]) => (
-              <div key={term}>
-                <dt className="font-bold">{term}</dt>
-                <dd className="mt-1 leading-relaxed text-soft">{detail}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+          <Features />
+          <Questions />
+        </div>
       </main>
 
-      <footer className="border-t border-line bg-paper">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-start justify-between gap-x-12 gap-y-4 px-5 py-10 sm:px-8">
-          <p className="max-w-[64ch] text-sm leading-relaxed text-soft">
-            Tanpa akun dan gratis. Laporanmu tersimpan di browser ini, dan dikirim ke server hanya
-            untuk membuat pratinjau dan file. Pencarian pustaka memakai data Crossref.
+      <footer className="board text-white">
+        <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-20">
+          <p className="text-3xl text-balance leading-tight font-bold tracking-tight sm:text-4xl">
+            Laporanmu bisa mulai hari ini.
           </p>
-          <a href={REPO} className="py-1 text-sm font-semibold underline underline-offset-4">
-            Lihat kodenya di GitHub
-          </a>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <a
+              href="#template"
+              className="inline-flex min-h-12 items-center rounded-lg bg-white px-5 font-semibold text-board hover:bg-tint"
+            >
+              Mulai dari template
+            </a>
+            <Link
+              href="/editor?template=kosong"
+              className="inline-flex min-h-12 items-center rounded-lg border border-white/45 px-5 font-semibold hover:bg-white/10"
+            >
+              Mulai dari kertas kosong
+            </Link>
+          </div>
+          <div className="mt-14 flex flex-wrap items-start justify-between gap-x-12 gap-y-4 border-t border-white/20 pt-6 text-sm">
+            <p className="max-w-[64ch] leading-relaxed text-white/85">
+              Laporanmu tersimpan di browser ini, dan dikirim ke server hanya untuk membuat pratinjau
+              dan file. Pencarian pustaka memakai data Crossref.
+            </p>
+            <a href={REPO} className="py-1 font-semibold underline underline-offset-4">
+              Lihat kodenya di GitHub
+            </a>
+          </div>
         </div>
       </footer>
     </>

@@ -17,6 +17,15 @@
   --color-tint-deep: #d1fae5;
   --color-marker: #a7f3d0;
   --color-pen: #b91c1c;
+  /* Papan hijau di halaman depan */
+  --color-board: #064e3b;
+  /* Punggung jilid, satu warna per kelompok template */
+  --color-jilid-kuliah: #047857;
+  --color-jilid-proposal: #1d4ed8;
+  --color-jilid-magang: #b45309;
+  --color-jilid-akhir: #9f1239;
+  --color-jilid-ajar: #6d28d9;
+  --color-jilid-teknis: #334155;
   --font-sans: var(--font-jakarta), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
   --shadow-sheet: 0 0 0 1px var(--color-line);
@@ -129,6 +138,33 @@
     overflow: hidden;
   }
 
+  /* Kertas milimeter blok */
+  .board {
+    background-color: var(--color-board);
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.07) 1px, transparent 1px),
+      linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+    background-size:
+      80px 80px,
+      80px 80px,
+      16px 16px,
+      16px 16px;
+    background-position: center top;
+  }
+
+  .board :focus-visible {
+    outline-color: #fff;
+  }
+
+  .spotlight {
+    box-shadow:
+      0 0 0 3px var(--color-cover),
+      0 0 0 8px rgb(4 120 87 / 0.25),
+      0 0 0 200vmax rgb(15 23 42 / 0.35);
+  }
+
   .slide-page {
     --in: calc(100cqw / 13.333);
     --pt: calc(var(--in) / 72);
@@ -148,6 +184,22 @@
       opacity: 0;
       transform: translateY(8px);
     }
+  }
+
+  /* Lembar hasil keluar satu per satu saat halaman depan dibuka. */
+  .deal {
+    animation: deal 620ms cubic-bezier(0.2, 0.75, 0.25, 1) backwards;
+  }
+
+  @keyframes deal {
+    from {
+      opacity: 0;
+      transform: translate(-14%, 10%) rotate(-3deg);
+    }
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   .sheet-body {

@@ -88,23 +88,26 @@ test.describe("halaman depan", () => {
     await expect(cover(page, "title")).toBeVisible();
   });
 
-  test("template menyebutkan apakah formatnya resmi atau umum", async ({ page }) => {
+  test("format umum jadi bawaan, dan format resmi diberi tanda", async ({ page }) => {
     await page.goto("/");
+    const format = page.getByLabel("Format", { exact: true });
     const internship = page.getByRole("button", { name: /^Kerja praktik atau magang/ });
-    await page.getByText("Kampus lain", { exact: true }).click();
-    await expect(internship).toContainText("Format umum");
-    await page.getByText("Telkom University", { exact: true }).click();
+    await expect(format).toHaveValue("umum");
+    await expect(internship).not.toContainText("Telkom");
+    await expect(page.getByRole("button", { name: /^Capstone CD-1/ })).toHaveCount(0);
+    await format.selectOption("Telkom University");
     await expect(internship).toContainText("Panduan FTE Telkom");
-    await expect(page.getByRole("button", { name: /^Tugas besar/ })).toContainText("Format umum");
+    await expect(page.getByRole("button", { name: /^Capstone CD-1/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Tugas besar/ })).not.toContainText("Telkom");
   });
 
-  test("pilihan kampus diingat dan dipakai di sampul", async ({ page }) => {
+  test("pilihan format diingat dan dipakai di sampul", async ({ page }) => {
     await page.goto("/");
-    await page.getByText("Telkom University", { exact: true }).click();
+    await page.getByLabel("Format", { exact: true }).selectOption("Telkom University");
     await page.getByRole("button", { name: /^Tugas besar/ }).click();
     await expect(cover(page, "university")).toHaveText("Universitas Telkom");
     await page.goto("/");
-    await expect(page.getByRole("radio", { name: "Telkom University" })).toBeChecked();
+    await expect(page.getByLabel("Format", { exact: true })).toHaveValue("telkom");
   });
 
   test("laporan yang dibuat tetap ada di rak, dan laporan baru tidak menimpanya", async ({ page }) => {
@@ -205,6 +208,15 @@ test.describe("coba di halaman depan", () => {
     await expect(cover(page, "title")).toHaveText("Uji Sensor Suhu");
     await expect(paragraphs(page).nth(0)).toHaveText("Suhu naik.");
     await expect(paragraphs(page).nth(1)).toHaveText("Kipas menyala.");
+  });
+
+  test("jenis laporan yang dipilih mengubah pratinjau dan dibuka di editor", async ({ page }) => {
+    await page.goto("/");
+    await page.getByText("Makalah", { exact: true }).first().click();
+    await expect(page.getByRole("radio", { name: "Makalah" })).toBeChecked();
+    await expect(page.getByRole("img", { name: /^Pratinjau hasil/ })).toContainText("MAKALAH");
+    await page.getByRole("button", { name: "Buat laporan sekarang" }).click();
+    await expect(paper(page).getByText("MAKALAH", { exact: true })).toBeVisible();
   });
 
   test("contoh yang belum diubah tidak ikut masuk ke laporan", async ({ page }) => {
@@ -752,6 +764,44 @@ test.describe("slide", () => {
       theme: "malam",
       accent: "#1F6B4F",
     });
+  });
+});
+
+test.describe("panduan fitur", () => {
+  const openGuide = async (page: Page, isMobile: boolean) => {
+    if (isMobile) await page.locator("summary").filter({ hasText: "File" }).click();
+    await page.getByRole("button", { name: isMobile ? "Panduan fitur" : "Panduan", exact: true }).click();
+    return page.getByRole("dialog", { name: "Panduan fitur" });
+  };
+
+  test("fitur bisa dicari lalu ditunjukkan letaknya", async ({ page, isMobile }) => {
+    await openTemplate(page, "makalah");
+    const guide = await openGuide(page, isMobile);
+    await guide.getByRole("searchbox", { name: "Cari fitur" }).fill("excel");
+    await expect(guide.getByRole("listitem")).toHaveCount(1);
+    await guide.getByRole("button", { name: "Tunjukkan Tabel siap pakai" }).click();
+    await expect(guide).toHaveCount(0);
+    await expect(page.getByRole("status").filter({ hasText: "Tabel siap pakai" })).toBeVisible();
+    await expect(page.locator(".spotlight")).toBeInViewport();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".spotlight")).toHaveCount(0);
+  });
+
+  test("dari halaman slide, alat menulis ditunjukkan di laporan", async ({ page, isMobile }) => {
+    await page.goto("/editor/slide?contoh=praktikum");
+    const guide = await openGuide(page, isMobile);
+    await guide.getByRole("button", { name: "Tunjukkan Rumus" }).click();
+    await expect(page).toHaveURL(/\/editor$/);
+    await expect(page.locator(".spotlight")).toBeVisible();
+  });
+
+  test("alat yang belum bisa dipakai memberi tahu caranya", async ({ page }) => {
+    await openTemplate(page, "makalah");
+    await tool(page, "Sisipkan tabel").click({ force: true });
+    await expect(page.getByText("Klik dulu bagian bab di kertas, lalu tekan lagi.")).toBeVisible();
+    await paragraphs(page).first().click();
+    await tool(page, "Sisipkan tabel").click();
+    await expect(page.getByRole("dialog", { name: "Sisipkan tabel" })).toBeVisible();
   });
 });
 

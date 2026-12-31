@@ -39,6 +39,7 @@ export function StepList({
             <button
               type="button"
               aria-label={step.label}
+              data-fitur={step.id}
               aria-current={active === step.id ? "step" : undefined}
               className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2.5 text-left text-[0.95rem] font-medium text-soft hover:bg-well hover:text-ink aria-[current]:bg-paper aria-[current]:font-semibold aria-[current]:text-ink aria-[current]:shadow-sheet"
               onClick={() => onPick(step.id)}
@@ -47,7 +48,7 @@ export function StepList({
               <span className="grow whitespace-nowrap">{step.label}</span>
               {/* Yang ditagih langkah terakhir sudah tertulis di langkah sebelumnya. */}
               {step.left > 0 && step.id !== "unduh" && (
-                <span className="font-mono text-xs font-normal whitespace-nowrap text-soft">
+                <span className="text-xs font-normal whitespace-nowrap text-soft tabular-nums">
                   {step.left} kurang
                 </span>
               )}
@@ -87,6 +88,7 @@ export function StepBar({
           key={step.id}
           type="button"
           aria-label={step.label}
+          data-fitur={step.id}
           aria-pressed={active === step.id}
           className="flex min-h-15 flex-col items-center justify-center gap-1 text-xs font-semibold text-soft aria-pressed:text-ink"
           onClick={() => onPick(step.id)}

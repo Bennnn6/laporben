@@ -67,7 +67,7 @@ export function Button({
 export function Tag({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <span
-      className={`inline-flex items-center rounded border border-line bg-paper px-1.5 py-0.5 font-mono text-xs font-medium whitespace-nowrap text-soft ${className}`}
+      className={`inline-flex items-center rounded border border-line bg-paper px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-soft ${className}`}
     >
       {children}
     </span>

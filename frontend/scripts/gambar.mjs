@@ -1,9 +1,10 @@
 /**
- * Buat gambar pratinjau tautan dan tangkapan layar README.
+ * Buat gambar pratinjau tautan, peta editor di halaman depan, dan tangkapan layar README.
  * Jalankan web dan API lokal dulu, lalu: node scripts/gambar.mjs
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { chromium, devices } from "@playwright/test";
+import sharp from "sharp";
 
 const WEB = "http://localhost:3000";
 const DOCS = "../docs/gambar";
@@ -17,15 +18,16 @@ const font = data(
 const CARD = `<style>
   @font-face { font-family: Jakarta; src: url(${font}); font-weight: 200 800 }
   * { margin: 0; box-sizing: border-box }
-  body { width: 1200px; height: 630px; overflow: hidden; position: relative; background: #f1f5f9;
-    color: #0f172a; font-family: Jakarta }
+  body { width: 1200px; height: 630px; overflow: hidden; position: relative; background: #064e3b
+    repeating-linear-gradient(90deg, rgb(255 255 255 / .06) 0 1px, transparent 1px 20px);
+    color: #fff; font-family: Jakarta }
   .text { position: absolute; left: 64px; top: 64px; bottom: 64px; width: 500px; display: flex;
     flex-direction: column }
   b { font-size: 34px; letter-spacing: -.02em }
   h1 { margin-top: auto; font-size: 62px; line-height: 1.08; letter-spacing: -.035em }
-  p { margin-top: 24px; font-size: 27px; line-height: 1.4; color: #475569 }
-  .url { margin-top: auto; color: #047857; font-weight: 700 }
-  img { position: absolute; box-shadow: 0 0 0 1px #cbd5e1, 0 24px 48px -20px rgb(15 23 42 / .4) }
+  p { margin-top: 24px; font-size: 27px; line-height: 1.4; color: #d1fae5 }
+  .url { margin-top: auto; color: #fff; font-weight: 700 }
+  img { position: absolute; box-shadow: 0 24px 48px -20px rgb(15 23 42 / .4) }
 </style>
 <div class="text"><b>LaporBen</b><h1>Ketik poinnya, jadi laporan dan slide.</h1>
 <p>Word dan PowerPoint berformat kampus. Gratis, tanpa akun.</p><p class="url">laporben.vercel.app</p></div>
@@ -60,4 +62,27 @@ await shoot("editor", "/editor?contoh=tubes", desktop, (page) =>
 );
 await shoot("slide", "/editor/slide?contoh=tubes", desktop);
 await shoot("hp", "/editor?contoh=tubes", phone);
+
+// Peta editor: gambarnya, dan letak tiap fitur dalam persen.
+const map = await browser.newPage({ viewport: { width: 1360, height: 800 }, deviceScaleFactor: 1.5 });
+await map.goto(`${WEB}/editor?template=makalah`);
+await map.waitForLoadState("networkidle");
+await map.getByRole("button", { name: "Tutup pemberitahuan" }).click();
+await map.waitForTimeout(1500);
+const places = await map.evaluate(() =>
+  Object.fromEntries(
+    [...document.querySelectorAll("[data-fitur]")]
+      .filter((item) => item.getClientRects().length)
+      .map((item) => {
+        const box = item.getBoundingClientRect();
+        // Di langkah yang lebar, nomornya di tepi kanan supaya tulisannya tetap terbaca.
+        const x = box.width > 180 ? box.right + 18 : box.left + box.width / 2;
+        const y = box.width > 180 ? box.top + box.height / 2 : box.bottom + 17;
+        const percent = (value, whole) => Math.round((value / whole) * 1000) / 10;
+        return [item.dataset.fitur, [percent(x, innerWidth), percent(y, innerHeight)]];
+      }),
+  ),
+);
+writeFileSync("lib/editor-map.json", `${JSON.stringify(places, null, 2)}\n`);
+await sharp(await map.screenshot()).webp({ quality: 82 }).toFile("public/contoh/editor.webp");
 await browser.close();

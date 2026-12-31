@@ -771,7 +771,7 @@ group["identity"].update(
     ],
     group_name="Kelompok 1",
     class_name="TT-00-01",
-    university="Universitas Telkom",
+    university="Universitas Contoh Nusantara",
     supervisor="Nama Dosen, S.T., M.T.",
     city="Bandung",
     logo=sample["identity"]["logo"],
