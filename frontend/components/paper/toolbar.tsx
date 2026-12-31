@@ -3,8 +3,10 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { searchWorks, toReference, type Work } from "@/lib/crossref";
 import { newReference } from "@/lib/draft";
+import { DRAWINGS, type DrawingKind } from "@/lib/drawing";
 import {
   addSection,
+  insertNear,
   insertNew,
   moveAt,
   ownerOf,
@@ -16,6 +18,7 @@ import {
   styleAt,
   type TextStyle,
 } from "@/lib/paper";
+import { READY_TABLES, readyTable, TABLE_GROUPS } from "@/lib/ready-tables";
 import { parseRich, toMarked } from "@/lib/rich";
 import { plain } from "@/lib/text";
 import type { BlockType, Draft, Preview, Reference } from "@/lib/types";
@@ -138,7 +141,7 @@ function Popover({
 }
 
 const OPTION =
-  "block w-full rounded-md px-3 py-2 text-left hover:bg-tint focus-visible:bg-tint disabled:opacity-50";
+  "flex w-full flex-col items-start rounded-md px-3 py-2 text-left hover:bg-tint focus-visible:bg-tint disabled:opacity-50";
 
 function CitePopover({
   draft,
@@ -317,6 +320,91 @@ function AssetPopover({
   );
 }
 
+function FigurePopover({
+  onUpload,
+  onDraw,
+  onClose,
+}: {
+  onUpload: () => void;
+  onDraw: (kind: DrawingKind) => void;
+  onClose: () => void;
+}) {
+  return (
+    <Popover label="Sisipkan gambar" onClose={onClose}>
+      <button type="button" className={OPTION} onClick={onUpload}>
+        <span className="font-medium">Unggah gambar</span>
+        <span className="block text-sm text-soft">Foto, tangkapan layar, atau gambar jadi</span>
+      </button>
+      <p className="px-3 pt-3 pb-1 text-sm text-soft">Buat di sini, tinggal isi datanya</p>
+      <ul className="grid sm:grid-cols-2">
+        {DRAWINGS.map(({ kind, name, detail }) => (
+          <li key={kind}>
+            <button type="button" className={`${OPTION} h-full`} onClick={() => onDraw(kind)}>
+              <span className="font-medium">{name}</span>
+              <span className="block text-sm leading-snug text-soft">{detail}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Popover>
+  );
+}
+
+function TablePopover({
+  onPick,
+  onClose,
+}: {
+  /** Tanpa ID berarti tabel kosong. */
+  onPick: (id?: string) => void;
+  onClose: () => void;
+}) {
+  const [query, setQuery] = useState("");
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = READY_TABLES.filter((item) => {
+    const text = `${item.name} ${item.detail} ${item.group} ${item.headers.join(" ")}`.toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+  return (
+    <Popover label="Sisipkan tabel" onClose={onClose}>
+      <button type="button" className={OPTION} onClick={() => onPick()}>
+        <span className="font-medium">Tabel kosong</span>
+        <span className="block text-sm text-soft">Atur sendiri, atau tempel dari Excel</span>
+      </button>
+      <input
+        type="search"
+        aria-label="Cari tabel siap pakai"
+        className="mt-2 w-full rounded-md border border-desk-deep px-3 py-2 text-base sm:text-[0.95rem]"
+        placeholder="Cari tabel, misalnya anggaran"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+      />
+      {TABLE_GROUPS.map((group) => {
+        const items = found.filter((item) => item.group === group);
+        return (
+          items.length > 0 && (
+            <div key={group}>
+              <p className="px-3 pt-3 pb-1 text-sm text-soft">{group}</p>
+              <ul className="grid sm:grid-cols-2">
+                {items.map(({ id, name, detail }) => (
+                  <li key={id}>
+                    <button type="button" className={`${OPTION} h-full`} onClick={() => onPick(id)}>
+                      <span className="font-medium">{name}</span>
+                      <span className="block text-sm leading-snug text-soft">{detail}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        );
+      })}
+      {!found.length && (
+        <p className="px-3 py-3 text-sm">Tidak ada yang cocok. Pakai tabel kosong di atas.</p>
+      )}
+    </Popover>
+  );
+}
+
 /** Alat seperti di Word. Bekerja di tempat kursor terakhir berada. */
 export function Toolbar({
   draft,
@@ -341,7 +429,7 @@ export function Toolbar({
   updateWithUndo: (message: string, recipe: (draft: Draft) => void) => void;
   onReferences: (key?: string) => void;
 }) {
-  const [menu, setMenu] = useState<{ kind: "@" | "#"; key: string; at: number } | null>(null);
+  const [menu, setMenu] = useState<{ kind: "@" | "#" | "gambar" | "tabel"; key: string; at: number } | null>(null);
   const owner = spot ? ownerOf(spot) : null;
   const inBody = owner?.kind === "isi";
   const direct = inBody && owner.id === spotOf(spot).id;
@@ -361,7 +449,7 @@ export function Toolbar({
 
   /** Taruh rujukan di posisi kursor saat menunya dibuka, dengan spasi seperlunya. */
   function insertMarker(id: string, extra?: (draft: Draft) => void) {
-    if (!menu) return;
+    if (menu?.kind !== "@" && menu?.kind !== "#") return;
     const { key, at, kind } = menu;
     setMenu(null);
     if (extra) paper.current?.run((next) => extra(next));
@@ -383,15 +471,16 @@ export function Toolbar({
     else root?.focus();
   }
 
-  const insert = (type: BlockType) =>
+  const insertAt = (put: (next: Draft, id: string) => ReturnType<typeof insertNew>) =>
     paper.current?.run((next) => {
       if (!owner) return;
       const id =
         owner.kind === "bab"
           ? next.chapters.find((chapter) => chapter.id === owner.id)?.sections[0]?.id
           : owner.id;
-      return id ? insertNew(next, id, type) : undefined;
+      return id ? put(next, id) : undefined;
     }, true);
+  const insert = (type: BlockType) => insertAt((next, id) => insertNew(next, id, type));
 
   const reorder = (offset: -1 | 1) =>
     paper.current?.run((next) => {
@@ -491,14 +580,16 @@ export function Toolbar({
           label="Sisipkan gambar"
           text="Gambar"
           disabled={!owner}
-          onClick={() => insert("figure")}
+          pressed={menu?.kind === "gambar"}
+          onClick={() => setMenu({ kind: "gambar", key: spot, at: 0 })}
         />
         <Tool
           icon="table"
           label="Sisipkan tabel"
           text="Tabel"
           disabled={!owner}
-          onClick={() => insert("table")}
+          pressed={menu?.kind === "tabel"}
+          onClick={() => setMenu({ kind: "tabel", key: spot, at: 0 })}
         />
         <Tool
           icon="equation"
@@ -534,6 +625,35 @@ export function Toolbar({
               next.references.push(reference);
             });
             onReferences(reference.key);
+          }}
+        />
+      )}
+      {menu?.kind === "gambar" && (
+        <FigurePopover
+          onClose={() => setMenu(null)}
+          onUpload={() => {
+            setMenu(null);
+            insert("figure");
+          }}
+          onDraw={(kind) => {
+            setMenu(null);
+            paper.current?.draw(spot, kind, undefined, true);
+          }}
+        />
+      )}
+      {menu?.kind === "tabel" && (
+        <TablePopover
+          onClose={() => setMenu(null)}
+          onPick={(id) => {
+            setMenu(null);
+            if (!id) insert("table");
+            else
+              insertAt((next, near) => {
+                const table = readyTable(id);
+                insertNear(next, near, table);
+                const column = table.rows[0][0] ? 1 : 0;
+                return { key: `sel:${table.id}:1:${column}`, at: 0 };
+              });
           }}
         />
       )}

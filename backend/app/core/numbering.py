@@ -18,7 +18,7 @@ def roman(number: int) -> str:
 @dataclass(frozen=True)
 class AssetLabel:
     kind: str
-    chapter: int
+    chapter: str
     index: int
 
     @property
@@ -27,9 +27,17 @@ class AssetLabel:
         return f"{self.kind} ({number})" if self.kind == "Persamaan" else f"{self.kind} {number}"
 
 
+def number_chapters(payload: ProjectPayload) -> list[tuple[str, Chapter]]:
+    """Bab bernomor angka, lalu lampiran bernomor huruf, sesuai urutan cetaknya."""
+    main = [chapter for chapter in payload.chapters if chapter.role != "appendix"]
+    extra = [chapter for chapter in payload.chapters if chapter.role == "appendix"]
+    numbered = [(str(number), chapter) for number, chapter in enumerate(main, start=1)]
+    return numbered + [(chr(65 + index), chapter) for index, chapter in enumerate(extra)]
+
+
 def number_assets(payload: ProjectPayload) -> dict[str, AssetLabel]:
     labels: dict[str, AssetLabel] = {}
-    for chapter_number, chapter in enumerate(payload.chapters, start=1):
+    for chapter_number, chapter in number_chapters(payload):
         counts = {"Gambar": 0, "Tabel": 0, "Persamaan": 0}
         for section in chapter.sections:
             for block in section.blocks:
@@ -46,15 +54,28 @@ def number_assets(payload: ProjectPayload) -> dict[str, AssetLabel]:
     return labels
 
 
-def chapter_heading(report_format: ReportFormat, number: int, title: str) -> tuple[str, str]:
-    """Nomor dan judul bab menurut gaya yang dipilih."""
+def chapter_heading(report_format: ReportFormat, number: str, title: str) -> tuple[str, str]:
+    """Nomor dan judul bab menurut gaya yang dipilih. Nomor huruf berarti lampiran."""
+    if number.isalpha():
+        if report_format.chapter_style == "angka":
+            return f"Lampiran {number}.", title
+        return f"LAMPIRAN {number}", upper(title)
     if report_format.chapter_style == "angka":
-        return str(number), title
-    shown = str(number) if report_format.chapter_style == "bab_angka" else roman(number)
+        return number, title
+    shown = number if report_format.chapter_style == "bab_angka" else roman(int(number))
     return f"BAB {shown}", upper(title)
 
 
-def number_sections(chapter: Chapter, number: int) -> dict[str, tuple[int, str]]:
+def references_title(payload: ProjectPayload) -> tuple[str, str]:
+    """Di dokumen CD, daftar pustaka ikut bernomor seperti bab."""
+    if payload.format.chapter_style != "angka":
+        return "", "DAFTAR PUSTAKA"
+    main = [chapter for chapter in payload.chapters if chapter.role != "appendix"]
+    number = str(len(main) + 1) if payload.identity.is_capstone_document() else ""
+    return number, "Daftar Pustaka"
+
+
+def number_sections(chapter: Chapter, number: str) -> dict[str, tuple[int, str]]:
     """Tingkat dan nomor subbab. Sub-subbab tanpa induk naik menjadi subbab."""
     result: dict[str, tuple[int, str]] = {}
     second = third = 0

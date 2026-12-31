@@ -1,4 +1,5 @@
 import { generalChapters, hasWriting, newChapter, newSection, openingChapter } from "./draft.ts";
+import { blankTable } from "./ready-tables.ts";
 import type { BlockType, Chapter, Draft, Identity } from "./types.ts";
 
 export type Campus = Draft["format"]["guideline"];
@@ -32,6 +33,12 @@ export const REPORT_TYPES: ReportType[] = [
   "magang",
   "ta",
 ];
+
+/** Subbab yang dibuka dengan tabel berjudul kolom siap pakai. */
+const tableSection = (title: string, ready: string) => ({
+  ...newSection(title),
+  blocks: [blankTable(ready)],
+});
 
 const TELKOM = { university: "Universitas Telkom", city: "Bandung" };
 
@@ -86,7 +93,7 @@ const internshipChapters = () => [
     newSection("Lingkup Penugasan"),
     newSection("Target Pemecahan Masalah", "body", "list"),
     newSection("Metode Pelaksanaan"),
-    newSection("Rencana dan Penjadwalan Kerja", "body", "table"),
+    tableSection("Rencana dan Penjadwalan Kerja", "jadwal"),
     newSection("Ringkasan Sistematika Laporan"),
   ]),
   {
@@ -118,7 +125,7 @@ const thesisChapters = () => [
     newSection("Tujuan dan Manfaat", "objective", "list"),
     newSection("Batasan Masalah", "body", "list"),
     newSection("Metode Penelitian"),
-    newSection("Jadwal Pelaksanaan", "body", "table"),
+    tableSection("Jadwal Pelaksanaan", "jadwal"),
   ]),
   newChapter("Tinjauan Pustaka", "theory"),
   newChapter("Perancangan Sistem", "method", [
@@ -146,20 +153,23 @@ const CAPSTONE_CHAPTERS: Record<CapstoneDoc, () => Chapter[]> = {
       sub("Aspek Ekonomi"),
       sub("Aspek Manufakturabilitas"),
       sub("Aspek Keberlanjutan"),
+      sub("Aspek Lainnya"),
       newSection("Tujuan Capstone", "objective", "list"),
     ]),
-    newChapter("Analisis Solusi yang Ada", "result"),
+    newChapter("Analisis Solusi yang Ada", "result", [
+      newSection(""),
+      tableSection("Perbandingan Solusi", "perbandingan-solusi"),
+    ]),
     conclusion(),
   ],
   "CD-2": () => [
     newChapter("Dasar Penentuan Spesifikasi", "intro"),
     newChapter("Batasan dan Spesifikasi", "method", [
       newSection("Batasan", "body", "list"),
-      newSection("Spesifikasi", "body", "table"),
+      tableSection("Spesifikasi", "spesifikasi"),
     ]),
-    newChapter("Verifikasi Spesifikasi", "result", [
-      newSection("Verifikasi Spesifikasi 1", "body", "table"),
-      newSection("Verifikasi Spesifikasi 2", "body", "table"),
+    newChapter("Pengukuran/Verifikasi Spesifikasi", "result", [
+      tableSection("Alat dan Cara Pengukuran", "verifikasi"),
     ]),
     conclusion(),
   ],
@@ -171,15 +181,16 @@ const CAPSTONE_CHAPTERS: Record<CapstoneDoc, () => Chapter[]> = {
     ]),
     newChapter("Analisis dan Pemilihan Solusi", "result", [
       newSection("Kriteria Pemilihan", "body", "list"),
-      newSection("Matriks Keputusan", "body", "table"),
+      tableSection("Matriks Keputusan", "matriks"),
     ]),
     newChapter("Desain Solusi Terpilih", "method", [
-      newSection("Desain Umum", "body", "figure"),
+      newSection("Deskripsi Umum Desain", "body", "figure"),
       newSection("Desain Detail"),
+      tableSection("Alat dan Bahan", "alat-bahan"),
     ]),
     newChapter("Jadwal dan Anggaran", "closing", [
-      newSection("Jadwal Pengerjaan", "body", "table"),
-      newSection("Anggaran", "body", "table"),
+      tableSection("Jadwal Pengerjaan", "jadwal"),
+      tableSection("Rencana Anggaran Biaya", "anggaran"),
     ]),
   ],
   "CD-4": () => [
@@ -228,7 +239,7 @@ const CAPSTONE_CHAPTERS: Record<CapstoneDoc, () => Chapter[]> = {
       sub("Sistem yang akan Dikembangkan"),
       newSection("Rencana Desain Sistem"),
       newSection("Pengujian Komponen (Kalibrasi)"),
-      newSection("Jadwal Pengerjaan", "body", "table"),
+      tableSection("Jadwal Pengerjaan", "jadwal"),
       newSection("Kesimpulan dan Ringkasan CD-3"),
     ]),
     newChapter("Implementasi", "result", [
@@ -248,7 +259,7 @@ const CAPSTONE_CHAPTERS: Record<CapstoneDoc, () => Chapter[]> = {
 
 export const CAPSTONE_DOCS: [CapstoneDoc, string][] = [
   ["CD-1", "CD-1: Usulan Gagasan dan Pemilihan Topik"],
-  ["CD-2", "CD-2: Desain Konsep Solusi"],
+  ["CD-2", "CD-2: Spesifikasi dan Batasan Solusi"],
   ["CD-3", "CD-3: Desain Rancangan Solusi"],
   ["CD-4", "CD-4: Implementasi"],
   ["CD-5", "CD-5: Pengujian, Analisis, dan Laporan Akhir"],

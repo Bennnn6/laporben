@@ -1,11 +1,12 @@
 "use client";
 
 import { memo } from "react";
+import { kindFor, readDrawing } from "@/lib/drawing";
 import { guideFor } from "@/lib/guide";
 import { isFilled } from "@/lib/draft";
 import { insertNew, locate } from "@/lib/paper";
 import { sectionNumbers, type SectionNumber } from "@/lib/headings";
-import { numericColumns } from "@/lib/table";
+import { calculate, chartText, numericColumns } from "@/lib/table";
 import type { Block, BlockOf, Chapter, Section } from "@/lib/types";
 import { Formula } from "@/components/preview/formula";
 import { usePaper } from "./context";
@@ -61,8 +62,17 @@ function Source({ block }: { block: BlockOf<"figure"> | BlockOf<"table"> }) {
   );
 }
 
-function FigureView({ block, layout }: { block: BlockOf<"figure">; layout: Layout }) {
+function FigureView({
+  block,
+  layout,
+  topic,
+}: {
+  block: BlockOf<"figure">;
+  layout: Layout;
+  topic: string;
+}) {
   const { actions } = usePaper();
+  const drawing = readDrawing(block.drawing);
   return (
     <figure
       className="group/block"
@@ -74,48 +84,74 @@ function FigureView({ block, layout }: { block: BlockOf<"figure">; layout: Layou
         actions.addImage(`ket:${block.id}`, file);
       }}
     >
-      <label
-        data-drop={block.id}
-        className="relative block cursor-pointer rounded-sm has-focus-visible:outline-3 has-focus-visible:outline-offset-4 has-focus-visible:outline-cover"
-      >
-        {block.image ? (
-          // eslint-disable-next-line @next/next/no-img-element -- data URL dari pengguna
+      {drawing && block.image ? (
+        <button
+          type="button"
+          data-key={block.id}
+          aria-label="Ubah isi gambar"
+          title="Klik untuk mengubah isinya"
+          className="block w-full rounded-sm hover:bg-tint"
+          onClick={() => actions.draw(`ket:${block.id}`, drawing.kind)}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- gambar buatan sendiri */}
           <img
             src={block.image}
-            alt={block.caption || "Gambar laporan"}
-            className="mx-auto object-contain"
+            alt={block.caption || "Diagram laporan"}
+            className="mx-auto object-contain mix-blend-multiply"
             style={{ maxHeight: cm(12) }}
           />
-        ) : (
-          <span className="grid min-h-40 place-items-center rounded-lg border-2 border-dashed border-desk-deep px-4 text-center font-sans text-[0.95rem] leading-snug text-soft hover:border-cover hover:bg-tint">
-            <span>
-              <span className="font-semibold text-cover underline underline-offset-4">
-                Pilih gambar
+        </button>
+      ) : (
+        <label
+          data-drop={block.id}
+          className="relative block cursor-pointer rounded-sm has-focus-visible:outline-3 has-focus-visible:outline-offset-4 has-focus-visible:outline-cover"
+        >
+          {block.image ? (
+            // eslint-disable-next-line @next/next/no-img-element -- data URL dari pengguna
+            <img
+              src={block.image}
+              alt={block.caption || "Gambar laporan"}
+              className="mx-auto object-contain"
+              style={{ maxHeight: cm(12) }}
+            />
+          ) : (
+            <span className="grid min-h-40 place-items-center rounded-lg border-2 border-dashed border-desk-deep px-4 text-center font-sans text-[0.95rem] leading-snug text-soft hover:border-cover hover:bg-tint">
+              <span>
+                <span className="font-semibold text-cover underline underline-offset-4">
+                  Pilih gambar
+                </span>
+                <span className="mt-1 block">atau tempel tangkapan layar dengan Ctrl+V</span>
               </span>
-              <span className="mt-1 block">atau tempel tangkapan layar dengan Ctrl+V</span>
             </span>
-          </span>
-        )}
-        <input
-          type="file"
-          data-key={block.id}
-          accept="image/png,image/jpeg,image/webp"
-          className="sr-only"
-          aria-label={block.image ? "Ganti gambar" : "Pilih gambar"}
-          onChange={(event) => {
-            const [file] = event.target.files ?? [];
-            event.target.value = "";
-            if (file) actions.addImage(`ket:${block.id}`, file);
-          }}
-        />
-        {block.image && (
-          <span
-            className={`${PAPER_BUTTON} absolute right-2 bottom-2 opacity-0 group-focus-within/block:opacity-100 group-hover/block:opacity-100`}
-          >
-            Ganti gambar
-          </span>
-        )}
-      </label>
+          )}
+          <input
+            type="file"
+            data-key={block.id}
+            accept="image/png,image/jpeg,image/webp"
+            className="sr-only"
+            aria-label={block.image ? "Ganti gambar" : "Pilih gambar"}
+            onChange={(event) => {
+              const [file] = event.target.files ?? [];
+              event.target.value = "";
+              if (file) actions.addImage(`ket:${block.id}`, file);
+            }}
+          />
+          {block.image && (
+            <span
+              className={`${PAPER_BUTTON} absolute right-2 bottom-2 opacity-0 group-focus-within/block:opacity-100 group-hover/block:opacity-100`}
+            >
+              Ganti gambar
+            </span>
+          )}
+        </label>
+      )}
+      {!block.image && (
+        <div className={TOOLS}>
+          <PaperButton onClick={() => actions.draw(`ket:${block.id}`, kindFor(topic))}>
+            Buat grafik atau diagram
+          </PaperButton>
+        </div>
+      )}
       <Caption block={block} layout={layout} />
       <Source block={block} />
     </figure>
@@ -126,6 +162,9 @@ function TableView({ block, layout }: { block: BlockOf<"table">; layout: Layout 
   const { actions } = usePaper();
   const numeric = numericColumns(block.rows);
   const width = block.headers.length;
+  const results = calculate(block.headers, block.rows);
+  const isCounted = JSON.stringify(results) === JSON.stringify(block.rows);
+  const chart = chartText(block.headers, block.rows);
 
   /** Baris dan kolom tempat kursor, dibaca dari sel yang sedang dipilih. */
   const spot = () => {
@@ -162,7 +201,13 @@ function TableView({ block, layout }: { block: BlockOf<"table">; layout: Layout 
   return (
     <figure className="group/block" style={{ marginBlock: pt(12) }}>
       <Caption block={block} layout={layout} />
-      <div className="overflow-x-auto">
+      <div
+        role="group"
+        aria-label="Tabel"
+        // Tabel lebar bisa digeser dengan papan ketik.
+        tabIndex={0}
+        className="overflow-x-auto"
+      >
         <table
           className="mx-auto border-collapse"
           style={{ fontSize: pt(layout.table), lineHeight: 1.25 }}
@@ -240,6 +285,23 @@ function TableView({ block, layout }: { block: BlockOf<"table">; layout: Layout 
         >
           Hapus kolom
         </PaperButton>
+        {results && !isCounted && (
+          <PaperButton
+            onClick={() =>
+              actions.run((draft) => {
+                const target = locate(draft, block.id)?.block;
+                if (target?.type === "table") target.rows = results;
+              }, true)
+            }
+          >
+            Hitung otomatis
+          </PaperButton>
+        )}
+        {chart && (
+          <PaperButton onClick={() => actions.draw(`ket:${block.id}`, "grafik", chart)}>
+            Buat grafik
+          </PaperButton>
+        )}
         <span className="text-sm text-soft">Bisa tempel langsung dari Excel.</span>
       </div>
     </figure>
@@ -336,10 +398,13 @@ const BlockView = memo(function BlockView({
   block,
   layout,
   hint,
+  topic,
 }: {
   block: Block;
   layout: Layout;
   hint: string;
+  /** Judul subbabnya, untuk menebak jenis gambar yang dibutuhkan. */
+  topic: string;
 }) {
   switch (block.type) {
     case "paragraph":
@@ -378,7 +443,7 @@ const BlockView = memo(function BlockView({
       );
     }
     case "figure":
-      return <FigureView block={block} layout={layout} />;
+      return <FigureView block={block} layout={layout} topic={topic} />;
     case "table":
       return <TableView block={block} layout={layout} />;
     case "equation":
@@ -436,6 +501,7 @@ const SectionView = memo(function SectionView({
           key={block.id}
           block={block}
           layout={layout}
+          topic={section.title || chapterTitle}
           hint={block.id === firstText?.id ? hint : ""}
         />
       ))}
@@ -460,7 +526,7 @@ export function ChapterBody({
   layout,
 }: {
   chapter: Chapter;
-  number: number;
+  number: string;
   layout: Layout;
 }) {
   const numbers = sectionNumbers(chapter, number);

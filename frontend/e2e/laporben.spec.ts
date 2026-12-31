@@ -233,6 +233,7 @@ test.describe("menulis di kertas", () => {
     await openTemplate(page, "makalah");
     await write(paragraphs(page).first(), "Teks");
     await tool(page, "Sisipkan gambar").click();
+    await page.getByRole("button", { name: "Unggah gambar" }).click();
     await page.getByLabel("Pilih gambar").setInputFiles("public/contoh-grafik.png");
     const caption = page.getByRole("textbox", { name: "Keterangan gambar" });
     await expect(caption).toBeFocused();
@@ -603,3 +604,68 @@ async function wordFile(page: Page, sample: string) {
     buffer: await response.body(),
   };
 }
+
+test.describe("tabel siap pakai, grafik, dan lampiran", () => {
+  const start = async (page: Page) => {
+    await openTemplate(page, "makalah");
+    await paragraphs(page).first().click();
+  };
+  const cell = (page: Page, name: string) => paper(page).getByRole("textbox", { name, exact: true });
+
+  test("anggaran dihitung sendiri, lalu dijadikan grafik", async ({ page }) => {
+    await start(page);
+    await tool(page, "Sisipkan tabel").click();
+    await page.getByRole("searchbox", { name: "Cari tabel siap pakai" }).fill("anggaran");
+    await page.getByRole("button", { name: /^Anggaran biaya/ }).click();
+    await expect(cell(page, "Baris 1, kolom 1")).toBeFocused();
+    await cell(page, "Baris 1, kolom 1").fill("Sensor");
+    await cell(page, "Baris 1, kolom 2").fill("2");
+    await cell(page, "Baris 1, kolom 3").fill("75.000");
+    await page.getByRole("button", { name: "Hitung otomatis" }).click();
+    await expect(cell(page, "Baris 2, kolom 1")).toHaveText("Total");
+    await expect(cell(page, "Baris 2, kolom 4")).toHaveText("150.000");
+    await cell(page, "Baris 1, kolom 1").click();
+    await page.getByRole("button", { name: "Buat grafik", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Buat grafik atau diagram" });
+    await expect(dialog.getByLabel("Data", { exact: true })).toHaveValue(/Sensor; 2; 75\.000/);
+    await dialog.getByRole("button", { name: "Taruh di laporan" }).click();
+    await expect(paper(page).locator("figure img")).toBeVisible();
+    await expect(paper(page)).toContainText("Tabel 1.1");
+  });
+
+  test("diagram alir dibuat dari teks dan bisa diubah lagi", async ({ page }) => {
+    await start(page);
+    await tool(page, "Sisipkan gambar").click();
+    await page.getByRole("button", { name: /^Diagram alir/ }).click();
+    const dialog = page.getByRole("dialog");
+    const text = dialog.getByLabel("Isi diagram");
+    await text.fill("Mulai\nCek? tidak ke 9");
+    await expect(dialog.getByRole("status")).toContainText("langkah 9");
+    await expect(dialog.getByRole("button", { name: "Taruh di laporan" })).toBeDisabled();
+    await text.fill("Mulai\nUkur sinyal\nSelesai");
+    await dialog.getByLabel("Keterangan gambar").fill("Diagram alir pengukuran");
+    await dialog.getByRole("button", { name: "Taruh di laporan" }).click();
+    const image = paper(page).locator("figure img");
+    await expect(image).toHaveAttribute("src", /^data:image\/png/);
+    await expect(paper(page).locator("figure")).toContainText("Gambar 1.1 Diagram alir pengukuran");
+    const before = await image.getAttribute("src");
+    await page.getByRole("button", { name: "Ubah isi gambar" }).click();
+    await expect(dialog.getByLabel("Isi diagram")).toHaveValue("Mulai\nUkur sinyal\nSelesai");
+    await dialog.getByLabel("Isi diagram").fill("Mulai\nUkur sinyal\nCatat hasil\nSelesai");
+    await dialog.getByRole("button", { name: "Simpan perubahan" }).click();
+    await expect(paper(page).locator("figure")).toHaveCount(1);
+    await expect(image).not.toHaveAttribute("src", before!);
+  });
+
+  test("lampiran bernomor huruf dan kata tidak baku bisa diganti", async ({ page }, info) => {
+    await start(page);
+    await page.keyboard.type("Analisa resiko");
+    if (info.project.name === "hp") await page.getByRole("button", { name: "Isi", exact: true }).click();
+    await page.getByRole("button", { name: "Tambah lampiran" }).click();
+    await page.keyboard.type("Data mentah");
+    await expect(paper(page)).toContainText("LAMPIRAN A");
+    if (info.project.name === "hp") await openPanel(page, "Yang kurang");
+    await page.getByRole("button", { name: "Ganti semua" }).click();
+    await expect(paragraphs(page).first()).toHaveText("Analisis risiko");
+  });
+});

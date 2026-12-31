@@ -231,7 +231,7 @@ export function draftFromWord(file: WordFile, base: Draft): OpenedWord {
   if (!draft.identity.title) notes.push("Judul laporan belum terbaca. Isi di langkah Identitas.");
   if (!draft.identity.author) notes.push("Nama penulis belum terbaca. Isi di langkah Identitas.");
   if (imported.hasAppendix)
-    notes.push("Lampiran belum ikut. Tambahkan lagi di Word setelah diunduh.");
+    notes.push("Lampiran belum ikut. Tambahkan dengan tombol Tambah lampiran di bawah daftar isi.");
 
   const coverImage = cover.map((line) => /^\[\[gambar:(\d+)\]\]$/.exec(line)?.[1]).find(Boolean);
   return {

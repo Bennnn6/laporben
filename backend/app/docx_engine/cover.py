@@ -174,8 +174,12 @@ def thesis_cover(identity: Identity) -> list[Group]:
     return [
         titles(identity),
         [
-            CoverText("TUGAS AKHIR", 14, True),
-            CoverText("Disusun sebagai syarat mata kuliah Tugas Akhir"),
+            CoverText((identity.doc_label or "Tugas Akhir").upper(), 14, True),
+            CoverText(
+                "Diajukan sebagai salah satu syarat kelulusan"
+                if identity.doc_label
+                else "Disusun sebagai syarat mata kuliah Tugas Akhir"
+            ),
             CoverText(f"Program Studi {program}" if program else ""),
         ],
         [CoverText("Disusun oleh:"), *author_lines(identity)],

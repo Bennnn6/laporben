@@ -105,7 +105,7 @@ export interface components {
              * @default other
              * @enum {string}
              */
-            role: "intro" | "theory" | "method" | "result" | "closing" | "other";
+            role: "intro" | "theory" | "method" | "result" | "closing" | "appendix" | "other";
             /**
              * Title
              * @default
@@ -302,6 +302,8 @@ export interface components {
             source: string;
             /** Image */
             image?: string | null;
+            /** Drawing */
+            drawing?: string | null;
         };
         /** Fonts */
         Fonts: {

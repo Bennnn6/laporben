@@ -1,8 +1,8 @@
 "use client";
 
 import { Fragment, type ReactNode } from "react";
-import { lecturerRole } from "@/lib/draft";
-import { chapterHeading, sectionNumbers } from "@/lib/headings";
+import { lecturerRole , printedChapters } from "@/lib/draft";
+import { chapterHeading, isAppendix, numberChapters, referencesTitle, sectionNumbers } from "@/lib/headings";
 import type { FrontText } from "@/lib/paper";
 import { CAPSTONE_DOCS } from "@/lib/templates";
 import { plain, upper, type Labels } from "@/lib/text";
@@ -54,12 +54,13 @@ const dots = "....................";
 function BookApproval({ draft }: { draft: Draft }) {
   const { identity } = draft;
   const thesis = identity.doc_type === "ta";
+  const label = identity.doc_label || "Tugas Akhir";
   return (
     <div className="space-y-[1.5em] text-center leading-tight">
       <Heading>
         LEMBAR PENGESAHAN
         <br />
-        {thesis ? "TUGAS AKHIR" : "BUKU CAPSTONE DESIGN"}
+        {thesis ? label.toUpperCase() : "BUKU CAPSTONE DESIGN"}
       </Heading>
       <Lines lines={[[upper(plain(identity.title, NO_LABELS)), 14, true]]} />
       {identity.title_en && <p className="font-bold italic">({upper(identity.title_en)})</p>}
@@ -67,7 +68,7 @@ function BookApproval({ draft }: { draft: Draft }) {
         <Lines
           lines={[
             [
-              `Telah disetujui dan disahkan sebagai ${thesis ? "Buku Tugas Akhir" : "bagian dari Capstone Design"}`,
+              `Telah disetujui dan disahkan sebagai ${thesis ? `Buku ${label}` : "bagian dari Capstone Design"}`,
               12,
               true,
             ],
@@ -279,7 +280,8 @@ function Originality({ identity }: { identity: Draft["identity"] }) {
         ))}
       </dl>
       <p className="text-justify" style={{ textIndent: cm(1), marginTop: pt(18) }}>
-        Dengan ini saya menyatakan bahwa {STATEMENT_SUBJECT[identity.doc_type] ?? "laporan"} berikut
+        Dengan ini saya menyatakan bahwa {(identity.doc_type === "ta" && identity.doc_label) ||
+          (STATEMENT_SUBJECT[identity.doc_type] ?? "laporan")} berikut
         adalah hasil karya sendiri:
       </p>
       <div className="text-center" style={{ marginBlock: pt(12) }}>
@@ -432,7 +434,7 @@ export function frontPages(draft: Draft, labels: Labels): { key: string; content
 
 function Contents({ draft }: { draft: Draft }) {
   const { front_matter: front } = draft;
-  const numbered = draft.format.chapter_style === "angka";
+  const chapters = numberChapters(printedChapters(draft.chapters));
   const line = (text: string, level: number, key: string) => (
     <li
       key={key}
@@ -442,6 +444,18 @@ function Contents({ draft }: { draft: Draft }) {
       <span>{text}</span>
       <span aria-hidden className="mb-[0.3em] grow border-b-2 border-dotted border-black/60" />
     </li>
+  );
+  const entry = ({ number, chapter }: (typeof chapters)[number]) => (
+    <Fragment key={chapter.id}>
+      {line(chapterHeading(draft.format, number, chapter.title).join(" "), 1, chapter.id)}
+      {Object.entries(sectionNumbers(chapter, number)).map(([id, section]) =>
+        line(
+          `${section.number} ${chapter.sections.find((s) => s.id === id)?.title}`,
+          section.level,
+          id,
+        ),
+      )}
+    </Fragment>
   );
   return (
     <>
@@ -458,16 +472,10 @@ function Contents({ draft }: { draft: Draft }) {
         {front.abstract_en && line("ABSTRACT", 1, "abstract")}
         {front.preface && line("KATA PENGANTAR", 1, "pengantar")}
         {front.thanks && line("UCAPAN TERIMA KASIH", 1, "terima-kasih")}
-        {draft.chapters.map((chapter, index) => (
-          <Fragment key={chapter.id}>
-            {line(chapterHeading(draft.format, index + 1, chapter.title).join(" "), 1, chapter.id)}
-            {Object.entries(sectionNumbers(chapter, index + 1)).map(([id, { level, number }]) =>
-              line(`${number} ${chapter.sections.find((s) => s.id === id)?.title}`, level, id),
-            )}
-          </Fragment>
-        ))}
+        {chapters.filter(({ number }) => !isAppendix(number)).map(entry)}
         {draft.references.length > 0 &&
-          line(numbered ? "Daftar Pustaka" : "DAFTAR PUSTAKA", 1, "pustaka")}
+          line(referencesTitle(draft).filter(Boolean).join(" "), 1, "pustaka")}
+        {chapters.filter(({ number }) => isAppendix(number)).map(entry)}
       </ul>
     </>
   );

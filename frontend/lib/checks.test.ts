@@ -32,6 +32,7 @@ test("gambar tanpa file dilaporkan", () => {
       caption: "",
       source: "",
       image: null,
+      drawing: null,
     });
   });
   assert.ok(found.includes("Gambar di Hasil belum diunggah"));

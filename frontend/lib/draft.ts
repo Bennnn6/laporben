@@ -11,7 +11,7 @@ export function newBlock(type: BlockType): Block {
     case "list":
       return { type, id: newId("daftar"), items: [""], ordered: true };
     case "figure":
-      return { type, id: newId("gambar"), caption: "", source: "", image: null };
+      return { type, id: newId("gambar"), caption: "", source: "", image: null, drawing: null };
     case "equation":
       return { type, id: newId("rumus"), text: "", numbered: true };
     case "table":
@@ -42,7 +42,7 @@ export function newChapter(
   role: Chapter["role"] = "other",
   sections: Section[] = [newSection("")],
 ): Chapter {
-  return { id: newId("bab"), role, title, in_slides: role !== "theory", sections };
+  return { id: newId("bab"), role, title, in_slides: role !== "theory" && role !== "appendix", sections };
 }
 
 export function newReference(existing: Reference[]): Reference {
@@ -156,8 +156,10 @@ const withLevels = (chapter: Chapter): Chapter => ({
     ...section,
     level: section.level ?? 2,
     blocks: section.blocks.map((block) =>
-      block.type === "figure" || block.type === "table"
-        ? { ...block, source: block.source ?? "" }
+      block.type === "figure"
+        ? { ...block, source: block.source ?? "", drawing: block.drawing ?? null }
+        : block.type === "table"
+          ? { ...block, source: block.source ?? "" }
         : block.type === "equation"
           ? { ...block, numbered: block.numbered ?? true }
           : block,
@@ -223,17 +225,27 @@ export const lecturerRole = ({ doc_type, doc_label }: Draft["identity"]) =>
     ? "Dosen Pembimbing"
     : "Dosen Pengampu";
 
+/** Lampiran dari template yang dibiarkan kosong di ujung laporan tidak dicetak. */
+export function printedChapters(chapters: Chapter[]): Chapter[] {
+  const isEmpty = (chapter: Chapter) => !chapter.sections.some((s) => s.blocks.some(isFilled));
+  const appendices = chapters.filter((chapter) => chapter.role === "appendix");
+  const kept = appendices.slice(0, appendices.findLastIndex((chapter) => !isEmpty(chapter)) + 1);
+  return chapters.filter((chapter) => chapter.role !== "appendix" || kept.includes(chapter));
+}
+
 /** Gambar dan tabel dari template yang belum disentuh tidak dicetak dan tidak memakan nomor. */
 export function withoutBlanks(draft: Draft): Draft {
   const text = JSON.stringify(draft.chapters);
+  // Judul kolom dari template belum dihitung sebagai isi.
   const isBlank = (block: Block) =>
     (block.type === "figure" || block.type === "table") &&
     !isFilled(block) &&
-    !blockTexts(block).some((part) => part.trim()) &&
+    !block.caption.trim() &&
+    !block.source.trim() &&
     !text.includes(`[#${block.id}]`);
   return {
     ...draft,
-    chapters: draft.chapters.map((chapter) => ({
+    chapters: printedChapters(draft.chapters).map((chapter) => ({
       ...chapter,
       sections: chapter.sections.map((section) => ({
         ...section,

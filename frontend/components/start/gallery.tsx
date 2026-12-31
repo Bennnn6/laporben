@@ -10,6 +10,7 @@ import {
   type TemplateGroup,
 } from "@/lib/gallery";
 import { REPORT_TYPE_LABELS, templateFor, type Campus } from "@/lib/templates";
+import { isAppendix, numberChapters } from "@/lib/headings";
 import { roman } from "@/lib/text";
 
 const POPULAR = [
@@ -39,7 +40,7 @@ function MiniPaper({ item, campus }: { item: GalleryItem; campus: Campus }) {
     ...(item.chapters && { chapters: item.chapters }),
     ...(item.format && { format: item.format }),
   };
-  const titles = chapters().map((chapter) => chapter.title);
+  const titles = numberChapters(chapters());
   return (
     <span
       aria-hidden
@@ -50,12 +51,17 @@ function MiniPaper({ item, campus }: { item: GalleryItem; campus: Campus }) {
         {nameOnCover(item)}
       </span>
       <span className="mt-[11%] block space-y-1.5 text-[0.78rem] leading-tight">
-        {titles.map((title, index) => (
-          <span key={index} className="flex gap-1.5">
+        {titles.map(({ number, chapter }) => (
+          <span key={number} className="flex gap-1.5">
             <span className="w-4 shrink-0">
-              {format?.chapter_style === "angka" ? index + 1 : roman(index + 1)}
+              {isAppendix(number) || format?.chapter_style === "angka"
+                ? number
+                : roman(Number(number))}
             </span>
-            <span className="min-w-0">{title}</span>
+            <span className="min-w-0">
+              {isAppendix(number) && "Lampiran: "}
+              {chapter.title}
+            </span>
           </span>
         ))}
       </span>
@@ -113,7 +119,7 @@ export function Gallery({
         <input
           type="search"
           aria-label="Cari template"
-          placeholder="Cari, misalnya proposal atau IoT"
+          placeholder={`Cari di ${GALLERY.length} template`}
           className="min-h-12 min-w-0 grow rounded-full bg-paper px-5 text-base shadow-sheet placeholder:text-soft sm:max-w-xs"
           value={query}
           onChange={(event) => setQuery(event.target.value)}

@@ -34,7 +34,7 @@ function ChapterPicker() {
         Poinnya diambil dari kalimat laporan. Buka subbabnya kalau mau menulis poin sendiri.
       </p>
       <ul className="mt-4 divide-y divide-desk-deep border-y border-desk-deep">
-        {draft.chapters.map((chapter, index) => (
+        {draft.chapters.map((chapter, index) => chapter.role !== "appendix" && (
           <li key={chapter.id} className="py-3">
             <label className="flex w-fit cursor-pointer items-center gap-3 py-1 font-semibold">
               <input

@@ -6,7 +6,11 @@ Mahasiswa mengisi satu draf terstruktur. LaporBen membuat laporan Word (`.docx`)
 
 ## Fitur
 - Menulis langsung di kertas, seperti di Word. Klik bagian mana pun, termasuk sampul, lalu ketik. Alatnya: gaya teks, miring, sitasi, rujukan, subbab, gambar, tabel, rumus, urungkan, dan ulangi.
-- Lebih dari 25 template: tugas kuliah, proposal, magang dan kegiatan, tugas akhir, Capstone, dan laporan teknis. Tiap subbab punya petunjuk isi (`frontend/lib/gallery.ts`, `frontend/lib/guide.ts`).
+- Lebih dari 70 template: tugas kuliah, proposal, magang dan kegiatan, tugas akhir, Capstone, pendidikan dan kesehatan, serta laporan teknis. Tiap subbab punya petunjuk isi (`frontend/lib/gallery.ts`, `frontend/lib/guide.ts`).
+- Hampir 30 tabel siap pakai, misalnya anggaran, jadwal, SWOT, dan matriks keputusan. Total, galat, rata-rata, dan peringkat dihitung sendiri (`frontend/lib/ready-tables.ts`, `frontend/lib/table.ts`).
+- Grafik dan diagram dari teks biasa: batang, garis, lingkaran, diagram alir, diagram blok, struktur organisasi, Gantt, sebab akibat, dan use case. Klik gambarnya untuk mengubah isinya (`frontend/lib/drawing.ts`).
+- Lampiran bernomor huruf setelah daftar pustaka.
+- Kata tidak baku seperti "analisa" dan "resiko" ditunjukkan dan bisa diganti sekali klik (`frontend/lib/tidy.ts`).
 - Daftar "Yang kurang" menunjukkan bagian yang belum diisi dan membawa kursor ke sana.
 - Pustaka dicari lewat judul atau DOI dengan data Crossref, lalu langsung tersitasi (`frontend/lib/crossref.ts`).
 - Semua laporan tersimpan di browser dan bisa dibuka lagi dari halaman depan. Draf bisa disimpan sebagai file `.laporben` untuk teman sekelompok atau perangkat lain.
@@ -70,7 +74,7 @@ docs/              desain dan rencana kerja
 Alur data: kertas → `ProjectPayload` → `/api/preview`, `/api/export/docx`, `/api/export/pptx`. Pratinjau slide dan file PowerPoint memakai fungsi penyusun yang sama (`core/slides.py`).
 
 ## Menambah template
-Template baru cukup ditambahkan ke daftar di `frontend/lib/gallery.ts`: nama, kelompok, nama di sampul, dan susunan babnya. Tes memastikan tiap subbab punya petunjuk isi.
+Template baru cukup ditambahkan ke daftar di `frontend/lib/gallery.ts` atau `gallery-extra.ts`: nama, kelompok, nama di sampul, dan susunan babnya. Tes memastikan tiap subbab punya petunjuk isi.
 
 ## Menambah jenis laporan
 Susunan bab dan format bawaannya ada di `frontend/lib/templates.ts`. Urutan sampul ada di `backend/app/docx_engine/cover.py`, halaman awal di `front.py`. Pratinjau sampul memakai hasil dari server.

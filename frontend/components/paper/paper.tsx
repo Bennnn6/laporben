@@ -10,8 +10,10 @@ import {
   type CSSProperties,
   type Ref,
 } from "react";
+import { DrawDialog } from "@/components/draw-dialog";
+import { DRAWINGS, newDrawing, readDrawing, type Drawing } from "@/lib/drawing";
 import { isCoursework, newBlock } from "@/lib/draft";
-import { chapterHeading } from "@/lib/headings";
+import { chapterHeading, isAppendix, numberChapters, referencesTitle } from "@/lib/headings";
 import { compressImage } from "@/lib/images";
 import { addSection, insertNear, locate, ownerOf, writeText } from "@/lib/paper";
 import { TELKOM_PROGRAMS } from "@/lib/telkom";
@@ -73,7 +75,10 @@ function Bibliography({ draft, preview }: { draft: Draft; preview: Preview }) {
   );
 }
 
-export type PaperHandle = Pick<PaperActions, "focus" | "run" | "write">;
+export type PaperHandle = Pick<PaperActions, "draw" | "focus" | "run" | "write">;
+
+/** Gambar yang sedang dibuat atau diubah di jendela gambar. */
+type Sketching = { key: string; block?: string; drawing: Drawing; caption: string };
 
 /** Laporan seperti di Word: diklik lalu diketik. Satu lembar per bab. */
 export function Paper({
@@ -99,6 +104,11 @@ export function Paper({
   /** Teks yang sedang diketik, untuk dilanjutkan kalau susunan sampul berganti di bawah kursor. */
   const typing = useRef("");
   const [, redraw] = useState(0);
+  const latest = useRef(draft);
+  useEffect(() => {
+    latest.current = draft;
+  }, [draft]);
+  const [sketching, setSketching] = useState<Sketching | null>(null);
 
   const apply = useCallback(() => {
     const wanted = pending.current;
@@ -154,6 +164,14 @@ export function Paper({
         focus(next.dataset.key!, at === "start" ? 0 : -1);
         return true;
       },
+      draw(key, kind, text, separate) {
+        const id = ownerOf(key)?.id;
+        const block = id ? locate(latest.current, id)?.block : undefined;
+        const figure = block?.type === "figure" && !separate ? block : undefined;
+        const drawing = readDrawing(figure?.drawing) ?? newDrawing(kind, text);
+        const caption = DRAWINGS.find((item) => item.kind === drawing.kind)!.caption;
+        setSketching({ key, block: figure?.id, drawing, caption: figure?.caption || caption });
+      },
       async addImage(key, file) {
         const owner = ownerOf(key);
         if (owner?.kind !== "isi") {
@@ -171,6 +189,7 @@ export function Paper({
           const block = locate(copy, owner.id)?.block;
           if (block?.type === "figure") {
             block.image = image;
+            block.drawing = null;
             return { key: `ket:${block.id}`, at: -1 };
           }
           const figure = newBlock("figure");
@@ -181,6 +200,9 @@ export function Paper({
       },
     };
   }, [onError, update]);
+
+  const sketched = sketching?.block ? locate(draft, sketching.block)?.block : undefined;
+  const sketchedFigure = sketched?.type === "figure" ? sketched.drawing : null;
 
   const coverLines = preview?.cover;
   useEffect(() => {
@@ -214,6 +236,49 @@ export function Paper({
     >
       Tambah subbab
     </PaperButton>
+  );
+
+  const chapters = numberChapters(draft.chapters);
+  const main = chapters.filter(({ number }) => !isAppendix(number));
+  const extra = chapters.filter(({ number }) => isAppendix(number));
+  type Numbered = (typeof chapters)[number];
+
+  const runningChapter = ({ number, chapter }: Numbered) => (
+    <div key={chapter.id} data-outline={chapter.id}>
+      <h3
+        className="flex font-bold"
+        style={{ fontSize: pt(14), marginTop: pt(18), marginBottom: pt(6) }}
+      >
+        <span className="mr-[0.4em] shrink-0" style={{ minWidth: cm(0.8) }}>
+          {chapterHeading(draft.format, number, "")[0]}
+        </span>
+        <RichText
+          k={`bab:${chapter.id}`}
+          value={chapter.title}
+          label={isAppendix(number) ? `Judul lampiran ${number}` : `Judul bagian ${number}`}
+          hint={isAppendix(number) ? "Judul lampiran" : "Judul bagian"}
+          className="min-w-0 grow"
+        />
+      </h3>
+      <ChapterBody chapter={chapter} number={number} layout={layout} />
+    </div>
+  );
+
+  const chapterSheet = ({ number, chapter }: Numbered) => (
+    <Sheet key={chapter.id} draft={draft} outline={chapter.id}>
+      <Heading>
+        {chapterHeading(draft.format, number, "")[0]}
+        <RichText
+          k={`bab:${chapter.id}`}
+          value={chapter.title}
+          label={isAppendix(number) ? `Judul lampiran ${number}` : `Judul bab ${number}`}
+          hint={isAppendix(number) ? "Judul lampiran" : "Judul bab"}
+          caps
+        />
+      </Heading>
+      <ChapterBody chapter={chapter} number={number} layout={layout} />
+      {addButton(chapter.id)}
+    </Sheet>
   );
 
   const bibliography = (
@@ -278,65 +343,60 @@ export function Paper({
         ))}
         {running ? (
           <Sheet draft={draft}>
-            {draft.chapters.map((chapter, index) => (
-              <div key={chapter.id} data-outline={chapter.id}>
-                <h3
-                  className="flex font-bold"
-                  style={{ fontSize: pt(14), marginTop: pt(18), marginBottom: pt(6) }}
-                >
-                  <span className="shrink-0" style={{ width: cm(1) }}>
-                    {index + 1}
-                  </span>
-                  <RichText
-                    k={`bab:${chapter.id}`}
-                    value={chapter.title}
-                    label={`Judul bagian ${index + 1}`}
-                    hint="Judul bagian"
-                    className="min-w-0 grow"
-                  />
-                </h3>
-                <ChapterBody chapter={chapter} number={index + 1} layout={layout} />
-              </div>
-            ))}
+            {main.map(runningChapter)}
             {cited && (
               <div data-outline="pustaka">
                 <h3
                   className="font-bold"
                   style={{ fontSize: pt(14), marginTop: pt(18), marginBottom: pt(6) }}
                 >
-                  Daftar Pustaka
+                  {referencesTitle(draft).filter(Boolean).join("   ")}
                 </h3>
                 {bibliography}
               </div>
             )}
+            {extra.map(runningChapter)}
           </Sheet>
         ) : (
           <>
-            {draft.chapters.map((chapter, index) => (
-              <Sheet key={chapter.id} draft={draft} outline={chapter.id}>
-                <Heading>
-                  {chapterHeading(draft.format, index + 1, "")[0]}
-                  <RichText
-                    k={`bab:${chapter.id}`}
-                    value={chapter.title}
-                    label={`Judul bab ${index + 1}`}
-                    hint="Judul bab"
-                    caps
-                  />
-                </Heading>
-                <ChapterBody chapter={chapter} number={index + 1} layout={layout} />
-                {addButton(chapter.id)}
-              </Sheet>
-            ))}
+            {main.map(chapterSheet)}
             {cited && (
               <Sheet draft={draft} outline="pustaka">
                 <Heading>DAFTAR PUSTAKA</Heading>
                 {bibliography}
               </Sheet>
             )}
+            {extra.map(chapterSheet)}
           </>
         )}
       </div>
+      {sketching && (
+        <DrawDialog
+          initial={sketching.drawing}
+          caption={sketching.caption}
+          isNew={!readDrawing(sketchedFigure)}
+          onClose={() => setSketching(null)}
+          onSave={(drawing, image, caption) =>
+            actions.run((copy) => {
+              const drawn = { image, caption, drawing: JSON.stringify(drawing) };
+              const existing = sketching.block && locate(copy, sketching.block)?.block;
+              if (existing && existing.type === "figure") {
+                Object.assign(existing, drawn);
+                return { key: `ket:${existing.id}`, at: -1 };
+              }
+              const owner = ownerOf(sketching.key);
+              const near =
+                owner?.kind === "bab"
+                  ? copy.chapters.find((chapter) => chapter.id === owner.id)?.sections[0]?.id
+                  : owner?.id;
+              if (!near) return null;
+              const figure = Object.assign(newBlock("figure"), drawn);
+              insertNear(copy, near, figure);
+              return { key: `ket:${figure.id}`, at: -1 };
+            }, true)
+          }
+        />
+      )}
     </PaperContext.Provider>
   );
 }

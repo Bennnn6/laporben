@@ -49,7 +49,8 @@ def missing_fields(payload: ProjectPayload) -> list[tuple[str, str]]:
         errors.append(("identity.author", "Nama wajib diisi"))
     for index, chapter in enumerate(payload.chapters):
         if not chapter.title:
-            errors.append((f"chapters.{index}.title", f"Bab {index + 1} belum punya judul"))
+            name = "Lampiran" if chapter.role == "appendix" else f"Bab {index + 1}"
+            errors.append((f"chapters.{index}.title", f"{name} belum punya judul"))
     for index, reference in enumerate(payload.references):
         if reference.type == "manual":
             if not reference.text:

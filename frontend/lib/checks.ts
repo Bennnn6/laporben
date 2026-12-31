@@ -31,9 +31,10 @@ export function findIssues(draft: Draft): Issue[] {
   const cited = new Set<string>();
 
   draft.chapters.forEach((chapter, index) => {
-    if (!chapter.title.trim()) add(`Bab ${index + 1} belum punya judul`, "kertas", chapter.id, true);
+    const place = chapter.role === "appendix" ? "Lampiran" : `Bab ${index + 1}`;
+    if (!chapter.title.trim()) add(`${place} belum punya judul`, "kertas", chapter.id, true);
     for (const section of chapter.sections) {
-      const name = section.title || chapter.title || `Bab ${index + 1}`;
+      const name = section.title || chapter.title || place;
       // Satu baris cukup untuk subbab kosong. Gambar dan tabelnya ditagih setelah mulai diisi.
       if (!section.blocks.some(isFilled)) {
         add(`${name} masih kosong`, "kertas", firstKey(section));

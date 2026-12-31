@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { emptyDraft } from "./draft.ts";
+import { emptyDraft, hasWriting, withoutBlanks } from "./draft.ts";
 import { guideFor, isSpecific } from "./guide.ts";
 import { findTemplate, GALLERY, putTemplate, searchTemplates } from "./gallery.ts";
 
 test("setiap template punya ID unik dan bab yang bertajuk", () => {
-  assert.ok(GALLERY.length >= 25);
+  assert.ok(GALLERY.length >= 70);
   assert.equal(new Set(GALLERY.map((item) => item.id)).size, GALLERY.length);
   for (const campus of ["telkom", "umum"] as const)
     for (const item of GALLERY) {
@@ -55,4 +55,25 @@ test("template bisa dicari dengan sebutan sehari-hari", () => {
   assert.ok(searchTemplates("skripsi").some((item) => item.id === "ta"));
   assert.ok(searchTemplates("arduino").some((item) => item.id === "iot"));
   assert.deepEqual(searchTemplates("zzz"), []);
+});
+
+test("template CD-1 sampai CD-3 sama dengan dokumen fakultas", () => {
+  const titles = (id: string) => {
+    const draft = emptyDraft();
+    putTemplate(draft, findTemplate(id)!, "telkom");
+    return draft.chapters.map((chapter) => chapter.title);
+  };
+  assert.deepEqual(titles("capstone-cd-1"), ["Deskripsi Umum Masalah", "Analisis Solusi yang Ada", "Kesimpulan"]);
+  assert.deepEqual(titles("capstone-cd-2"), ["Dasar Penentuan Spesifikasi", "Batasan dan Spesifikasi", "Pengukuran/Verifikasi Spesifikasi", "Kesimpulan"]);
+  assert.deepEqual(titles("capstone-cd-3"), ["Alternatif Usulan Solusi", "Analisis dan Pemilihan Solusi", "Desain Solusi Terpilih", "Jadwal dan Anggaran"]);
+});
+
+test("template baru tidak dianggap sudah berisi, dan tabelnya siap diisi", () => {
+  for (const item of GALLERY) {
+    const draft = emptyDraft();
+    putTemplate(draft, item, "umum");
+    assert.equal(hasWriting(draft), false, item.id);
+    const printed = withoutBlanks(draft).chapters.flatMap((c) => c.sections.flatMap((s) => s.blocks));
+    assert.ok(printed.every((block) => block.type !== "table" && block.type !== "figure"), item.id);
+  }
 });

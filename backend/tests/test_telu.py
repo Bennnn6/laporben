@@ -260,3 +260,14 @@ def test_cover_fills_the_page(members):
     height = sum(before) + sum(p.runs[0].font.size.cm * 1.27 for p in cover if p.text)
     assert 21 < height < 23.7
     assert max(before) == before[-1], "jarak terbesar ada di atas nama program studi"
+
+
+def test_thesis_carries_its_own_name():
+    data = raw_payload()
+    data["identity"].update(doc_type="ta", doc_label="Skripsi")
+    data["front_matter"] = {"approval": True}
+    document = Document(io.BytesIO(render_docx(ProjectPayload.model_validate(data))))
+    texts = [paragraph.text for paragraph in document.paragraphs]
+    assert texts.count("SKRIPSI") == 2
+    assert "Diajukan sebagai salah satu syarat kelulusan" in texts
+    assert "Telah disetujui dan disahkan sebagai Buku Skripsi" in texts

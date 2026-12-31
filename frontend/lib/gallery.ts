@@ -1,66 +1,10 @@
-import { hasWriting, newChapter, newSection, openingChapter } from "./draft.ts";
-import {
-  applyTemplate,
-  CAPSTONE_DOCS,
-  chaptersFor,
-  templateFor,
-  type Campus,
-  type CapstoneDoc,
-  type ReportType,
-} from "./templates.ts";
-import type { BlockType, Chapter, Draft, Section } from "./types.ts";
+import { hasWriting, openingChapter } from "./draft.ts";
+import { EDUCATION, MORE_COURSE, MORE_FIELD, MORE_FINAL, MORE_PROPOSALS, MORE_TECHNICAL } from "./gallery-extra.ts";
+import { background, chapter, closing, COMMON, figure, goals, list, LISTS, problems, table, type GalleryItem } from "./gallery-kit.ts";
+import { applyTemplate, CAPSTONE_DOCS, chaptersFor, templateFor, type Campus } from "./templates.ts";
+import type { Draft } from "./types.ts";
 
-export type TemplateGroup = "Tugas kuliah" | "Proposal" | "Magang dan kegiatan" | "Tugas akhir" | "Teknis";
-
-export type GalleryItem = {
-  id: string;
-  name: string;
-  /** Kapan template ini dipakai. */
-  detail: string;
-  group: TemplateGroup;
-  type: ReportType;
-  doc?: CapstoneDoc;
-  /** Nama di sampul. Kosong berarti nama bawaan jenis laporannya. */
-  label?: string;
-  note?: string;
-  format?: Partial<Draft["format"]>;
-  front?: Partial<Draft["front_matter"]>;
-  chapters?: () => Chapter[];
-  /** Kata lain yang mungkin dicari. */
-  words?: string;
-};
-
-type Role = Chapter["role"];
-type Entry = string | [title: string, first: BlockType, role?: Section["role"]];
-
-/** Bab dengan daftar subbabnya. Subbab biasa cukup ditulis judulnya. */
-function chapter(title: string, role: Role, ...entries: Entry[]): Chapter {
-  return newChapter(
-    title,
-    role,
-    entries.length
-      ? entries.map((entry) =>
-          typeof entry === "string"
-            ? newSection(entry)
-            : newSection(entry[0], entry[2] ?? "body", entry[1]),
-        )
-      : undefined,
-  );
-}
-
-const list = (title: string): Entry => [title, "list"];
-const table = (title: string): Entry => [title, "table"];
-const figure = (title: string): Entry => [title, "figure"];
-const background: Entry = ["Latar Belakang", "paragraph", "background"];
-const goals: Entry = ["Tujuan", "list", "objective"];
-const problems: Entry = ["Rumusan Masalah", "list", "problem"];
-
-const closing = (title = "Penutup") =>
-  chapter(title, "closing", ["Kesimpulan", "list", "conclusion"], ["Saran", "list", "suggestion"]);
-
-const LISTS = { list_of_figures: true, list_of_tables: true };
-const COMMON =
-  "Susunan ini yang umum dipakai, bukan aturan resmi kampus. Kalau dosen atau panitia punya format sendiri, ikuti itu.";
+export type { GalleryItem, TemplateGroup } from "./gallery-kit.ts";
 
 const COURSE: GalleryItem[] = [
   {
@@ -111,7 +55,7 @@ const COURSE: GalleryItem[] = [
     label: "Review Jurnal",
     words: "critical review artikel resume paper",
     chapters: () => [
-      chapter("Identitas Jurnal", "intro", table("")),
+      chapter("Identitas Jurnal", "intro", table("", "identitas")),
       chapter(
         "Ringkasan Isi Jurnal",
         "result",
@@ -134,7 +78,7 @@ const COURSE: GalleryItem[] = [
     chapters: () => [
       chapter("Pendahuluan", "intro", background, goals, "Waktu dan Tempat"),
       chapter("Metode Observasi", "method", "Objek Pengamatan", list("Langkah Pengamatan")),
-      chapter("Hasil dan Pembahasan", "result", table("Hasil Pengamatan"), "Pembahasan"),
+      chapter("Hasil dan Pembahasan", "result", table("Hasil Pengamatan", "observasi"), "Pembahasan"),
       closing(),
     ],
   },
@@ -147,7 +91,7 @@ const COURSE: GalleryItem[] = [
     label: "Laporan Bacaan Buku",
     words: "critical book report resensi resume",
     chapters: () => [
-      chapter("Identitas Buku", "intro", table("")),
+      chapter("Identitas Buku", "intro", table("", "identitas")),
       chapter("Ringkasan Isi", "result"),
       chapter("Penilaian", "result", list("Kelebihan"), list("Kekurangan")),
       closing(),
@@ -207,7 +151,7 @@ const PROPOSALS: GalleryItem[] = [
         figure("Diagram Alir"),
         "Rancangan Sistem",
         "Skenario Pengujian",
-        table("Jadwal Pelaksanaan"),
+        table("Jadwal Pelaksanaan", "jadwal"),
       ),
     ],
   },
@@ -225,7 +169,7 @@ const PROPOSALS: GalleryItem[] = [
       chapter("Pendahuluan", "intro", background, goals, list("Luaran yang Diharapkan"), list("Manfaat")),
       chapter("Tinjauan Pustaka", "theory"),
       chapter("Metode Pelaksanaan", "method"),
-      chapter("Biaya dan Jadwal Kegiatan", "closing", table("Anggaran Biaya"), table("Jadwal Kegiatan")),
+      chapter("Biaya dan Jadwal Kegiatan", "closing", table("Anggaran Biaya", "anggaran"), table("Jadwal Kegiatan", "jadwal")),
     ],
   },
   {
@@ -243,10 +187,10 @@ const PROPOSALS: GalleryItem[] = [
         "Pelaksanaan Kegiatan",
         "method",
         "Waktu dan Tempat",
-        table("Susunan Acara"),
-        table("Susunan Panitia"),
+        table("Susunan Acara", "acara"),
+        table("Susunan Panitia", "panitia"),
       ),
-      chapter("Rencana Anggaran", "result", table("Sumber Dana"), table("Rencana Pengeluaran")),
+      chapter("Rencana Anggaran", "result", table("Sumber Dana", "pemasukan"), table("Rencana Pengeluaran", "anggaran")),
       chapter("Penutup", "closing"),
     ],
   },
@@ -260,9 +204,9 @@ const PROPOSALS: GalleryItem[] = [
     words: "usaha kewirausahaan business plan startup",
     chapters: () => [
       chapter("Pendahuluan", "intro", background, "Deskripsi Usaha", list("Visi dan Misi")),
-      chapter("Analisis Pasar", "result", "Target Pasar", table("Analisis Pesaing"), table("Analisis SWOT")),
+      chapter("Analisis Pasar", "result", "Target Pasar", table("Analisis Pesaing"), table("Analisis SWOT", "swot")),
       chapter("Strategi Usaha", "method", "Produk dan Harga", "Strategi Pemasaran", list("Proses Produksi")),
-      chapter("Rencana Keuangan", "result", table("Modal Awal"), table("Proyeksi Pendapatan"), "Titik Impas"),
+      chapter("Rencana Keuangan", "result", table("Modal Awal", "anggaran"), table("Proyeksi Pendapatan"), "Titik Impas"),
       chapter("Penutup", "closing"),
     ],
   },
@@ -288,7 +232,7 @@ const FIELD: GalleryItem[] = [
     chapters: () => [
       chapter("Pendahuluan", "intro", background, goals, "Waktu dan Tempat"),
       chapter("Profil Perusahaan", "other", "Sejarah Singkat", "Bidang Usaha", figure("Struktur Organisasi")),
-      chapter("Hasil Kunjungan", "result", table("Rangkaian Kegiatan"), "Proses yang Diamati", "Pembahasan"),
+      chapter("Hasil Kunjungan", "result", table("Rangkaian Kegiatan", "acara"), "Proses yang Diamati", "Pembahasan"),
       closing(),
     ],
   },
@@ -308,11 +252,11 @@ const FIELD: GalleryItem[] = [
         "result",
         "Waktu dan Tempat",
         "Peserta",
-        table("Susunan Acara"),
-        table("Susunan Panitia"),
+        table("Susunan Acara", "acara"),
+        table("Susunan Panitia", "panitia"),
         figure("Dokumentasi"),
       ),
-      chapter("Realisasi Anggaran", "result", table("Pemasukan"), table("Pengeluaran")),
+      chapter("Realisasi Anggaran", "result", table("Pemasukan", "pemasukan"), table("Pengeluaran", "realisasi")),
       chapter("Evaluasi", "result", list("Kendala"), list("Rekomendasi")),
       chapter("Penutup", "closing"),
     ],
@@ -329,7 +273,7 @@ const FIELD: GalleryItem[] = [
     chapters: () => [
       chapter("Pendahuluan", "intro", "Analisis Situasi", list("Permasalahan"), goals),
       chapter("Profil Wilayah", "other", "Lokasi", "Kondisi Masyarakat"),
-      chapter("Pelaksanaan Program", "method", table("Program Kerja"), table("Jadwal Kegiatan"), "Metode Pelaksanaan"),
+      chapter("Pelaksanaan Program", "method", table("Program Kerja", "program-kerja"), table("Jadwal Kegiatan", "jadwal"), "Metode Pelaksanaan"),
       chapter("Hasil dan Evaluasi", "result", "Hasil Program", list("Kendala"), figure("Dokumentasi")),
       closing(),
     ],
@@ -380,7 +324,7 @@ const TECHNICAL: GalleryItem[] = [
         figure("Rancangan Basis Data"),
         figure("Rancangan Antarmuka"),
       ),
-      chapter("Implementasi dan Pengujian", "result", "Implementasi", table("Hasil Pengujian"), "Pembahasan"),
+      chapter("Implementasi dan Pengujian", "result", "Implementasi", table("Hasil Pengujian", "black-box"), "Pembahasan"),
       closing("Kesimpulan dan Saran"),
     ],
   },
@@ -394,7 +338,7 @@ const TECHNICAL: GalleryItem[] = [
     format: { chapter_style: "angka" },
     words: "srs software requirement rpl",
     chapters: () => [
-      chapter("Pendahuluan", "intro", "Tujuan Dokumen", "Lingkup Produk", table("Daftar Istilah")),
+      chapter("Pendahuluan", "intro", "Tujuan Dokumen", "Lingkup Produk", table("Daftar Istilah", "istilah")),
       chapter(
         "Deskripsi Umum",
         "other",
@@ -407,8 +351,8 @@ const TECHNICAL: GalleryItem[] = [
         "Kebutuhan Khusus",
         "result",
         "Antarmuka Eksternal",
-        table("Kebutuhan Fungsional"),
-        table("Kebutuhan Nonfungsional"),
+        table("Kebutuhan Fungsional", "kebutuhan"),
+        table("Kebutuhan Nonfungsional", "kebutuhan"),
         figure("Diagram Use Case"),
       ),
     ],
@@ -425,7 +369,7 @@ const TECHNICAL: GalleryItem[] = [
     chapters: () => [
       chapter("Pendahuluan", "intro", background, problems, goals, list("Batasan Masalah")),
       chapter("Dasar Teori", "theory"),
-      chapter("Data dan Tahapan Perancangan", "method", "Profil Wilayah", list("Tahapan Perancangan"), table("Parameter Perancangan")),
+      chapter("Data dan Tahapan Perancangan", "method", "Profil Wilayah", list("Tahapan Perancangan"), table("Parameter Perancangan", "parameter")),
       chapter("Hasil Perancangan", "result", "Perhitungan Cakupan", "Perhitungan Kapasitas", figure("Hasil Simulasi"), "Analisis"),
       closing("Kesimpulan dan Saran"),
     ],
@@ -446,11 +390,11 @@ const TECHNICAL: GalleryItem[] = [
         "Perancangan Alat",
         "method",
         figure("Diagram Blok"),
-        table("Alat dan Bahan"),
+        table("Alat dan Bahan", "alat-bahan"),
         figure("Rangkaian Perangkat Keras"),
         "Perancangan Perangkat Lunak",
       ),
-      chapter("Pengujian dan Analisis", "result", table("Pengujian Sensor"), "Pengujian Sistem", "Analisis"),
+      chapter("Pengujian dan Analisis", "result", table("Pengujian Sensor", "data-percobaan"), "Pengujian Sistem", "Analisis"),
       closing("Kesimpulan dan Saran"),
     ],
   },
@@ -467,7 +411,7 @@ const TECHNICAL: GalleryItem[] = [
       chapter("Pendahuluan", "intro", background, problems, goals),
       chapter("Tinjauan Pustaka", "theory"),
       chapter("Metodologi", "method", table("Dataset"), list("Pengolahan Awal Data"), "Pemilihan Model", "Metrik Evaluasi"),
-      chapter("Hasil dan Pembahasan", "result", figure("Eksplorasi Data"), table("Hasil Evaluasi Model"), "Pembahasan"),
+      chapter("Hasil dan Pembahasan", "result", figure("Eksplorasi Data"), table("Hasil Evaluasi Model", "evaluasi-model"), "Pembahasan"),
       closing("Kesimpulan dan Saran"),
     ],
   },
@@ -483,7 +427,19 @@ const TECHNICAL: GalleryItem[] = [
   },
 ];
 
-export const GALLERY: GalleryItem[] = [...COURSE, ...PROPOSALS, ...FIELD, ...FINAL, ...TECHNICAL];
+export const GALLERY: GalleryItem[] = [
+  ...COURSE,
+  ...MORE_COURSE,
+  ...PROPOSALS,
+  ...MORE_PROPOSALS,
+  ...FIELD,
+  ...MORE_FIELD,
+  ...FINAL,
+  ...MORE_FINAL,
+  ...EDUCATION,
+  ...TECHNICAL,
+  ...MORE_TECHNICAL,
+];
 export const GROUPS = [...new Set(GALLERY.map((item) => item.group))];
 
 export const findTemplate = (id: string) => GALLERY.find((item) => item.id === id);

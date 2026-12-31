@@ -314,7 +314,7 @@ class SlideBuilder:
         chapters = [
             (chapter.title, self.chapter_slides(chapter))
             for chapter in self.payload.chapters
-            if chapter.in_slides
+            if chapter.in_slides and chapter.role != "appendix"
         ]
         chapters = [(name, slides) for name, slides in chapters if slides]
         agenda = []

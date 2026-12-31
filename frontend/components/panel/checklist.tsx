@@ -1,10 +1,13 @@
 "use client";
 
+import { useDeferredValue, useMemo } from "react";
 import { useEditor } from "@/components/form/context";
 import { findIssues, progress, type Issue } from "@/lib/checks";
+import { Button } from "@/components/ui/controls";
 import { isFilled } from "@/lib/draft";
 import { guideFor } from "@/lib/guide";
 import { locate, ownerOf } from "@/lib/paper";
+import { fixWords, misspelled } from "@/lib/tidy";
 
 /** Petunjuk untuk subbab tempat kursor berada. */
 function Guidance({ spot }: { spot: string }) {
@@ -20,6 +23,45 @@ function Guidance({ spot }: { spot: string }) {
       {guide.example && !place.section.blocks.some(isFilled) && (
         <p className="mt-2 text-sm leading-relaxed text-soft">Contoh: {guide.example}</p>
       )}
+    </section>
+  );
+}
+
+/** Kata tidak baku, dengan tombol untuk menggantinya. */
+function Spelling() {
+  const { draft, updateWithUndo } = useEditor();
+  // Diperiksa setelah pengguna berhenti sebentar, supaya mengetik tetap ringan.
+  const settled = useDeferredValue(draft);
+  const words = useMemo(() => misspelled(settled), [settled]);
+  if (!words.length) return null;
+  const fix = (only?: string) =>
+    updateWithUndo(only ? `“${only}” sudah diganti.` : "Semua kata tidak baku sudah diganti.", (next) =>
+      fixWords(next, only),
+    );
+  return (
+    <section className="mt-6 border-t border-desk-deep pt-5" aria-label="Kata tidak baku">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-bold">Kata tidak baku</h2>
+        {words.length > 1 && (
+          <Button kind="quiet" onClick={() => fix()}>
+            Ganti semua
+          </Button>
+        )}
+      </div>
+      <ul className="mt-1">
+        {words.map(({ from, to, count }) => (
+          <li key={from} className="flex min-h-11 items-center justify-between gap-3">
+            <span className="min-w-0 wrap-break-word">
+              <span className="text-soft line-through">{from}</span> <b>{to}</b>
+              {count > 1 && <span className="text-sm text-soft"> ({count} kali)</span>}
+            </span>
+            <Button kind="quiet" aria-label={`Ganti ${from} dengan ${to}`} onClick={() => fix(from)}>
+              Ganti
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1 text-sm text-soft">Lewati kalau kata itu bagian dari nama atau judul.</p>
     </section>
   );
 }
@@ -96,6 +138,7 @@ export function Checklist({ spot, onOpen }: { spot: string; onOpen: (issue: Issu
       {!issues.length && (
         <p>Semua bagian sudah terisi. Baca sekali lagi, lalu tekan Unduh Word di atas.</p>
       )}
+      <Spelling />
     </div>
   );
 }

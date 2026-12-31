@@ -4,7 +4,7 @@ from docx.shared import Cm, Pt
 
 from app.core.document import PreparedDocument
 from app.core.formula import parse_formula
-from app.core.numbering import chapter_heading, number_sections
+from app.core.numbering import chapter_heading, number_chapters, number_sections, references_title
 from app.core.runs import is_numeric_column
 from app.docx_engine.oxml import (
     ListNumbering,
@@ -15,7 +15,7 @@ from app.docx_engine.oxml import (
     insert_before,
 )
 from app.docx_engine.styles import text_width
-from app.schema import Equation, Figure, ListBlock, Paragraph, Table
+from app.schema import Chapter, Equation, Figure, ListBlock, Paragraph, Table
 
 MAX_IMAGE_HEIGHT = 12.0
 MIN_IMAGE_DPI = 110
@@ -46,26 +46,34 @@ class BodyWriter:
         """Dipanggil sebelum tiap bab, supaya pedoman tertentu bisa memulai bagian baru."""
 
     def write(self) -> None:
-        for number, chapter in enumerate(self.prepared.payload.chapters, start=1):
-            self.open_part()
-            heading = self.document.add_paragraph(style="Heading 1")
-            label, title = chapter_heading(self.prepared.payload.format, number, chapter.title)
-            if self.numbered_headings:
-                heading.add_run(f"{label}\t{title}")
-            else:
-                heading.add_run(label).add_break()
-                heading.add_run(title)
-            self.bookmark(heading)
-            numbers = number_sections(chapter, number)
-            for section in chapter.sections:
-                if section.id in numbers:
-                    level, position = numbers[section.id]
-                    heading = self.document.add_paragraph(style=f"Heading {level}")
-                    heading.add_run(f"{position}\t{section.title}")
-                    self.bookmark(heading)
-                for block in section.blocks:
-                    self.block(block)
+        chapters = number_chapters(self.prepared.payload)
+        for number, chapter in chapters:
+            if not number.isalpha():
+                self.chapter(number, chapter)
         self.references()
+        for number, chapter in chapters:
+            if number.isalpha():
+                self.chapter(number, chapter)
+
+    def chapter(self, number: str, chapter: Chapter) -> None:
+        self.open_part()
+        heading = self.document.add_paragraph(style="Heading 1")
+        label, title = chapter_heading(self.prepared.payload.format, number, chapter.title)
+        if self.numbered_headings:
+            heading.add_run(f"{label}{' ' if number.isalpha() else chr(9)}{title}")
+        else:
+            heading.add_run(label).add_break()
+            heading.add_run(title)
+        self.bookmark(heading)
+        numbers = number_sections(chapter, number)
+        for section in chapter.sections:
+            if section.id in numbers:
+                level, position = numbers[section.id]
+                heading = self.document.add_paragraph(style=f"Heading {level}")
+                heading.add_run(f"{position}\t{section.title}")
+                self.bookmark(heading)
+            for block in section.blocks:
+                self.block(block)
 
     def bookmark(self, paragraph) -> None:
         self.bookmarks += 1
@@ -215,7 +223,7 @@ class BodyWriter:
         if not entries:
             return
         self.open_part()
-        title = "Daftar Pustaka" if self.numbered_headings else "DAFTAR PUSTAKA"
+        title = "\t".join(filter(None, references_title(self.prepared.payload)))
         heading = self.document.add_paragraph(title, style="Heading 1")
         self.bookmark(heading)
         numbered = self.prepared.payload.format.citation_style == "ieee"

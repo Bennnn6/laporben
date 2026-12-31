@@ -150,6 +150,8 @@ class Figure(Model):
     caption: Line = ""
     source: Line = ""
     image: DataUrl | None = None
+    drawing: LongText | None = None
+    """Isian grafik atau diagram buatan LaporBen, supaya gambarnya bisa diubah lagi di web."""
 
 
 class Table(Model):
@@ -189,7 +191,7 @@ class Section(Model):
 
 class Chapter(Model):
     id: Id
-    role: Literal["intro", "theory", "method", "result", "closing", "other"] = "other"
+    role: Literal["intro", "theory", "method", "result", "closing", "appendix", "other"] = "other"
     title: Line = ""
     in_slides: bool = True
     sections: list[Section] = Field(default=[], max_length=60)

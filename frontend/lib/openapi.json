@@ -188,6 +188,7 @@
               "method",
               "result",
               "closing",
+              "appendix",
               "other"
             ],
             "title": "Role",
@@ -608,6 +609,18 @@
               }
             ],
             "title": "Image"
+          },
+          "drawing": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drawing"
           }
         },
         "additionalProperties": false,

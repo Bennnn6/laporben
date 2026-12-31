@@ -8,6 +8,7 @@ const RULES: [string, string][] = [
   ["Margin dan huruf", "A4 dengan margin dan ukuran huruf sesuai jenis laporannya."],
   ["Nomor", "Bab, subbab, gambar, tabel, dan rumus bernomor sendiri dan ikut berubah saat dipindah."],
   ["Halaman awal", "Lembar pengesahan, abstrak, kata pengantar, dan daftar isi tinggal dicentang."],
+  ["Tabel, grafik, dan diagram", "Pilih tabel siap pakai, atau tulis datanya dan gambarnya langsung jadi."],
   ["Daftar pustaka", "Cari judulnya atau tempel DOI, lalu tersusun dalam IEEE atau APA."],
 ];
 

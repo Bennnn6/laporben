@@ -5,6 +5,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Cm, Pt
 
 from app.core.document import PreparedDocument
+from app.core.numbering import number_chapters
 from app.core.runs import unmark, upper
 from app.docx_engine.oxml import add_field, begin_field, end_field
 from app.docx_engine.styles import text_width
@@ -12,7 +13,7 @@ from app.schema import Figure, Table
 
 CAPSTONE_NAMES = {
     "CD-1": "Usulan Gagasan dan Pemilihan Topik",
-    "CD-2": "Desain Konsep Solusi",
+    "CD-2": "Spesifikasi dan Batasan Solusi",
     "CD-3": "Desain Rancangan Solusi",
     "CD-4": "Implementasi",
     "CD-5": "Pengujian, Analisis, dan Laporan Akhir",
@@ -94,8 +95,9 @@ class FrontWriter:
     def book_approval(self, identity) -> None:
         """Lembar pengesahan buku TA dan buku Capstone FTE Universitas Telkom."""
         thesis = identity.doc_type == "ta"
-        name = "Buku Tugas Akhir" if thesis else "bagian dari Capstone Design"
-        self.center("TUGAS AKHIR" if thesis else "BUKU CAPSTONE DESIGN", size=14, bold=True)
+        label = identity.doc_label or "Tugas Akhir"
+        name = f"Buku {label}" if thesis else "bagian dari Capstone Design"
+        self.center(label.upper() if thesis else "BUKU CAPSTONE DESIGN", size=14, bold=True)
         self.center(upper(unmark(identity.title)), size=14, bold=True, before=18)
         if identity.title_en:
             self.center(f"({upper(identity.title_en)})", bold=True, italic=True, before=8)
@@ -219,7 +221,11 @@ class FrontWriter:
         for label, value in rows:
             paragraph = self.document.add_paragraph(f"{label}\t: {value or blank}")
             paragraph.paragraph_format.tab_stops.add_tab_stop(Cm(3.5))
-        names = {"ta": "Tugas Akhir", "makalah": "makalah", "capstone": "buku Capstone Design"}
+        names = {
+            "ta": identity.doc_label or "Tugas Akhir",
+            "makalah": "makalah",
+            "capstone": "buku Capstone Design",
+        }
         kind = names.get(identity.doc_type, "laporan")
         first = self.document.add_paragraph(style="Body Text")
         first.add_run(
@@ -271,7 +277,7 @@ class FrontWriter:
     def listing(self, title: str, kind: str, block_type) -> None:
         blocks = [
             block
-            for chapter in self.payload.chapters
+            for _, chapter in number_chapters(self.payload)
             for section in chapter.sections
             for block in section.blocks
             if isinstance(block, block_type)

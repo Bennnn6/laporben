@@ -1,7 +1,7 @@
 "use client";
 
 import { newChapter } from "@/lib/draft";
-import { chapterHeading, sectionNumbers } from "@/lib/headings";
+import { chapterHeading, numberChapters, sectionNumbers } from "@/lib/headings";
 import { coverKey } from "@/lib/checks";
 import { isFilled } from "@/lib/draft";
 import type { Draft } from "@/lib/types";
@@ -40,10 +40,10 @@ export function Outline({
             Sampul
           </button>
         </li>
-        {draft.chapters.map((chapter, index) => {
+        {numberChapters(draft.chapters).map(({ number, chapter }) => {
           const open = current === chapter.id;
-          const [label] = chapterHeading(draft.format, index + 1, "");
-          const numbers = sectionNumbers(chapter, index + 1);
+          const [label] = chapterHeading(draft.format, number, "");
+          const numbers = sectionNumbers(chapter, number);
           return (
             <li key={chapter.id}>
               <button
@@ -52,7 +52,7 @@ export function Outline({
                 aria-current={open || undefined}
                 onClick={() => onShow(chapter.id)}
               >
-                <span className="w-6 shrink-0">{label.replace("BAB ", "")}</span>
+                <span className="w-6 shrink-0">{label.replace(/^(BAB|LAMPIRAN) |\.$/gi, "")}</span>
                 <span className="min-w-0 wrap-break-word">{chapter.title || "Tanpa judul"}</span>
               </button>
               {open && (
@@ -96,12 +96,26 @@ export function Outline({
         onClick={() =>
           paper.current?.run((next) => {
             const added = newChapter("");
-            next.chapters.push(added);
+            const end = next.chapters.findIndex((chapter) => chapter.role === "appendix");
+            next.chapters.splice(end < 0 ? next.chapters.length : end, 0, added);
             return { key: `bab:${added.id}`, at: 0 };
           }, true)
         }
       >
         Tambah bab
+      </Button>
+      <Button
+        kind="quiet"
+        disabled={draft.chapters.length >= 20}
+        onClick={() =>
+          paper.current?.run((next) => {
+            const added = newChapter("", "appendix");
+            next.chapters.push(added);
+            return { key: `bab:${added.id}`, at: 0 };
+          }, true)
+        }
+      >
+        Tambah lampiran
       </Button>
     </nav>
   );
